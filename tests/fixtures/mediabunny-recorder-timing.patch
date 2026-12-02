@@ -1,3 +1,7 @@
+Mediabunny, Copyright (c) 2026-present, Vanilagy and contributors.
+Casai's recorder and timing modifications are available under MPL-2.0.
+See tests/fixtures/LICENSE-Mediabunny.txt and tests/fixtures/THIRD_PARTY.md.
+
 diff --git a/src/codec-data.ts b/src/codec-data.ts
 index aad8f44..06a8074 100644
 --- a/src/codec-data.ts

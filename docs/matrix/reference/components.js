@@ -1,4 +1,5 @@
 // Documentation choices describe API contracts, independently of example constraints.
+// Component descriptions adapt Vercel AI SDK documentation (Apache-2.0). See THIRD_PARTY.md and each descriptionSources entry.
 import sdkDocs from './sdk-docs.js';
 import { configSourceForms } from './sources.js';
 export { sourceModes } from './sources.js';

@@ -112,4 +112,4 @@ Your app can also display generated text or play supported audio as it arrives. 
 
 `npm test` runs mock-only runtime tests. `npm run check` checks source/emitted types, documentation examples, lint and runtime coverage without paid calls. `npm run test:live` explicitly opts into provider-backed tests. See [test instructions](tests/README.md), [the review process](docs/review-process.md) and [documentation maintenance](docs/matrix/MAINTENANCE.md).
 
-Casai is licensed under [Apache-2.0](LICENSE).
+Casai is licensed under Apache-2.0. The audio worker notice accompanies the package. [License](LICENSE) · [Notice](NOTICE)

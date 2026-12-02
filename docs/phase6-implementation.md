@@ -1241,6 +1241,12 @@ The matrix covers 1,619 selections. The mock suite executed 1,506 and the native
 
 The provider evidence for 6D uses SDK mocks and local HTTP servers. Hosted-provider requalification is opt-in and due before release for changed requests. Recheck native platforms on the release candidate and browser devices when adopting the released recorder dependency, as listed under the outstanding release gates.
 
+## Distribution notices checked on December 2, 2026
+
+The locally built `casai@0.6.2` archive includes the Apache license and the Vercel AI SDK notice. Both the PCM and browser workers contain code from `@ai-sdk/provider@4.0.39` and `@ai-sdk/provider-utils@5.0.85`. Their source and compiled outputs carry the attribution. All three workers matched a clean build after accounting for the two notice banners. The clean-install package consumer passed its declaration, source and Node bundle checks. The matrix archive includes the full Apache and Cascada BSD licenses alongside its extracted reference data. [Casai notice](../NOTICE) · [Matrix attributions](matrix/reference/THIRD_PARTY.md)
+
+The private recorder candidate built from Mediabunny 1.66.5 includes its MPL notice in the worker and the full MPL license beside the corresponding source in `vendor/mediabunny/`. All 78 files copied from the Mediabunny checkout matched byte for byte, including the 14 files changed by the recorder patch. The ordinary Casai archive contains no Mediabunny payload or native binaries. Recheck the packed files when adopting a released recorder dependency or distributing a native binary. [Qualification patch notices and upstream revisions](../tests/fixtures/THIRD_PARTY.md)
+
 ## Outstanding release gates
 
 1. Select a released Mediabunny dependency and repeat the recording corpus, clean package installation and device checks on it. The [patched candidate passed the device checks](#patched-6c-worker-on-target-devices), including [memory measurements for all three muxers](audio-processing-benchmark.md#recorder-memory-on-target-browsers). [6C acceptance](streaming-modifiers-plan.md#c-implementation-and-acceptance)

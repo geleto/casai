@@ -14,7 +14,7 @@ The full license is included in [LICENSE-Apache-2.0.txt](LICENSE-Apache-2.0.txt)
 
 ## Cascada
 
-Rendering-option declarations/descriptions come from `cascada-engine@0.6.2` under BSD-2-Clause.
+Rendering-option declarations and descriptions come from `cascada-engine` under BSD-2-Clause. The generated metadata records the exact version used for this snapshot. [Package versions](metadata.js)
 
 Copyright (c) 2012–2015, James Long. Copyright (c) 2025, Angel Popov.
 

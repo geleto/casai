@@ -1,3 +1,7 @@
+Vercel AI SDK, Copyright 2023 Vercel, Inc. Apache License 2.0.
+Casai modified transcription streaming, uploads, tests and documentation.
+See tests/fixtures/THIRD_PARTY.md and the repository LICENSE.
+
 diff --git a/.changeset/transcription-file-streams.md b/.changeset/transcription-file-streams.md
 new file mode 100644
 index 0000000000000000000000000000000000000000..401941119dfbde8a5a41a7209b9494a677aca1bb

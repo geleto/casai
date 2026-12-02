@@ -31,7 +31,8 @@
 		"src",
 		"!dist/.tsbuildinfo",
 		"README.md",
-		"LICENSE"
+		"LICENSE",
+		"NOTICE"
 	],
 	"type": "module",
 	"main": "./dist/index.js",

@@ -1,0 +1,10 @@
+Casai
+
+The PCM and browser audio workers include portions of the Vercel AI SDK
+packages @ai-sdk/provider and @ai-sdk/provider-utils. Casai selects,
+bundles and minifies these portions when generating the worker sources.
+
+Copyright 2023 Vercel, Inc.
+
+Licensed under the Apache License, Version 2.0. A copy is included in
+LICENSE. The upstream project is https://github.com/vercel/ai.
