@@ -40,7 +40,7 @@ export const commonProperties = {
   }),
   inputSchema: entry('Validates public application input after combining defaults and caller arguments.', {
     section: 'common', scope: 'common', type: 'Zod 4 Classic/Mini, SDK Schema, or Standard Schema for an object', default: null,
-    required: 'Required for .asTool; its root must declare every public input field. Optional on ordinary components.',
+    required: 'Optional. A tool with no effective schema accepts an empty object. Declare each public argument at the root of a tool schema.',
     notes: 'Callers and defaults use schema input types; implementations use parsed output types. Reject undeclared tool arguments before parsing. Dynamic dictionaries belong inside a declared field. Zod 3 is not supported here.',
   }),
   toolContextSchema: entry('Validates trusted context supplied when binding or executing this tool. It becomes the native tool contextSchema.', {
@@ -75,8 +75,8 @@ export const commonProperties = {
   providerOptions: { section: 'sdk', sdkGroup: 'model', scope: 'capability', origin: 'ai-sdk', nativeDocs: 'GenerateSettings', default: null, notes: 'On model-backed components this configures the inner operation. On Template/Script/Function tools it configures the tool descriptor.' },
   headers: { section: 'sdk', sdkGroup: 'request', origin: 'ai-sdk', nativeDocs: 'GenerateSettings', default: null },
   abortSignal: entry('Cooperative cancellation for this invocation.', { section: 'invocation', scope: 'common', type: 'AbortSignal', origin: 'ai-sdk', default: null, inheritance: 'Never stored in reusable configuration.', notes: 'Pass to .run() or a supported native/method call. Forwarded to SDK execution and registered tools; arbitrary application helpers must cooperate themselves.' }),
-  messageHistory: entry('Literal earlier conversation messages, followed by the newly prepared prompt. History is never rendered again.', { section: 'invocation', scope: 'family', type: 'readonly ModelMessage[]', default: null, notes: 'Positional arrays on LLMAgent are always history. Put newly authored message arrays in config.prompt or .run({ prompt }). Required context comes before positional history.' }),
-  history: entry('Saved messages for continuation, including tool calls/results and approval events.', { section: 'invocation', type: 'readonly ModelMessage[]', required: 'Required by resume().', notes: 'resume skips source preparation. It does not reconstruct prior per-call settings; supply them again when needed.' }),
+  messageHistory: entry('Literal earlier conversation messages, followed by the newly prepared prompt. History is never rendered again.', { section: 'invocation', scope: 'family', type: 'readonly PromptMessage[]', default: null, notes: 'Positional arrays on LLMAgent are always history. Put newly authored message arrays in config.prompt or .run({ prompt }). Required context comes before positional history.' }),
+  history: entry('Saved messages for continuation, including tool calls/results and approval events.', { section: 'invocation', type: 'readonly PromptMessage[]', required: 'Required by resume().', notes: 'resume skips source preparation. It does not reconstruct prior per-call settings; supply them again when needed.' }),
   approve: entry('Selects pending approvals when resuming.', { section: 'invocation', type: 'boolean | readonly string[] | null | undefined', default: null, notes: 'Omit to preserve recorded approval decisions. true approves pending requests; false denies them; an ID list approves those requests and denies other pending ones. This belongs only to resume(), not configuration or .run().' }),
   sdp: entry('The browser’s SDP offer for WebRTC session setup.', { section: 'invocation', type: 'string', required: 'Required by createWebRTCSession().' }),
   toolCallId: entry('The actual ID of the incoming realtime tool call.', { section: 'invocation', type: 'string', required: 'Required by executeTool().' }),

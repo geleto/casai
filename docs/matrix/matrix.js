@@ -135,27 +135,12 @@ const preparerTools = sources => tools({
 });
 const experimental = 'Uses an experimental AI SDK operation.';
 
-const zeroArgumentTools = 'Work in progress: omitted tool schemas will use a zero-public-argument default only when inheritance supplies no schema, without adding it to .config. Explicit inputSchema: undefined clears an inherited schema. Child schemas, precise callback types and required inputs remain supported.';
 const browserAudio = 'Work in progress: browser .loadsAudio accepts Web Audio AudioBuffer and described PCM. It prepares raw mono PCM16 or a WAV file. Encoded recordings, compressed file copies and HTTP(S) URLs await codec qualification. Combined HTTP ranges require a consistent strong ETag. A playback fragment such as #t=1,2 selects the whole recording. Explicit track selection and FFmpeg settings apply on Node.';
-const audioInputs = 'Work in progress: selected generated files and binary Node/async-iterable audio inputs with bounded copying and single-use ownership. Untouched/unaccepted sources stay reusable, including through lazy PCM preparation. Completed calls will reject promptly on abort or provider failure; cooperative cleanup continues. Node sources must be non-flowing, unread and healthy, and yield bytes. Adaptation will cause no reads before consumer demand; contradictory source metadata will be rejected.';
-const encodedUploads = 'Work in progress: byte iterables in explicit TranscriptionFile.data uploads, forwarding original recordings without codecs when the native recording SDK and adapter support the operation.';
-const attachments = 'Work in progress: selected File/Blob/generated attachments through tagged inline data in user/assistant files, tool-result content files and Decision parts, normalized once before hooks and retained history. Generated attachments retain their base64 string; native byte parts stay borrowed. Preserve authored order and message/part providerOptions. Abort during materialization will reject promptly without late dispatch or history publication. Native SDK MIME detection still applies.';
-const readonlyInputs = 'Work in progress: readonly lists and nested readonly reranking documents without caller copies.';
-const phase6Notices = {
-  Config: [zeroArgumentTools],
-  Template: [zeroArgumentTools], Script: [zeroArgumentTools], Function: [zeroArgumentTools],
-  LLMAgent: [attachments, 'Work in progress: outer readonly message arrays in Casai prompt configuration and preparers, retaining native nested message types.', zeroArgumentTools], Decision: [attachments, zeroArgumentTools],
-  Embedder: [readonlyInputs, zeroArgumentTools], Reranker: [readonlyInputs, zeroArgumentTools],
-  ImageGenerator: ['Work in progress: selected generated files, File/Blob, serialized payloads, readonly image lists and HTTP(S) URL objects in image/mask slots, including positional masks. Empty/generic MIME retains native detection; usable image MIME is preserved. Other URL-object protocols require File/Blob or supported inline data. Normalize the final bundle without mutation; materialization abort rejects promptly.', zeroArgumentTools],
-  Transcriber: [browserAudio, audioInputs, encodedUploads, zeroArgumentTools],
-  Translator: [browserAudio, audioInputs, zeroArgumentTools],
-  SpeechGenerator: ['Work in progress: streamed text input ownership will preserve the original stream/iterator after synchronous rejection before acquisition. Supported positional async text sources will keep their source role on tool calls, with runtime and types aligned.', zeroArgumentTools],
-};
 
 const component = (name, shortDescription, details = {}) => ({
   name, kind: 'component', file: `${name}.js`, ...(typeof shortDescription === 'string' ? { shortDescription } : shortDescription),
   activeOptions: [], resources: [], groups: [], sourceDefault: 'default', descriptionSources: [], ...details,
-  workInProgress: details.kind === 'concept' ? [] : [...(phase6Notices[name] ?? []), ...(details.workInProgress ?? [])],
+  workInProgress: details.kind === 'concept' ? [] : [...(['Transcriber', 'Translator'].includes(name) ? [browserAudio] : []), ...(details.workInProgress ?? [])],
 });
 
 export const components = [

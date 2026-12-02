@@ -13,7 +13,7 @@ import { mergeConfigs } from '../config/config-utils.js';
 import { validateConfigBasics } from '../config/validate.js';
 import { validateRegistryConfig, descriptorKeys } from '../runtime/execution.js';
 import { ConfigError } from '../errors.js';
-import type { CheckedComponent, Definitions, Components, ToolChecks, ToolInputs, ToolRequirements } from '../types/component-map.js';
+import type { ComponentWith, Definitions, Components, ToolChecks, ToolInputs, ToolRequirements } from '../types/component-map.js';
 import type { CommonInputs } from '../types/input.js';
 import type * as configs from '../types/config.js';
 
@@ -68,7 +68,7 @@ type ValidateBranch<K extends ComponentKind, P extends PromptType, T, C, A exten
 	& (true extends ConfigValue<T, typeof streamMode> & ConfigValue<T, typeof toolMode> ? 'Config Error: .asStream cannot be combined with .asTool.' : unknown)
 	& ([NativeCallbackKeys<K> & keyof T] extends [never] ? unknown : Pick<T, NativeCallbackKeys<K> & keyof T> extends NativeCallbacks<K, T> ? unknown : 'Config Error: Callbacks must match the final component settings.')
 	& (true extends A ? ToolAllowed<K, P> extends true ? ToolInputAdmission<T>
-		& (K extends CheckedComponent<'toolCheck'> ? ToolChecks<P, T, ToolInput<K, P, T>>[K] : unknown)
+		& (K extends ComponentWith<'toolCheck'> ? ToolChecks<P, T, ToolInput<K, P, T>>[K] : unknown)
 		& (P extends 'text' ? [ToolInput<K, P, T>] extends [ToolInputs<T>[K]] ? unknown
 			: `Config Error: Parsed '${Main<K>}' must be a native ${K} input. Use a preparer for conversion.` : unknown)
 		& ValidateDescriptor<C, T, ToolResultFromConfig<K, P, T>> : 'Config Error: This component does not support tool mode.' : unknown)
@@ -169,8 +169,9 @@ function validateComponentConfig(config: Record<PropertyKey, unknown>, definitio
 		if (unknown.length) throw new ConfigError(`Unknown ${definition.name} properties: ${unknown.join(', ')}.`);
 	}
 	if (config[toolMode] && !definition.toolModes.includes(mode)) throw new ConfigError(`${definition.name} does not support tool mode with this source.`);
+	if (config[toolMode] && config.inputSchema === null) throw new ConfigError('A tool inputSchema must be a schema or undefined.');
 	const required = [...definition.required, ...(mode?.endsWith('-name') ? ['loader'] : definition.inlineRequired ?? []),
-		...(config[toolMode] ? ['inputSchema', ...definition.toolRequired ?? [], ...(mode !== undefined && mode !== 'text' ? [definition.main] : [])] : [])];
+		...(config[toolMode] ? [...definition.toolRequired ?? [], ...(mode !== undefined && mode !== 'text' ? [definition.main] : [])] : [])];
 	for (const key of required) {
 		if (config[key] == null) throw new ConfigError(`${definition.name} requires ${key === 'model' ? "a 'model'" : `'${key}'`}.`);
 	}

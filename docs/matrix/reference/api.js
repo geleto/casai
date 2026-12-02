@@ -658,7 +658,7 @@ export default {
       "onStart-6da1bb86471a",
       "onEnd-0f1f14485409",
       "questions-d277213afc57",
-      "state-f6557702dc32",
+      "state-c4ae0af1c70d",
       "filters-e21828790709",
       "renderOptions-0b6a6f477332",
       "loader-5d45bab68a1b",
@@ -684,12 +684,12 @@ export default {
       "onStart-6da1bb86471a",
       "onEnd-0f1f14485409",
       "questions-d277213afc57",
-      "state-39541375053d"
+      "state-bfcea6440ecc"
     ],
     "Decision_inputs": [
-      "direct-80c1b590bd26",
-      "template-b1e3d963012c",
-      "prepared-37a4f0163687"
+      "direct-4220c2e46718",
+      "template-253255eef9d6",
+      "prepared-258afc619895"
     ],
     "Embedder_config": [
       "runtimeContext-d4297944fc22",
@@ -705,7 +705,7 @@ export default {
       "dimensions-a7263b5ea914",
       "maxParallelCalls-63a7ab93a66d",
       "experimental_onEnd-6a0e5dc8aa36",
-      "input-fb5baefd9ad6",
+      "input-c07766aea5e2",
       "filters-e21828790709",
       "renderOptions-0b6a6f477332",
       "loader-5d45bab68a1b",
@@ -732,12 +732,12 @@ export default {
       "dimensions-a7263b5ea914",
       "maxParallelCalls-63a7ab93a66d",
       "experimental_onEnd-6a0e5dc8aa36",
-      "input-dcc8da217a5c"
+      "input-e64b1f0d0d21"
     ],
     "Embedder_inputs": [
-      "direct-fce20620be48",
+      "direct-587a7239316b",
       "template-7349d7682caf",
-      "prepared-2ea72cf3d6e5"
+      "prepared-fb2c4e6a5f03"
     ],
     "Reranker_config": [
       "runtimeContext-fbc34eb108be",
@@ -751,7 +751,7 @@ export default {
       "experimental_onStart-cbc7a2641424",
       "onEnd-87a30dcfc57c",
       "experimental_onEnd-3c1307881f56",
-      "documents-978d56ce17e3",
+      "documents-980ba76c52c7",
       "topN-b63f89c590b9",
       "query-bf57c694fea9",
       "filters-e21828790709",
@@ -778,9 +778,9 @@ export default {
       "experimental_onStart-cbc7a2641424",
       "onEnd-87a30dcfc57c",
       "experimental_onEnd-3c1307881f56",
-      "documents-a7b7ca1305a3",
       "query-71c9c0183347",
-      "topN-b63f89c590b9"
+      "topN-b63f89c590b9",
+      "documents-78507446282c"
     ],
     "Reranker_inputs": [
       "direct-c287cb6ac7c7",
@@ -797,9 +797,9 @@ export default {
       "maxImagesPerCall-07ad01192bf4",
       "size-a1ddd9b66299",
       "aspectRatio-0e953591963c",
-      "images-7acfa9f82d1f",
-      "mask-fb29f1c10bf2",
-      "prompt-e832a0f8b353",
+      "images-d496ebc1147a",
+      "mask-e5dbc58f8f2f",
+      "prompt-893455dc302b",
       "filters-e21828790709",
       "renderOptions-0b6a6f477332",
       "loader-5d45bab68a1b",
@@ -817,19 +817,19 @@ export default {
       "maxRetries-c66620af033c",
       "abortSignal-af0f2d8911dc",
       "headers-1770c8ac0413",
-      "prompt-cd1596b0bae6",
       "model-3c08b406693e",
       "n-71f8e80752c9",
       "maxImagesPerCall-07ad01192bf4",
       "size-a1ddd9b66299",
       "aspectRatio-0e953591963c",
-      "images-7acfa9f82d1f",
-      "mask-fb29f1c10bf2"
+      "prompt-0f455966bbf9",
+      "images-d496ebc1147a",
+      "mask-e5dbc58f8f2f"
     ],
     "ImageGenerator_inputs": [
-      "direct-2d5fd362f21e",
-      "template-2885c0b86495",
-      "prepared-02ae7791d4f4"
+      "direct-e60ba1bcd046",
+      "template-bfedd384b428",
+      "prepared-0e2fad155abf"
     ],
     "Transcriber_config": [
       "providerOptions-f1407026e059",
@@ -841,7 +841,7 @@ export default {
       "sourceFormat-160cb13602cb",
       "timestampGranularities-f8ab98382618",
       "download-7fc28372c55f",
-      "audio-c74e517980be",
+      "audio-2341db608fea",
       "filters-e21828790709",
       "renderOptions-0b6a6f477332",
       "loader-5d45bab68a1b",
@@ -864,7 +864,7 @@ export default {
       "download-7fc28372c55f",
       "maxPreparedAudioBytes-595959558a15",
       "sourceFormat-160cb13602cb",
-      "audio-f4a50ca734b1"
+      "audio-9416af5028fa"
     ],
     "Transcriber_inputs": [
       "direct-7bcd58c5299d",
@@ -993,7 +993,6 @@ export default {
       "prepared-360e241e4dcb"
     ],
     "Tool": [
-      "inputSchema-47ed76ea66b3",
       "toolContextSchema-d7c206b57ff4",
       "onInputAvailable-2fcbe53a40cf",
       "onInputStart-6db43b699e4e",
@@ -1006,7 +1005,8 @@ export default {
       "toModelOutput-2b05fcc61141",
       "strict-4241d63003b7",
       "inputExamples-e42b4f96dfae",
-      "description-e0df7f9e2319"
+      "description-e0df7f9e2319",
+      "inputSchema-47ed76ea66b3"
     ],
     "AgentRun": [
       "debug-cdff8d93c93d",
@@ -1038,8 +1038,8 @@ export default {
       "experimental_toolApprovalSecret-5573519278c4",
       "include-74de729ed750",
       "streamRetries-ca6a5025c0f4",
-      "prompt-0bb201e140ef",
-      "messageHistory-fb9b9d072e86",
+      "prompt-04819735feed",
+      "messageHistory-28b5863cf918",
       "stopWhen-ff0af44bb75f",
       "toolApproval-c6b1e240ae25",
       "experimental_download-339211b44f67",
@@ -1762,7 +1762,7 @@ export default {
       "inputAudioFormat-62bc6c075147",
       "maxPreparedAudioBytes-595959558a15",
       "sourceFormat-160cb13602cb",
-      "audio-eabc6c56abd0",
+      "audio-98f82870cd7d",
       "filters-e21828790709",
       "renderOptions-0b6a6f477332",
       "loader-5d45bab68a1b",
@@ -1784,11 +1784,11 @@ export default {
       "inputAudioFormat-6a9bbf3af99e",
       "maxPreparedAudioBytes-595959558a15",
       "sourceFormat-160cb13602cb",
-      "audio-4e06c305d82e"
+      "audio-8c1eb303e8ae"
     ],
     "TranscriberStream_inputs": [
-      "direct-340c3e0b0658",
-      "prepared-2b72789340ee"
+      "direct-542302141c1e",
+      "prepared-1f4fc3099ee2"
     ],
     "SpeechGeneratorStream_config": [
       "providerOptions-e3f548cd88dc",
@@ -1895,7 +1895,7 @@ export default {
       "download-7fc28372c55f",
       "maxPreparedAudioBytes-595959558a15",
       "sourceFormat-160cb13602cb",
-      "audio-f4a50ca734b1"
+      "audio-9416af5028fa"
     ],
     "TranscriberRaw_settings": [
       "providerOptions-9043462897ad",
@@ -3662,9 +3662,9 @@ export default {
         "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L9369"
       }
     },
-    "state-f6557702dc32": {
+    "state-c4ae0af1c70d": {
       "name": "state",
-      "type": "DecisionState | undefined",
+      "type": "string | Readonly<JSONObject> | readonly (DecisionStatePart | SelectedFilePart)[] | undefined",
       "optional": true,
       "description": "",
       "tags": []
@@ -3737,37 +3737,33 @@ export default {
         "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L9367"
       }
     },
-    "state-39541375053d": {
+    "state-bfcea6440ecc": {
       "name": "state",
-      "type": "DecisionState",
+      "type": "string | Readonly<JSONObject> | readonly (DecisionStatePart | SelectedFilePart)[]",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 9368,
-        "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L9368"
+        "path": "src/factories/Decision.ts"
       }
     },
-    "direct-80c1b590bd26": {
+    "direct-4220c2e46718": {
       "name": "direct",
-      "type": "DecisionState",
+      "type": "string | Readonly<JSONObject> | readonly (DecisionStatePart | SelectedFilePart)[]",
       "optional": false,
       "description": "",
       "tags": []
     },
-    "template-b1e3d963012c": {
+    "template-253255eef9d6": {
       "name": "template",
-      "type": "string | readonly DecisionStatePart[]",
+      "type": "string | readonly (DecisionStatePart | SelectedFilePart)[]",
       "optional": false,
       "description": "",
       "tags": []
     },
-    "prepared-37a4f0163687": {
+    "prepared-258afc619895": {
       "name": "prepared",
-      "type": "DecisionState",
+      "type": "string | Readonly<JSONObject> | readonly (DecisionStatePart | SelectedFilePart)[]",
       "optional": false,
       "description": "",
       "tags": []
@@ -3979,9 +3975,9 @@ export default {
         "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8871"
       }
     },
-    "input-fb5baefd9ad6": {
+    "input-c07766aea5e2": {
       "name": "input",
-      "type": "string | string[] | undefined",
+      "type": "string | readonly string[] | undefined",
       "optional": true,
       "description": "",
       "tags": []
@@ -4014,9 +4010,9 @@ export default {
         "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8795"
       }
     },
-    "input-dcc8da217a5c": {
+    "input-e64b1f0d0d21": {
       "name": "input",
-      "type": "string | string[]",
+      "type": "string | readonly string[]",
       "optional": false,
       "description": "",
       "tags": [],
@@ -4024,16 +4020,16 @@ export default {
         "path": "src/factories/Embedder.ts"
       }
     },
-    "direct-fce20620be48": {
+    "direct-587a7239316b": {
       "name": "direct",
-      "type": "string | string[]",
+      "type": "string | readonly string[]",
       "optional": false,
       "description": "",
       "tags": []
     },
-    "prepared-2ea72cf3d6e5": {
+    "prepared-fb2c4e6a5f03": {
       "name": "prepared",
-      "type": "string | string[]",
+      "type": "string | readonly string[]",
       "optional": false,
       "description": "",
       "tags": []
@@ -4212,18 +4208,14 @@ export default {
         "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11512"
       }
     },
-    "documents-978d56ce17e3": {
+    "documents-980ba76c52c7": {
       "name": "documents",
-      "type": "(string | JSONObject)[] | undefined",
+      "type": "readonly string[] | readonly JSONObject[] | undefined",
       "optional": true,
-      "description": "The documents that should be reranked.",
+      "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11445,
-        "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11445"
+        "path": "src/factories/Reranker.ts"
       }
     },
     "topN-b63f89c590b9": {
@@ -4275,20 +4267,6 @@ export default {
         "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11441"
       }
     },
-    "documents-a7b7ca1305a3": {
-      "name": "documents",
-      "type": "(string | JSONObject)[]",
-      "optional": false,
-      "description": "The documents that should be reranked.",
-      "tags": [],
-      "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11445,
-        "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11445"
-      }
-    },
     "query-71c9c0183347": {
       "name": "query",
       "type": "string",
@@ -4301,6 +4279,16 @@ export default {
         "package": "ai",
         "version": "7.0.183",
         "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11449"
+      }
+    },
+    "documents-78507446282c": {
+      "name": "documents",
+      "type": "readonly string[] | readonly JSONObject[]",
+      "optional": false,
+      "description": "",
+      "tags": [],
+      "source": {
+        "path": "src/factories/Reranker.ts"
       }
     },
     "prepared-443e2e85b058": {
@@ -4441,37 +4429,29 @@ export default {
         "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8261"
       }
     },
-    "images-7acfa9f82d1f": {
+    "images-d496ebc1147a": {
       "name": "images",
-      "type": "DataContent[] | undefined",
+      "type": "readonly ImageInput[] | undefined",
       "optional": true,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8215,
-        "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8215"
+        "path": "src/factories/ImageGenerator.ts"
       }
     },
-    "mask-fb29f1c10bf2": {
+    "mask-e5dbc58f8f2f": {
       "name": "mask",
-      "type": "DataContent | undefined",
+      "type": "ImageInput | undefined",
       "optional": true,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8217,
-        "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8217"
+        "path": "src/factories/ImageGenerator.ts"
       }
     },
-    "prompt-e832a0f8b353": {
+    "prompt-893455dc302b": {
       "name": "prompt",
-      "type": "GenerateImagePrompt | undefined",
+      "type": "string | ImagePrompt | undefined",
       "optional": true,
       "description": "",
       "tags": []
@@ -4490,20 +4470,6 @@ export default {
         "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8292"
       }
     },
-    "prompt-cd1596b0bae6": {
-      "name": "prompt",
-      "type": "GenerateImagePrompt",
-      "optional": false,
-      "description": "The prompt that should be used to generate the image.",
-      "tags": [],
-      "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8245,
-        "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8245"
-      }
-    },
     "model-3c08b406693e": {
       "name": "model",
       "type": "ImageModel",
@@ -4518,23 +4484,33 @@ export default {
         "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8241"
       }
     },
-    "direct-2d5fd362f21e": {
+    "prompt-0f455966bbf9": {
+      "name": "prompt",
+      "type": "string | ImagePrompt",
+      "optional": false,
+      "description": "",
+      "tags": [],
+      "source": {
+        "path": "src/factories/ImageGenerator.ts"
+      }
+    },
+    "direct-e60ba1bcd046": {
       "name": "direct",
-      "type": "GenerateImagePrompt",
+      "type": "string | ImagePrompt",
       "optional": false,
       "description": "",
       "tags": []
     },
-    "template-2885c0b86495": {
+    "template-bfedd384b428": {
       "name": "template",
-      "type": "GenerateImagePrompt",
+      "type": "string | ImagePrompt",
       "optional": false,
       "description": "",
       "tags": []
     },
-    "prepared-02ae7791d4f4": {
+    "prepared-0e2fad155abf": {
       "name": "prepared",
-      "type": "GenerateImagePrompt",
+      "type": "string | ImagePrompt",
       "optional": false,
       "description": "",
       "tags": []
@@ -4667,9 +4643,9 @@ export default {
         "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11742"
       }
     },
-    "audio-c74e517980be": {
+    "audio-2341db608fea": {
       "name": "audio",
-      "type": "string | ArrayBuffer | Uint8Array<ArrayBufferLike> | Buffer<ArrayBufferLike> | URL | Uint8Array<ArrayBufferLike> | Blob | Int16Array<ArrayBufferLike> | Int32Array<ArrayBufferLike> | Float32Array<ArrayBufferLike> | Float64Array<ArrayBufferLike> | AudioBufferSource | TranscriptionFile | undefined",
+      "type": "string | ArrayBuffer | Uint8Array<ArrayBufferLike> | Buffer<ArrayBufferLike> | URL | Uint8Array<ArrayBufferLike> | Blob | Int16Array<ArrayBufferLike> | Int32Array<ArrayBufferLike> | Float32Array<ArrayBufferLike> | Float64Array<ArrayBufferLike> | AudioFilePayload | GeneratedFile | AudioBufferSource | TranscriptionFile | undefined",
       "optional": true,
       "description": "",
       "tags": []
@@ -4702,9 +4678,9 @@ export default {
         "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11686"
       }
     },
-    "audio-f4a50ca734b1": {
+    "audio-9416af5028fa": {
       "name": "audio",
-      "type": "string | ArrayBuffer | Uint8Array<ArrayBufferLike> | Buffer<ArrayBufferLike> | URL | Uint8Array<ArrayBufferLike> | Blob | Int16Array<ArrayBufferLike> | Int32Array<ArrayBufferLike> | Float32Array<ArrayBufferLike> | Float64Array<ArrayBufferLike> | AudioBufferSource | TranscriptionFile",
+      "type": "string | ArrayBuffer | Uint8Array<ArrayBufferLike> | Buffer<ArrayBufferLike> | URL | Uint8Array<ArrayBufferLike> | Blob | Int16Array<ArrayBufferLike> | Int32Array<ArrayBufferLike> | Float32Array<ArrayBufferLike> | Float64Array<ArrayBufferLike> | AudioFilePayload | GeneratedFile | AudioBufferSource | TranscriptionFile",
       "optional": false,
       "description": "",
       "tags": [],
@@ -5276,16 +5252,6 @@ export default {
         "url": "https://unpkg.com/@ai-sdk/provider@4.0.39/dist/index.d.ts#L7645"
       }
     },
-    "inputSchema-47ed76ea66b3": {
-      "name": "inputSchema",
-      "type": "SchemaType<Record<string, unknown>>",
-      "optional": false,
-      "description": "",
-      "tags": [],
-      "source": {
-        "path": "src/types/config.ts"
-      }
-    },
     "onInputAvailable-2fcbe53a40cf": {
       "name": "onInputAvailable",
       "type": "((options: { input: Record<string, unknown>; } & ToolExecutionOptions<unknown>) => void | PromiseLike<void>) | undefined",
@@ -5460,6 +5426,16 @@ export default {
         "path": "src/types/config.ts"
       }
     },
+    "inputSchema-47ed76ea66b3": {
+      "name": "inputSchema",
+      "type": "SchemaType<Record<string, unknown>>",
+      "optional": false,
+      "description": "",
+      "tags": [],
+      "source": {
+        "path": "src/types/config.ts"
+      }
+    },
     "timeout-0e724f13b50a": {
       "name": "timeout",
       "type": "TimeoutConfiguration<EmptyMap> | undefined",
@@ -5544,9 +5520,9 @@ export default {
         "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4429"
       }
     },
-    "prompt-0bb201e140ef": {
+    "prompt-04819735feed": {
       "name": "prompt",
-      "type": "string | SystemModelMessage | UserModelMessage | AssistantModelMessage | ToolModelMessage | ModelMessage[] | (string & SystemModelMessage) | (string & UserModelMessage) | (string & AssistantModelMessage) | (string & ToolModelMessage) | (string & ModelMessage[]) | (SystemModelMessage & string) | (SystemModelMessage & ModelMessage[]) | (UserModelMessage & string) | (UserModelMessage & ModelMessage[]) | (AssistantModelMessage & string) | (AssistantModelMessage & ModelMessage[]) | (ToolModelMessage & string) | (ToolModelMessage & ModelMessage[]) | (ModelMessage[] & string) | (ModelMessage[] & SystemModelMessage) | (ModelMessage[] & UserModelMessage) | (ModelMessage[] & AssistantModelMessage) | (ModelMessage[] & ToolModelMessage) | undefined",
+      "type": "string | (Omit<SystemModelMessage, \"content\"> & { content: string; }) | (Omit<UserModelMessage, \"content\"> & { content: string | (TextPart | FilePart | SelectedFilePart | ImagePart)[]; }) | (Omit<AssistantModelMessage, \"content\"> & { content: string | (TextPart | FilePart | SelectedFilePart | ReasoningPart | ReasoningFilePart | ToolResultPart | PromptToolResult | CustomPart | ToolCallPart | ToolApprovalRequest)[]; }) | (Omit<ToolModelMessage, \"content\"> & { content: (ToolResultPart | PromptToolResult | ToolApprovalResponse)[]; }) | readonly PromptMessage[] | (string & Omit<SystemModelMessage, \"content\"> & { content: string; }) | (string & Omit<UserModelMessage, \"content\"> & { content: string | (TextPart | FilePart | SelectedFilePart | ImagePart)[]; }) | (string & Omit<AssistantModelMessage, \"content\"> & { content: string | (TextPart | FilePart | SelectedFilePart | ReasoningPart | ReasoningFilePart | ToolResultPart | PromptToolResult | CustomPart | ToolCallPart | ToolApprovalRequest)[]; }) | (string & Omit<ToolModelMessage, \"content\"> & { content: (ToolResultPart | PromptToolResult | ToolApprovalResponse)[]; }) | (string & readonly PromptMessage[]) | (Omit<SystemModelMessage, \"content\"> & { content: string; } & string) | (Omit<SystemModelMessage, \"content\"> & { content: string; } & readonly PromptMessage[]) | (Omit<UserModelMessage, \"content\"> & { content: string | (TextPart | FilePart | SelectedFilePart | ImagePart)[]; } & string) | (Omit<UserModelMessage, \"content\"> & { content: string | (TextPart | FilePart | SelectedFilePart | ImagePart)[]; } & readonly PromptMessage[]) | (Omit<AssistantModelMessage, \"content\"> & { content: string | (TextPart | FilePart | SelectedFilePart | ReasoningPart | ReasoningFilePart | ToolResultPart | PromptToolResult | CustomPart | ToolCallPart | ToolApprovalRequest)[]; } & string) | (Omit<AssistantModelMessage, \"content\"> & { content: string | (TextPart | FilePart | SelectedFilePart | ReasoningPart | ReasoningFilePart | ToolResultPart | PromptToolResult | CustomPart | ToolCallPart | ToolApprovalRequest)[]; } & readonly PromptMessage[]) | (Omit<ToolModelMessage, \"content\"> & { content: (ToolResultPart | PromptToolResult | ToolApprovalResponse)[]; } & string) | (Omit<ToolModelMessage, \"content\"> & { content: (ToolResultPart | PromptToolResult | ToolApprovalResponse)[]; } & readonly PromptMessage[]) | (readonly PromptMessage[] & string) | (readonly PromptMessage[] & Omit<SystemModelMessage, \"content\"> & { content: string; }) | (readonly PromptMessage[] & Omit<UserModelMessage, \"content\"> & { content: string | (TextPart | FilePart | SelectedFilePart | ImagePart)[]; }) | (readonly PromptMessage[] & Omit<AssistantModelMessage, \"content\"> & { content: string | (TextPart | FilePart | SelectedFilePart | ReasoningPart | ReasoningFilePart | ToolResultPart | PromptToolResult | CustomPart | ToolCallPart | ToolApprovalRequest)[]; }) | (readonly PromptMessage[] & Omit<ToolModelMessage, \"content\"> & { content: (ToolResultPart | PromptToolResult | ToolApprovalResponse)[]; }) | undefined",
       "optional": true,
       "description": "",
       "tags": [],
@@ -5554,9 +5530,9 @@ export default {
         "path": "src/types/agent.ts"
       }
     },
-    "messageHistory-fb9b9d072e86": {
+    "messageHistory-28b5863cf918": {
       "name": "messageHistory",
-      "type": "readonly ModelMessage[] | undefined",
+      "type": "readonly PromptMessage[] | undefined",
       "optional": true,
       "description": "",
       "tags": [],
@@ -8847,6 +8823,20 @@ export default {
         "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L678"
       }
     },
+    "state-39541375053d": {
+      "name": "state",
+      "type": "DecisionState",
+      "optional": false,
+      "description": "",
+      "tags": [],
+      "source": {
+        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
+        "line": 9368,
+        "package": "ai",
+        "version": "7.0.183",
+        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L9368"
+      }
+    },
     "telemetry-9291651c3fe8": {
       "name": "telemetry",
       "type": "TelemetryOptions<Context, ToolSet> | undefined",
@@ -9526,6 +9516,20 @@ export default {
         "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11395"
       }
     },
+    "documents-a7b7ca1305a3": {
+      "name": "documents",
+      "type": "(string | JSONObject)[]",
+      "optional": false,
+      "description": "The documents that should be reranked.",
+      "tags": [],
+      "source": {
+        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
+        "line": 11445,
+        "package": "ai",
+        "version": "7.0.183",
+        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11445"
+      }
+    },
     "telemetry-ee49554ed0e5": {
       "name": "telemetry",
       "type": "TelemetryOptions<Context, ToolSet> | undefined",
@@ -9759,6 +9763,20 @@ export default {
         "package": "ai",
         "version": "7.0.183",
         "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8210"
+      }
+    },
+    "prompt-cd1596b0bae6": {
+      "name": "prompt",
+      "type": "GenerateImagePrompt",
+      "optional": false,
+      "description": "The prompt that should be used to generate the image.",
+      "tags": [],
+      "source": {
+        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
+        "line": 8245,
+        "package": "ai",
+        "version": "7.0.183",
+        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8245"
       }
     },
     "text-318f1f081df8": {
@@ -10788,9 +10806,9 @@ export default {
         "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11856"
       }
     },
-    "audio-eabc6c56abd0": {
+    "audio-98f82870cd7d": {
       "name": "audio",
-      "type": "ArrayBuffer | Uint8Array<ArrayBufferLike> | Blob | Int16Array<ArrayBufferLike> | Int32Array<ArrayBufferLike> | Float32Array<ArrayBufferLike> | Float64Array<ArrayBufferLike> | AudioBufferSource | TranscriptionFile | ReadableStream<string | Uint8Array<ArrayBufferLike>> | undefined",
+      "type": "ArrayBuffer | Uint8Array<ArrayBufferLike> | Blob | Int16Array<ArrayBufferLike> | Int32Array<ArrayBufferLike> | Float32Array<ArrayBufferLike> | Float64Array<ArrayBufferLike> | AudioFilePayload | GeneratedFile | AudioBufferSource | TranscriptionFile | ReadableStream<string | Uint8Array<ArrayBufferLike>> | AsyncIterable<string | Uint8Array<ArrayBufferLike>> | undefined",
       "optional": true,
       "description": "",
       "tags": []
@@ -10805,9 +10823,9 @@ export default {
         "path": "src/factories/Transcriber.ts"
       }
     },
-    "audio-4e06c305d82e": {
+    "audio-8c1eb303e8ae": {
       "name": "audio",
-      "type": "ArrayBuffer | Uint8Array<ArrayBufferLike> | Blob | Int16Array<ArrayBufferLike> | Int32Array<ArrayBufferLike> | Float32Array<ArrayBufferLike> | Float64Array<ArrayBufferLike> | AudioBufferSource | TranscriptionFile | ReadableStream<string | Uint8Array<ArrayBufferLike>>",
+      "type": "ArrayBuffer | Uint8Array<ArrayBufferLike> | Blob | Int16Array<ArrayBufferLike> | Int32Array<ArrayBufferLike> | Float32Array<ArrayBufferLike> | Float64Array<ArrayBufferLike> | AudioFilePayload | GeneratedFile | AudioBufferSource | TranscriptionFile | ReadableStream<string | Uint8Array<ArrayBufferLike>> | AsyncIterable<string | Uint8Array<ArrayBufferLike>>",
       "optional": false,
       "description": "",
       "tags": [],
@@ -10815,16 +10833,16 @@ export default {
         "path": "src/factories/Transcriber.ts"
       }
     },
-    "direct-340c3e0b0658": {
+    "direct-542302141c1e": {
       "name": "direct",
-      "type": "ArrayBuffer | Uint8Array<ArrayBufferLike> | Blob | Int16Array<ArrayBufferLike> | Int32Array<ArrayBufferLike> | Float32Array<ArrayBufferLike> | Float64Array<ArrayBufferLike> | AudioBufferSource | TranscriptionFile | ReadableStream<string | Uint8Array<ArrayBufferLike>>",
+      "type": "ArrayBuffer | Uint8Array<ArrayBufferLike> | Blob | Int16Array<ArrayBufferLike> | Int32Array<ArrayBufferLike> | Float32Array<ArrayBufferLike> | Float64Array<ArrayBufferLike> | AudioFilePayload | GeneratedFile | AudioBufferSource | TranscriptionFile | ReadableStream<string | Uint8Array<ArrayBufferLike>> | AsyncIterable<string | Uint8Array<ArrayBufferLike>>",
       "optional": false,
       "description": "",
       "tags": []
     },
-    "prepared-2b72789340ee": {
+    "prepared-1f4fc3099ee2": {
       "name": "prepared",
-      "type": "ArrayBuffer | Uint8Array<ArrayBufferLike> | Blob | Int16Array<ArrayBufferLike> | Int32Array<ArrayBufferLike> | Float32Array<ArrayBufferLike> | Float64Array<ArrayBufferLike> | AudioBufferSource | TranscriptionFile | ReadableStream<string | Uint8Array<ArrayBufferLike>>",
+      "type": "ArrayBuffer | Uint8Array<ArrayBufferLike> | Blob | Int16Array<ArrayBufferLike> | Int32Array<ArrayBufferLike> | Float32Array<ArrayBufferLike> | Float64Array<ArrayBufferLike> | AudioFilePayload | GeneratedFile | AudioBufferSource | TranscriptionFile | ReadableStream<string | Uint8Array<ArrayBufferLike>> | AsyncIterable<string | Uint8Array<ArrayBufferLike>>",
       "optional": false,
       "description": "",
       "tags": []
@@ -12503,6 +12521,20 @@ export default {
         "package": "ai",
         "version": "7.0.183",
         "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8216"
+      }
+    },
+    "mask-fb29f1c10bf2": {
+      "name": "mask",
+      "type": "DataContent | undefined",
+      "optional": true,
+      "description": "",
+      "tags": [],
+      "source": {
+        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
+        "line": 8217,
+        "package": "ai",
+        "version": "7.0.183",
+        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8217"
       }
     },
     "base64-26c8c3a9f599": {

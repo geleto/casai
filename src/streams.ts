@@ -3,7 +3,7 @@ import type { Schema } from 'ai';
 import { jsonSchema } from 'ai';
 import { ConfigError, ValidationError } from './errors.js';
 import { parseSchema, validateSchemaVersion } from './schema.js';
-import { isWebStream } from './runtime/web-input.js';
+import { isAsyncIterable, isWebStream, readableIterator } from './runtime/web-input.js';
 
 export { makeSharedIterable } from 'cascada-engine';
 
@@ -12,36 +12,6 @@ const streamKind = '~casaiStream';
 export interface StreamSchema<INPUT, OUTPUT, KIND extends 'text' | 'elements'> extends Schema<AsyncIterable<OUTPUT>> {
 	readonly [streamKind]: KIND;
 	readonly '~input'?: AsyncIterable<INPUT>;
-}
-
-export function isAsyncIterable(value: unknown): value is AsyncIterable<unknown> {
-	return value !== null && (typeof value === 'object' || typeof value === 'function')
-		&& Symbol.asyncIterator in value && typeof value[Symbol.asyncIterator] === 'function';
-}
-
-/** A reader can cancel a pending read, including before the producer's first event. */
-export function readableIterator<T>(stream: ReadableStream<T>): AsyncIterableIterator<T> & AsyncDisposable {
-	const reader = stream.getReader();
-	let finished: Promise<void> | undefined;
-	const done = { done: true, value: undefined } as const;
-	function finish(cancel: boolean, reason?: unknown) {
-		return finished ??= (cancel ? reader.cancel(reason) : Promise.resolve()).finally(() => { reader.releaseLock(); });
-	}
-	return {
-		[Symbol.asyncIterator]() { return this; },
-		[Symbol.asyncDispose]() { return finish(true); },
-		async next() {
-			if (finished) return done;
-			try {
-				const result = await reader.read();
-				if (!result.done) return { done: false, value: result.value };
-			} catch (error) { await finish(false); throw error; }
-			await finish(false);
-			return done;
-		},
-		async return(value?: unknown) { await finish(true, value); return { done: true, value }; },
-		async throw(error?: unknown) { await finish(true, error); throw error; },
-	};
 }
 
 function sourceIterator<T>(source: AsyncIterable<T>): AsyncIterator<T> {

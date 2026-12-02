@@ -6,6 +6,7 @@ import { modelMessageSchema as ModelMessageSchema } from 'ai';
 
 import { ConfigError, ValidationError } from '../errors.js';
 import { parseSchema, validateSchemaVersion } from '../schema.js';
+import { attachmentInput } from '../runtime/attachments.js';
 import { retiredSettings, agentSourceConflicts } from '../runtime/agent-settings-policy.js';
 
 // --- Helper Functions ---
@@ -18,9 +19,10 @@ function formatZodError(error: ZodError): string {
 	return `Validation failed:\n${issues.join('\n')}`;
 }
 
+const messagesSchema = z.array(ModelMessageSchema);
 export function validateMessagesArray(messages: unknown, ErrorClass: typeof ConfigError | typeof ValidationError = ConfigError): void {
 	if (messages === undefined) return;
-	const result = z.array(ModelMessageSchema).safeParse(messages);
+	const result = messagesSchema.safeParse(messages);
 	if (!result.success) {
 		throw new ErrorClass(`'messages' array contains invalid message objects.\n${formatZodError(result.error)}`);
 	}
@@ -57,7 +59,10 @@ export function validateAgentConfig(config: Record<PropertyKey, unknown>): void 
 	if (config.prompt !== undefined) {
 		if (mode === 'function' && typeof config.prompt !== 'function') throw new ConfigError('A function prompt must be a function.');
 		if (mode !== 'function' && mode !== 'text' && mode !== 'async-template' && typeof config.prompt !== 'string') throw new ConfigError('A rendered or loaded prompt source must be a string.');
-		if ((mode === 'text' || mode === 'async-template') && typeof config.prompt !== 'string') validateMessagesArray(Array.isArray(config.prompt) ? config.prompt : [config.prompt]);
+		if ((mode === 'text' || mode === 'async-template') && typeof config.prompt !== 'string') {
+			const messages = Array.isArray(config.prompt) ? config.prompt : [config.prompt];
+			validateMessagesArray(attachmentInput(messages, 'messages', ConfigError).value);
+		}
 	}
 }
 

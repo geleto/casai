@@ -43,13 +43,13 @@ ${indent(call)}
 function renderAudio(options) {
   const asTool = has(options, 'asTool'), stream = has(options, 'asStream'), loaded = has(options, 'loadAudio');
   const fields = ['model,', `audio: ${loaded ? 'recordingUrl' : 'pcm24k'},`, "inputAudioFormat: { type: 'audio/pcm', rate: 24000 },", ...(loaded ? ['mediaSettings: {},'] : []),
-    ...(asTool ? ["description: 'Transcribe the available delivery note.',", 'inputSchema: z.object({}),'] : [])];
+    ...(asTool ? ["description: 'Transcribe the available delivery note.',"] : [])];
   const call = asTool ? `const workflow = Script({ tools: { outlet }, script: 'return outlet({})' });
 return await workflow();` : `const result = await outlet();
 ${stream ? 'for await (const part of result.fullStream) console.log(part);\n' : ''}return ${stream ? 'await ' : ''}result.text;`;
   return {
     configuration: { component: 'Config', factory: factory('Config', options), variable: 'shared', properties: fields.map(field => field.split(/[:,]/)[0]) },
-    files: [{ name: 'Config.ts', language: 'typescript', code: `import { Config, Transcriber${asTool ? ', Script, z' : ''} } from 'casai';
+    files: [{ name: 'Config.ts', language: 'typescript', code: `import { Config, Transcriber${asTool ? ', Script' : ''} } from 'casai';
 import type { TranscriptionModel } from 'ai';
 
 // Share media preparation settings with compatible audio components.

@@ -1,12 +1,12 @@
 import { generateSpeech, experimental_streamSpeech as streamSpeech, DefaultGeneratedFile } from 'ai';
 import type { SpeechResult as NativeSpeechResult, Experimental_StreamSpeechResult as StreamSpeechResult } from 'ai';
 import { streamMode } from '../config/modifiers.js';
-import { audioBase64, concatAudio, type AudioFormat } from '../audio.js';
+import { encodeBase64, concatAudio, type AudioFormat } from '../audio.js';
 import { ConfigError, ValidationError } from '../errors.js';
 import { createComponentFactory, textModifiers, textModes, type SourceFactory } from './component-factory.js';
 import { createComponentRuntime, sdkRequest, type RuntimeComponentConfig } from '../runtime/component-call.js';
-import { claimLiveInput } from '../runtime/live-input.js';
-import { isWebStream } from '../runtime/web-input.js';
+import { inputClaim } from '../runtime/live-input.js';
+import { isAsyncIterable, isWebStream } from '../runtime/web-input.js';
 import type { ToolInvocation } from '../types/execution.js';
 import type { Fields, UnionKeys, DistributiveOmit, ExclusiveUnion } from '../types/utils.js';
 import type { PromptType } from '../types/prompt.js';
@@ -110,14 +110,17 @@ function create(config: RuntimeComponentConfig) {
 		}
 		let result: SpeechResult, collected = false;
 		if (config[streamMode] || typeof settings.text !== 'string' || typeof settings.outputFormat === 'object' && settings.outputFormat !== null) {
-			if (isWebStream(settings.text)) claimLiveInput(settings.text);
+			const text = settings.text;
+			const claim = isWebStream(text) || isAsyncIterable(text) && 'next' in text && typeof text.next === 'function' ? inputClaim(text) : undefined;
+			claim?.check();
 			const stream = streamSpeech(settings as StreamSettings);
+			claim?.accept();
 			if (config[streamMode]) return stream;
 			result = await collect(stream, signal);
 			collected = true;
 		} else result = await generateSpeech(settings as CompleteSettings);
 		// Complete SDK files retain their native lazy views; Casai-owned collection encodes in its worker.
-		return tool ? { mediaType: result.audio.mediaType, base64: collected ? await audioBase64(result.audio.uint8Array, signal) : result.audio.base64, ...(result.audioFormat ? { audioFormat: result.audioFormat } : {}) } : result;
+		return tool ? { mediaType: result.audio.mediaType, base64: collected ? await encodeBase64(result.audio.uint8Array, signal) : result.audio.base64, ...(result.audioFormat ? { audioFormat: result.audioFormat } : {}) } : result;
 	}
 	return runtime.callable(invoke, args => {
 		const call = runtime.arguments(args);

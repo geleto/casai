@@ -169,6 +169,49 @@ test('Groq reads a one-shot prefix before EOF and receives exact multipart metad
   await fileFields(form, mp4, 'audio.capture', 'audio/mp4');
 });
 
+for (const live of [false, true]) test(`encoded iterator sends a prefix before EOF with ${live ? 'streaming' : 'completed'} file delivery`, { timeout }, async () => {
+  const prefix = Promise.withResolvers(), remainder = Promise.withResolvers();
+  let calls = 0, closes = 0, form;
+  receive = async (request, response) => {
+    calls++;
+    form = await readForm(request, bytes => { if (bytes.includes(mp4.subarray(0, 128))) prefix.resolve(); });
+    if (live) {
+      response.writeHead(200, { 'content-type': 'text/event-stream' });
+      sendEvent(response, { type: 'transcript.text.done', text: 'heard' }); response.end();
+    } else { response.writeHead(200, { 'content-type': 'application/json' }); response.end(JSON.stringify({ text: 'heard' })); }
+  };
+  const data = (async function* () {
+    try { yield mp4.subarray(0, 128); await remainder.promise; yield mp4.subarray(128); }
+    finally { closes++; }
+  })();
+  const audio = { type: 'file', data, mediaType: 'audio/mp4', filename: 'talk.capture' };
+  const component = (live ? Transcriber.asStream : Transcriber)({ model: createOpenAI({ apiKey, baseURL }).transcription('gpt-4o-mini-transcribe') });
+  const result = component.run({ audio }).then(value => value.text);
+  try {
+    await Promise.race([within(prefix.promise, 'original prefix'), result.then(() => { throw Error('Early completion'); })]);
+    await assert.rejects(component.run({ audio }), /handed off/);
+  } finally { remainder.resolve(); }
+  assert.equal(await result, 'heard'); await fileFields(form, mp4, audio.filename, audio.mediaType);
+  assert.equal(calls, 1); assert.equal(closes, 1);
+});
+
+for (const live of [false, true]) test(`zero-read ${live ? 'streaming' : 'completed'} recording claims only after native acceptance`, async () => {
+  let reads = 0, closes = 0, calls = 0;
+  const data = { [Symbol.asyncIterator]() { return this; }, async next() { reads++; throw Error('unexpected pull'); },
+    async return() { closes++; return { done: true }; } };
+  const audio = { type: 'file', data, filename: 'talk.flac', mediaType: 'audio/flac' };
+  const factory = live ? Transcriber.asStream : Transcriber;
+  const model = { specificationVersion: 'v4', provider: 'fixture', modelId: 'zero-read' };
+  await assert.rejects(factory({ model }).run({ audio }), /recording upload support/);
+  assert.deepEqual([reads, closes], [0, 0]);
+  const response = { text: 'received', segments: [], warnings: [] };
+  const run = factory({ model: { ...model, async doGenerateFromFile() { calls++; return response; },
+    async doStreamFromFile() { calls++; return { stream: ReadableStream.from([{ type: 'finish', ...response }]) }; } } });
+  assert.equal(await (await run.run({ audio })).text, 'received');
+  await assert.rejects(run.run({ audio }), /handed off/);
+  assert.deepEqual([reads, closes, calls], [0, 1, 1]);
+});
+
 test('file, file SSE and live transcription share one claim on the original recording stream', { timeout }, async () => {
   const original = await readFile(new URL('review-android-chrome-open-cluster.webm', import.meta.url));
   const model = createOpenAI({ apiKey, baseURL }).transcription('gpt-4o-mini-transcribe');

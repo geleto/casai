@@ -46,11 +46,8 @@ expectEqual<(typeof childFunction.config)[typeof toolMode], true>();
 expectType<Agent>(childAgent);
 // @ts-expect-error A tool's fixed input schema cannot be cleared through the base factory.
 create.Function({ inputSchema: undefined }, fn);
-// @ts-expect-error Inherited tool admission still requires a declared input schema.
 create.Template({ inputSchema: undefined }, template);
-// @ts-expect-error Inherited tool admission still requires a declared input schema.
 create.Script({ inputSchema: undefined }, script);
-// @ts-expect-error Inherited tool admission still requires a declared input schema.
 create.LLMAgent({ inputSchema: undefined }, agent);
 // Loader chains retain inherited loaders when the child adds none.
 create.Template({ loader: undefined }, template);

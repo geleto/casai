@@ -19,9 +19,13 @@ interface Types<P extends PromptType = PromptType, T = unknown, A extends boolea
 }
 
 export type Definitions = { [K in keyof Types]: Types[K]['definition'] };
+export type ComponentWith<Key extends string> = { [K in keyof Types]: Key extends keyof Types[K] ? K : never }[keyof Types];
+type SelectedSettingsKind = ComponentWith<'selectedSettings'>;
+type DefaultSettings<Runtime extends Record<string, unknown>> = { [K in keyof Types]: Types<PromptType, { runtimeContext: Runtime }>[K]['settings'] };
+// Only the audio families specialize settings by the selected source and delivery.
 export type ComponentSettings<Runtime extends Record<string, unknown> = Record<string, unknown>, T = unknown> = {
-	[K in keyof Types]: unknown extends T ? Types<PromptType, { runtimeContext: Runtime }>[K]['settings']
-		: Types<PromptType, T & { runtimeContext: Runtime }>[K] extends { selectedSettings: infer S } ? S : Types<PromptType, { runtimeContext: Runtime }>[K]['settings']
+	[K in keyof Types]: unknown extends T ? DefaultSettings<Runtime>[K]
+		: K extends SelectedSettingsKind ? Types<PromptType, T>[K]['selectedSettings'] : DefaultSettings<Runtime>[K]
 };
 export type PreparedInputs = { [K in keyof Types]: Types[K] extends { preparedInput: infer I } ? I : NativeInput<K> };
 export type PreparedInput<K extends keyof Types, Input, T> = K extends 'ImageGenerator' ? import('../factories/ImageGenerator.js').PreparedImageInput<T>
@@ -38,9 +42,7 @@ export type Configs<P extends PromptType | undefined, Stream extends boolean = f
 	& import('../audio/preparation.js').LoadedFormatAnnotation<P>
 	& (Extract<ConfigSource<K, P>, `${string}-name`> extends never ? unknown : import('./config.js').LoaderConfig) } : never;
 export type ConfigShapes<Tools extends ToolSet, Input extends Record<string, any>, Output> = { [K in keyof Types]: Types<PromptType, unknown, false, Input, undefined, Tools, Output>[K] extends { configShape: infer S } ? S : ComponentFactoryShape<K, PromptType, true> };
-// Only components with an operation-specific rule need their resolved invocation inputs.
-export type CheckedComponent<Key extends 'callCheck' | 'runCheck' | 'toolCheck'> = { [K in keyof Types]: Key extends keyof Types[K] ? K : never }[keyof Types];
-export type RunChecks<P extends PromptType, T, R> = { [K in CheckedComponent<'runCheck'>]: Types<P, T, false, unknown, R>[K]['runCheck'] };
-export type CallChecks<P extends PromptType, T, Input, Call> = { [K in CheckedComponent<'callCheck'>]: Types<P, T, false, Input, Call>[K]['callCheck'] };
+export type RunChecks<P extends PromptType, T, R> = { [K in ComponentWith<'runCheck'>]: Types<P, T, false, unknown, R>[K]['runCheck'] };
+export type CallChecks<P extends PromptType, T, Input, Call> = { [K in ComponentWith<'callCheck'>]: Types<P, T, false, Input, Call>[K]['callCheck'] };
 export type ToolRequirements<P extends PromptType, T> = { [K in keyof Types]: Types<P, T>[K] extends { toolRequired: infer Key } ? Key : never };
-export type ToolChecks<P extends PromptType, T, Input> = { [K in CheckedComponent<'toolCheck'>]: Types<P, T, true, Input>[K]['toolCheck'] };
+export type ToolChecks<P extends PromptType, T, Input> = { [K in ComponentWith<'toolCheck'>]: Types<P, T, true, Input>[K]['toolCheck'] };

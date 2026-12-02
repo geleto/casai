@@ -1,7 +1,7 @@
 import type { EmptyMap, UnionKeys } from './utils.js';
 import type { InferSchema } from './schema.js';
 import type { generateText, streamText, embedMany, rerank, ToolSet } from 'ai';
-import type { ConfigValue, RuntimeContextFromConfig, ToolsFromConfig, ToolProperties, ToolContextFromConfig } from './config.js';
+import type { ToolInputSchema, ConfigValue, RuntimeContextFromConfig, ToolsFromConfig, ToolProperties, ToolContextFromConfig } from './config.js';
 import type { CollectedResult } from './result.js';
 import type { MergedConfig } from './merge.js';
 import type { ValidateResolved } from './provisional.js';
@@ -26,13 +26,13 @@ type Setting<K extends PropertyKey, T> = [T] extends [never] ? EmptyMap : Record
 // Infer schema values independently before contextualizing native descriptor callbacks.
 export type DescriptorInput<Schemas, Parent, Result = never,
 	Final = MergedConfig<Parent, Schemas>> = NoInfer<ToolProperties<
-		InferSchema<ConfigValue<Final, 'inputSchema'>>,
+		InferSchema<ToolInputSchema<Final>>,
 		[Result] extends [never] ? CollectedResult<Final> : Result,
 		ToolContextFromConfig<Final>>>;
 
 type DescriptorErrors<Final, R> = Final extends unknown ?
 	Pick<Final, keyof ToolProperties & keyof Final> extends ToolProperties<
-		InferSchema<ConfigValue<Final, 'inputSchema'>>, R, ToolContextFromConfig<Final>>
+		InferSchema<ToolInputSchema<Final>>, R, ToolContextFromConfig<Final>>
 		? never : 'Config Error: Tool descriptor properties must match the final schemas.' : never;
 export type ValidateDescriptor<C, Final, R, Errors = DescriptorErrors<Final, R>> = ValidateResolved<C,
 	[Errors] extends [never] ? unknown : Errors>;

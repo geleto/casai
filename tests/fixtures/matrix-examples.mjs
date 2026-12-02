@@ -70,7 +70,7 @@ export async function generate() {
       if (future) assert(example.workInProgress.length, `${example.id}: pending examples need a work-in-progress marker`);
       if (options.includes('loadAudio') && options.includes('asTool')) {
         const code = example.files[0].code;
-        assert.match(code, /inputSchema: z\.object\(\{\}\)/, `${example.id}: the model cannot supply resource selectors`);
+        if (code.includes('inputSchema:')) assert.match(code, /inputSchema: z\.object\(\{\}\)/, `${example.id}: the model cannot supply resource selectors`);
         assert.match(code, /audio: recordingUrl/, `${example.id}: the application configures the resource`);
       }
       if (future) {

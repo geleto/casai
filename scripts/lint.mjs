@@ -69,19 +69,37 @@ export async function lint(root, args = []) {
     return 0;
   }
   console.log('Running all lint rules and files.');
-  const result = spawnSync(process.execPath, [...process.execArgv, join(root, 'node_modules/eslint/bin/eslint.js'), ...targets, ...forwarded], {
-    cwd: root, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024,
-  });
-  process.stdout.write(result.stdout ?? ''); process.stderr.write(result.stderr ?? '');
-  if (result.error) throw result.error;
-  if (result.status !== 0) return result.status ?? 1;
+  const consumers = 'tests/type-safety';
+  const passes = [[...targets, ...forwarded]];
+  if (!forwarded.length && existsSync(join(root, consumers, 'tsconfig.json'))) {
+    // A compiler retains inferred types until its process exits.
+    passes[0].push('--ignore-pattern', 'tests/*.ts', '--ignore-pattern', consumers + '/**');
+    const suites = readdirSync(join(root, 'tests')).filter(name => name.endsWith('.ts')).sort();
+    const batchSize = 8;
+    for (let first = 0; first < suites.length; first += batchSize) {
+      passes.push(suites.slice(first, first + batchSize).map(name => 'tests/' + name));
+    }
+    passes.push([consumers]);
+  }
+  let stdout = '', stderr = '', status = 0;
+  for (const files of passes) {
+    const result = spawnSync(process.execPath, [...process.execArgv, join(root, 'node_modules/eslint/bin/eslint.js'), ...files], {
+      cwd: root, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024,
+    });
+    process.stdout.write(result.stdout ?? ''); process.stderr.write(result.stderr ?? '');
+    if (result.error) throw result.error;
+    if (result.status !== 0) console.error('ESLint failed for', ...files);
+    status = Math.max(status, result.status ?? 1);
+    stdout += result.stdout; stderr += result.stderr;
+  }
+  if (status) return status;
   if (before) {
     if ((await lintFingerprint(root)).key !== before.key) {
       console.error('Lint inputs changed during the check. Rerun on the settled files; no successful result was cached.');
       return 1;
     }
     mkdirSync(dirname(cacheFile), { recursive: true });
-    writeFileSync(cacheFile, JSON.stringify({ key: before.key, stdout: result.stdout, stderr: result.stderr }));
+    writeFileSync(cacheFile, JSON.stringify({ key: before.key, stdout, stderr }));
   }
   console.log(`Full lint passed (${((performance.now() - started) / 1000).toFixed(1)}s).`);
   return 0;

@@ -5,8 +5,11 @@ import type { OptionalUndefined } from '../types/utils.js';
 import type { ConfigForMode } from '../types/factory-config.js';
 import type { CanOmitComponentInput } from '../types/component-input.js';
 import type { CallableComponent, SourceArguments, SourceSettings, SourceComponentConfig, BaseRunSettings, Configured } from '../types/component.js';
-import { generateImage } from 'ai';
-import { isArrayBuffer, isUint8Array } from '@ai-sdk/provider-utils';
+import { generateImage, type GeneratedFile } from 'ai';
+import { isFilePayload } from '../runtime/attachments.js';
+import { isWebBlob, isWebURL, readBlob } from '../runtime/web-input.js';
+import { encodeBase64 } from '../audio.js';
+import { detectMediaType, isArrayBuffer, isFullMediaType, isUint8Array, type DataContent } from '@ai-sdk/provider-utils';
 import { createComponentFactory, textModifiers, textModes } from './component-factory.js';
 import { createComponentRuntime, sdkRequest } from '../runtime/component-call.js';
 import { isContextArgument } from '../runtime/execution.js';
@@ -16,8 +19,11 @@ import type { Fields } from '../types/utils.js';
 import { isPlainObject } from '../schema.js';
 import { ValidationError } from '../errors.js';
 
-type ImagePrompt = Exclude<Parameters<typeof generateImage>[0]['prompt'], string>;
-type Settings = Omit<Parameters<typeof generateImage>[0], '_internal'> & Partial<Pick<ImagePrompt, 'images' | 'mask'>>;
+type SelectedImage = URL | Blob | FilePayload | GeneratedFile;
+type ImageInput = DataContent | SelectedImage;
+type NativeSettings = Parameters<typeof generateImage>[0];
+type ImagePrompt = Omit<Exclude<NativeSettings['prompt'], string>, 'images' | 'mask'> & { images: readonly ImageInput[]; mask?: ImageInput };
+type Settings = Omit<NativeSettings, '_internal' | 'prompt'> & { prompt: string | ImagePrompt } & Partial<Pick<ImagePrompt, 'images' | 'mask'>>;
 export const definition = {
 	name: 'ImageGenerator', defaultMode: 'text', main: 'prompt', structured: 'image', modifiers: textModifiers, toolModes: textModes, required: ['model'],
 } as const satisfies import('./component-factory.js').ComponentDefinition<Settings>;
@@ -51,6 +57,26 @@ function imageInput({ settings: { prompt: input }, supplied }: PreparedComponent
 	return text;
 }
 
+function isSelectedImage(input: unknown): input is SelectedImage {
+	return isWebURL(input) || isWebBlob(input) || isFilePayload(input);
+}
+
+async function imageData(input: SelectedImage, signal?: AbortSignal): Promise<DataContent> {
+	signal?.throwIfAborted();
+	if (isWebURL(input)) {
+		if (input.protocol !== 'http:' && input.protocol !== 'https:') throw new ValidationError('Image URLs require HTTP(S). Supply a File, Blob or inline data for other protocols.');
+		return input.href;
+	}
+	const blob = isWebBlob(input);
+	const type: unknown = blob ? input.type : input.mediaType;
+	const label = typeof type === 'string' ? type.split(';', 1)[0].trim().toLowerCase() : '';
+	const mediaType = label.startsWith('image/') && isFullMediaType(label) ? label : undefined;
+	if (!blob && !('uint8Array' in input)) return mediaType ? `data:${mediaType};base64,${input.base64}` : input.base64;
+	const bytes = blob ? new Uint8Array(await readBlob(input, signal)) : input.uint8Array;
+	if (!mediaType || mediaType === (detectMediaType({ data: bytes, topLevelType: 'image' }) ?? 'image/png')) return bytes;
+	return `data:${mediaType};base64,${await encodeBase64(bytes, signal)}`;
+}
+
 export interface Types<P extends PromptType, T, A extends boolean> {
 	definition: typeof definition;
 	settings: Settings;
@@ -67,8 +93,20 @@ function createImageGenerator(config: RuntimeComponentConfig) {
 	const runtime = createComponentRuntime(config, definition);
 	async function invoke(raw: Fields, tool?: ToolInvocation) {
 		const prepared = await runtime.prepare(raw, tool);
-		prepared.settings.prompt = imageInput(prepared, config);
-		const result = await generateImage(sdkRequest(prepared, ['images', 'mask']) as Settings);
+		const settings = sdkRequest(prepared, ['images', 'mask']);
+		const prompt = imageInput(prepared, config);
+		const signal = prepared.context._toolOptions.abortSignal;
+		settings.prompt = prompt;
+		if (typeof prompt !== 'string' && Array.isArray(prompt.images)) {
+			let images: ImageInput[] | undefined;
+			for (const [index, image] of prompt.images.entries()) {
+				if (isSelectedImage(image)) (images ??= prompt.images.slice())[index] = await imageData(image, signal);
+			}
+			const mask = isSelectedImage(prompt.mask) ? await imageData(prompt.mask, signal) : prompt.mask;
+			if (images || mask !== prompt.mask) settings.prompt = { ...prompt, images: images ?? prompt.images, mask };
+		}
+		signal?.throwIfAborted();
+		const result = await generateImage(settings as NativeSettings);
 		return tool ? result.images.map(({ mediaType, base64 }) => ({ mediaType, base64 })) : result;
 	}
 	return runtime.callable(invoke, args => {
@@ -78,7 +116,7 @@ function createImageGenerator(config: RuntimeComponentConfig) {
 			objectSource: config[sourceMode] === 'async-template',
 		});
 		call.take('images', Array.isArray);
-		call.take('mask', value => typeof value === 'string' || isUint8Array(value) || isArrayBuffer(value));
+		call.take('mask', value => typeof value === 'string' || isUint8Array(value) || isArrayBuffer(value) || isSelectedImage(value));
 		call.take('n', value => typeof value === 'number');
 		return call.done();
 	}, ({ output }) => ({ type: 'content', value: (output as ToolResult).map(file => ({ type: 'file', data: { type: 'data', data: file.base64 }, mediaType: file.mediaType })) }));

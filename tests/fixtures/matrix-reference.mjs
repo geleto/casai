@@ -31,7 +31,7 @@ export async function checkReference(examples) {
   assert.equal(template.description, 'The template text.');
   assert.match(template.explanation, /`template` value contains Cascada Template text/);
   assert.match(template.explanation, /`context: \{ name: "Ada" \}` produces `Hello Ada`/);
-  assert.equal(defaults.prompt.displayType, 'string | ModelMessage | ModelMessage[]');
+  assert.equal(defaults.prompt.displayType, 'string | PromptMessage | readonly PromptMessage[]');
   assert.match(defaults.prompt.typeDescription, /role.*content/s);
   assert.equal(compactType('DataContent | URL'), 'string | Uint8Array | ArrayBuffer | Buffer | URL');
   assert.equal(describeType('"PromptValue"'), null, 'Do not treat a string literal as a type alias');
@@ -395,17 +395,14 @@ createMatrix('compact');
   }
   assert(describe('Config').config.properties.filters, 'Reusable fragments may configure a future Cascada component');
   assert.deepEqual(describe('Context').form.workInProgress, [], 'Do not mark unrelated application context as unfinished');
-  const llmProgress = describe('LLMAgent').form.workInProgress;
-  assert(llmProgress.some(text => text.includes('tagged inline data')), 'Selected attachment adapters remain visibly planned');
-  assert(llmProgress.every(text => /attachments|outer readonly message arrays|omitted tool schemas/.test(text)), 'LLMAgent notices cover planned input/schema work, not implemented modifier/delivery contracts');
-  const configProgress = describe('Config', ['loadAudio']).form.workInProgress;
-  assert(configProgress.length > 0 && configProgress.every(text => text.includes('omitted tool schemas')), 'Config notices distinguish the new schema default from implemented native fragments');
+  for (const component of ['LLMAgent', 'Config', 'ImageGenerator', 'Embedder', 'Reranker', 'Decision']) {
+    assert.deepEqual(describe(component).form.workInProgress, []);
+  }
   const browserProgress = describe('Transcriber', ['loadAudio']).form.workInProgress;
   assert(browserProgress.some(text => text.includes('browser .loadsAudio') && text.includes('strong ETag')), 'Planned browser decoding must expose its URL compatibility limit');
   const speechReference = describe('SpeechGenerator', ['asStream']);
   const speechExample = await render('SpeechGenerator', ['asStream']);
-  assert(speechReference.form.workInProgress.some(text => text.includes('streamed text input ownership')), 'Speech input ownership correction remains visibly planned');
-  assert(speechReference.form.workInProgress.every(text => /streamed text input ownership|omitted tool schemas/.test(text)), 'Speech notices cover input ownership and tool schemas, not its accepted audio delivery');
+  assert.deepEqual(speechReference.form.workInProgress, []);
   assert.deepEqual(speechExample.workInProgress, speechReference.form.workInProgress);
   assert(speechReference.form.workInProgress.every(text => speechReference.form.notices.includes(text)));
   assert(speechExample.workInProgress.every(text => speechExample.explanations.includes(text)));

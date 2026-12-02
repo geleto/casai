@@ -118,7 +118,7 @@ describe('Config validation', () => {
 
 		it('should leave tool requirements to the .asTool factory', () => {
 			const fragment = create.Config({ execute: () => 'Answer' });
-			expect(() => create.Function.asTool({} as never, fragment)).to.throw(ConfigError, "requires 'inputSchema'");
+			expect(create.Function.asTool({}, fragment)).to.be.a('function');
 			expect(create.Function.asTool({ inputSchema }, fragment)).to.be.a('function');
 		});
 
@@ -182,16 +182,12 @@ describe('Config validation', () => {
 			{ name: 'a Template without a template', build: () => create.Template({}), error: /requires 'template'/ },
 			// @ts-expect-error Inline Script creation requires a script body.
 			{ name: 'a Script without a script', build: () => create.Script({}), error: /requires 'script'/ },
-			{ name: 'a Template tool without an input schema', build: () => create.Template.asTool({ template: 'Hello' } as never), error: /requires 'inputSchema'/ },
-			{ name: 'a Script tool without an input schema', build: () => create.Script.asTool({ script: 'return 1' } as never), error: /requires 'inputSchema'/ },
 			// @ts-expect-error A loaded Template tool must have a configured template name.
 			{ name: 'a loaded Template tool without a name', build: () => create.Template.loadsTemplate.asTool({ inputSchema, loader }), error: /requires 'template'/ },
 			// @ts-expect-error A loaded Script tool must have a configured script name.
 			{ name: 'a loaded Script tool without a name', build: () => create.Script.loadsScript.asTool({ inputSchema, loader }), error: /requires 'script'/ },
 			{ name: 'a Function without execute', build: () => create.Function({} as never), error: /requires 'execute'/ },
-			{ name: 'a Function tool without an input schema', build: () => create.Function.asTool({ execute: () => 1 } as never), error: /requires 'inputSchema'/ },
 			{ name: 'a text generator tool without a prompt', build: () => create.LLMAgent.withTemplate.asTool({ model, inputSchema } as never), error: /requires 'prompt'/ },
-			{ name: 'an object generator tool without an input schema', build: () => create.LLMAgent.withTemplate.asTool({ model, output: Output.object({ schema }), prompt: 'Hello' } as never), error: /requires 'inputSchema'/ },
 			{ name: 'an object generator tool without a prompt', build: () => create.LLMAgent.withTemplate.asTool({ model, output: Output.object({ schema }), inputSchema } as never), error: /requires 'prompt'/ },
 			{ name: 'a loaded object streamer without a loader', build: () => create.LLMAgent.loadsTemplate.asStream({ model, output: Output.object({ schema }), prompt: 'name' } as never), error: /requires 'loader'/ },
 		];

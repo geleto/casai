@@ -9,8 +9,8 @@ const { spawnSync } = require('node:child_process');
 const workspace = path.resolve(__dirname, '../..');
 const tempRoot = fs.realpathSync(os.tmpdir());
 const temporary = fs.mkdtempSync(path.join(tempRoot, 'casai-package-'));
-function run(executable, args, cwd = temporary) {
-  const result = spawnSync(executable, args, { cwd, encoding: 'utf8', timeout: 180000 });
+function run(executable, args, cwd = temporary, timeout = 180000) {
+  const result = spawnSync(executable, args, { cwd, encoding: 'utf8', timeout });
   assert.equal(result.error, undefined);
   assert.equal(result.status, 0, result.stdout + result.stderr);
   return result.stdout;
@@ -308,7 +308,8 @@ for (const settings of [{ inputAudioFormat }, { fileAudioTarget: { format: 'wav'
   }
   if (engine || process.env.CASAI_RECORDER_BROWSER) {
     for (const fixture of ['phase6-browser.mjs', 'browser-media-contracts.test.mjs']) {
-      console.log(run(process.execPath, [path.join(workspace, 'tests/fixtures', fixture), '--dist']));
+      const fullRecorderSuite = fixture === 'browser-media-contracts.test.mjs' && process.env.CASAI_PACKED_RECORDER === '1';
+      console.log(run(process.execPath, [path.join(workspace, 'tests/fixtures', fixture), '--dist'], temporary, fullRecorderSuite ? 420000 : undefined));
     }
   }
   console.log('Packed consumer passed without workspace resolution.');

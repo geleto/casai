@@ -1,6 +1,6 @@
 import { toolMode } from '../src/config/modifiers.js';
 import assert from 'node:assert/strict';
-import { create, z, ConfigError } from './cascada';
+import { create, z, ConfigError, ValidationError } from './cascada';
 import { MockLanguageModelV3 } from 'ai/test';
 import { modelFor } from './fixtures/phase2-security-sdk.js';
 
@@ -35,9 +35,9 @@ describe('modifier inheritance', () => {
 			assert.equal(child.config[toolMode], true);
 			assert.equal(await child.execute({ name: 'Ada' }, { toolCallId: 'test', messages: [], context: undefined }), 'Ada');
 		}
-		assert.throws(() => create.Template({ inputSchema: undefined } as never, template), ConfigError);
-		assert.throws(() => create.Script({ inputSchema: undefined } as never, script), ConfigError);
-		assert.throws(() => create.Function({ inputSchema: undefined } as never, fn), ConfigError);
+		const cleared = create.Template({ inputSchema: undefined, context: { name: 'fixed' } }, template);
+		assert.equal(await cleared(), 'fixed');
+		await assert.rejects(cleared({ name: 'override' } as never), ValidationError);
 	});
 
 	it('inherits an LLMAgent source and generation tool mode', async () => {
@@ -58,7 +58,7 @@ describe('modifier inheritance', () => {
 			[{ type: 'text', text: 'hello Ada' }],
 			[{ type: 'text', text: 'hello {{ name }}' }],
 		]);
-		assert.throws(() => create.LLMAgent({ inputSchema: undefined } as never, parent), ConfigError);
+		assert.equal(create.LLMAgent({ inputSchema: undefined }, parent).config.inputSchema, undefined);
 	});
 	it('inherits function preparation and parses input before an overriding callback', async () => {
 		const model = modelFor(undefined);

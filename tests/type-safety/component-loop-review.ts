@@ -227,7 +227,6 @@ declare const optionalTool: Partial<typeof enabledTool.config>;
 declare const optionalStream: Partial<typeof enabledStream.config>;
 const retainedTool = create.Config({}, { config: optionalTool });
 expectEqual<(typeof retainedTool.config)[typeof toolMode], true | undefined>();
-// @ts-expect-error The inherited possible tool still requires an input schema.
 create.Function({ execute: () => 1 }, retainedTool);
 const retainedStreaming = create.Config({ ...optionalStream, model: language, prompt: 'hello' });
 expectEqual<(typeof retainedStreaming.config)[typeof streamMode], true | undefined>();

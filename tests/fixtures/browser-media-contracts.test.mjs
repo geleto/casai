@@ -820,19 +820,22 @@ test('malformed file alternatives fail before handoff and a well-formed Node alt
   assert.deepEqual(result, Array(4).fill({ status: 'config', call: 'validation', before: [0, 0, false], outcome: 'heard', after: [1, 1, false] }));
 });
 
-test('browser upload preflight and delayed cancellation retain the original reader and isolate overlapping calls', async t => {
+for (const kind of ['web', 'iterator']) test(`browser ${kind} upload preflight and delayed cancellation isolate overlapping calls`, async t => {
   const page = await openPage(t, audioEntry);
-  const result = await page.evaluate(async () => {
+  const result = await page.evaluate(async kind => {
     const { Transcriber, ConfigError } = consumer;
     const bounded = promise => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(Error('Audio operation timed out')), 5000))]);
-    let enterProvider, enterCancel, finishCancel, reads = 0, reason, completed = false;
-    const provider = new Promise(resolve => { enterProvider = resolve; });
-    const cancelled = new Promise(resolve => { enterCancel = resolve; });
-    const delay = new Promise(resolve => { finishCancel = resolve; });
-    const source = new ReadableStream({
+    let reads = 0, returns = 0, reason;
+    const provider = Promise.withResolvers(), cancelled = Promise.withResolvers(), delay = Promise.withResolvers();
+    function close(value) { reason = value; returns++; cancelled.resolve(); return delay.promise; }
+    const source = kind === 'web' ? new ReadableStream({
       pull(c) { if (++reads === 1) c.enqueue(new Uint8Array(65536)); },
-      cancel(value) { reason = value; enterCancel(); return delay; },
-    }, { highWaterMark: 0 });
+      cancel: close,
+    }, { highWaterMark: 0 }) : {
+      [Symbol.asyncIterator]() { return this; },
+      async next() { if (++reads === 1) return { value: new Uint8Array(65536) }; return { value: await delay.promise, done: true }; },
+      async return(value) { await close(value); return { done: true }; },
+    };
     const component = Transcriber.loadsAudio({ sourceFormat: { channels: 1, sampleRate: 24000, encoding: 'pcm_s16le' },
       inputAudioFormat: { type: 'audio/pcm', rate: 24000 }, maxRetries: 0,
       model: { provider: 'fixture', modelId: 'fixture', specificationVersion: 'v4', async doStream({ audio, abortSignal }) {
@@ -840,7 +843,7 @@ test('browser upload preflight and delayed cancellation retain the original read
         try {
           const { value } = await reader.read();
           if (value[0] === 0) {
-            enterProvider(); await new Promise((_, reject) => abortSignal.addEventListener('abort', () => reject(abortSignal.reason), { once: true }));
+            provider.resolve(); await new Promise((_, reject) => abortSignal.addEventListener('abort', () => reject(abortSignal.reason), { once: true }));
           }
         } finally { reader.releaseLock(); }
         return { stream: new ReadableStream({ start(c) { c.enqueue({ type: 'finish', text: 'other', segments: [] }); c.close(); } }) };
@@ -852,20 +855,25 @@ test('browser upload preflight and delayed cancellation retain the original read
         if (value instanceof ReadableStream) throw new DOMException('Cannot transfer streams', 'DataCloneError');
         return clone(value, options);
       };
-      try { await component(source); } catch (error) { before = [error instanceof ConfigError, reads, source.locked]; }
+      try { await component(source); } catch (error) { before = [error instanceof ConfigError, reads, returns]; }
     } finally { globalThis.structuredClone = clone; }
     const abort = new AbortController(), stop = new Error('stop this recording');
-    const first = component.run({ audio: source, abortSignal: abort.signal }).catch(error => error).finally(() => { completed = true; });
-    await bounded(provider);
+    const first = component.run({ audio: source, abortSignal: abort.signal }).catch(error => error);
+    await bounded(provider.promise);
     const other = component(new Int16Array([1, 2, 3]));
-    abort.abort(stop); await bounded(cancelled);
-    const held = [source.locked, reason === stop, completed];
-    const text = (await bounded(other)).text;
-    finishCancel();
-    const error = await bounded(first);
-    return { before, held, released: !source.locked, same: error === stop, text };
-  });
-  assert.deepEqual(result, { before: [true, 0, false], held: [true, true, false], released: true, same: true, text: 'other' });
+    abort.abort(stop);
+    try {
+      if (await bounded(first) !== stop) throw Error('Abort reason changed');
+      await bounded(cancelled.promise);
+      if (kind === 'web' && !source.locked) throw Error('Released the reader before its cancellation completed');
+      return { before, same: reason === stop, returns, text: (await bounded(other)).text };
+    } finally {
+      delay.resolve();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      if (source.locked) throw Error('Retained the original reader after cancellation');
+    }
+  }, kind);
+  assert.deepEqual(result, { before: [true, 0, 0], same: true, returns: 1, text: 'other' });
 });
 
 test('a pending raw provider read gets the exact local abort or producer error', { timeout: 15000 }, async t => {
@@ -873,7 +881,7 @@ test('a pending raw provider read gets the exact local abort or producer error',
   const results = await page.evaluate(async () => {
     const results = [];
     for (const aborts of [true, false]) {
-      const signal = new AbortController(), waiting = Promise.withResolvers();
+      const signal = new AbortController(), waiting = Promise.withResolvers(), finished = Promise.withResolvers();
       const reason = aborts ? null : undefined;
       let producer, cancelled = 0, cancelReason, sawError = false, exact = false;
       const upload = new ReadableStream({ start(c) { producer = c; c.enqueue(new Uint8Array(8192)); },
@@ -887,7 +895,7 @@ test('a pending raw provider read gets the exact local abort or producer error',
           waiting.resolve();
           await next;
         } catch (error) { sawError = true; exact = error === reason; throw error; }
-        finally { reader.releaseLock(); }
+        finally { reader.releaseLock(); finished.resolve(); }
         throw Error('The provider read completed after the input failed');
       } };
       const transcribe = consumer.Transcriber.loadsAudio({ model, maxRetries: 0,
@@ -895,7 +903,10 @@ test('a pending raw provider read gets the exact local abort or producer error',
       const settled = transcribe.run({ audio: upload, abortSignal: signal.signal }).then(() => false, () => true);
       await Promise.race([waiting.promise, settled.then(() => { throw Error('The provider never read the upload'); })]);
       if (aborts) signal.abort(reason); else producer.error(reason);
-      results.push([await settled, sawError, exact, cancelled, cancelReason === reason, upload.locked]);
+      const rejected = await settled;
+      await finished.promise;
+      await new Promise(resolve => setTimeout(resolve, 0));
+      results.push([rejected, sawError, exact, cancelled, cancelReason === reason, upload.locked]);
     }
     return results;
   });
@@ -1435,7 +1446,7 @@ recordingTest('an abort during raw EOF cleanup reaches the pending provider read
   const wav = pcmWave(Buffer.alloc(65536, 3));
   const result = await page.evaluate(async encoded => {
     const wave = Uint8Array.fromBase64(encoded), stop = Error('abort during raw cleanup'), abort = new AbortController();
-    const entered = Promise.withResolvers(), cleanup = Promise.withResolvers();
+    const entered = Promise.withResolvers(), cleanup = Promise.withResolvers(), finished = Promise.withResolvers();
     let offset = 0, cancellations = 0, pendingError, delivered = 0;
     const upload = new ReadableStream({ pull(c) {
       // Keep the physical source open beyond its declared audio end until Casai cancels it.
@@ -1446,14 +1457,19 @@ recordingTest('an abort during raw EOF cleanup reaches the pending provider read
     const model = { provider: 'fixture', modelId: 'fixture', specificationVersion: 'v4', async doStream({ audio }) {
       try { for await (const chunk of audio) delivered += chunk.length; }
       catch (error) { pendingError = error; throw error; }
+      finally { finished.resolve(); }
       return { stream: new ReadableStream({ start(c) { c.enqueue({ type: 'finish', text: 'heard', segments: [] }); c.close(); } }) };
     } };
     const call = consumer.Transcriber.loadsAudio({ model, maxRetries: 0, inputAudioFormat: { type: 'audio/pcm', rate: 8000 } })
       .run({ audio: upload, abortSignal: abort.signal }).catch(error => error);
     await entered.promise;
     const held = upload.locked;
-    abort.abort(stop); cleanup.resolve();
-    return { held, error: await call === stop, read: pendingError === stop, delivered, cancellations, locked: upload.locked };
+    abort.abort(stop);
+    let error;
+    try { error = await call; } finally { cleanup.resolve(); }
+    await finished.promise;
+    await new Promise(resolve => setTimeout(resolve, 0));
+    return { held, error: error === stop, read: pendingError === stop, delivered, cancellations, locked: upload.locked };
   }, wav.toString('base64'));
   assert.deepEqual(result, { held: true, error: true, read: true, delivered: 65536, cancellations: 1, locked: false });
 });

@@ -1,21 +1,21 @@
 import { sourceMode } from '../config/modifiers.js';
-import type { PromptValue, PromptType } from '../types/prompt.js';
-import type { ModelMessage } from 'ai';
+import type { PromptValue, PromptType, PromptMessage } from '../types/prompt.js';
 import type { Context } from '../types/utils.js';
 import type { CascadaConfig } from '../types/config.js';
 import type { LoaderGroup } from 'cascada-engine';
 import { AsyncEnvironment, NotFoundError } from 'cascada-engine';
 import { createCascadaRenderer } from './cascada-renderer.js';
 import { PromptStringOrMessagesSchema } from './prompt-schema.js';
+import { attachmentInput } from '../runtime/attachments.js';
 import { ConfigError, ValidationError } from '../errors.js';
 import { parseSchema } from '../schema.js';
 
-async function validatePromptOutput(value: unknown): Promise<string | ModelMessage[]> {
+async function validatePromptOutput(value: unknown): Promise<string | readonly PromptMessage[]> {
 	// Like the SDK's prompt handling, validate the envelope without normalizing it.
 	// Its message schema can omit native fields such as approval.providerExecuted.
-	await parseSchema(PromptStringOrMessagesSchema, value, 'Prompt output');
+	await parseSchema(PromptStringOrMessagesSchema, attachmentInput(value, 'messages').value, 'Prompt output');
 	const prompt = value as PromptValue;
-	return typeof prompt === 'string' || Array.isArray(prompt) ? prompt : [prompt];
+	return typeof prompt === 'string' ? prompt : 'role' in prompt ? [prompt] : prompt;
 }
 
 /** Prepare a native operation input. Only the owning operation validates its output. */
@@ -57,7 +57,7 @@ export function createSourceRenderer(config: CascadaConfig & { [sourceMode]?: Pr
 				const part = async (value: { type: string; text?: string }) => value.type === 'text'
 					? { ...value, text: await text(value.text!) } : value;
 				if (structured === 'parts') return Promise.all(source.map(part));
-				return Promise.all((source as import('ai').ModelMessage[]).map(async message => ({ ...message,
+				return Promise.all((source as PromptMessage[]).map(async message => ({ ...message,
 					content: typeof message.content === 'string' ? await text(message.content) : await Promise.all(message.content.map(part)),
 				})));
 			};
@@ -74,7 +74,7 @@ export function createSourceRenderer(config: CascadaConfig & { [sourceMode]?: Pr
 
 export function createPromptRenderer(config: CascadaConfig & { [sourceMode]?: PromptType; prompt?: unknown }) {
 	const render = createSourceRenderer(config, config.prompt, 'messages');
-	return async (source: unknown, context: Context): Promise<string | ModelMessage[]> => {
+	return async (source: unknown, context: Context): Promise<string | readonly PromptMessage[]> => {
 		const output = await render(source, context);
 		return config[sourceMode] === 'function' || config[sourceMode]?.startsWith('async-script') || typeof output !== 'string'
 			? validatePromptOutput(output) : output;

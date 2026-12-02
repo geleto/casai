@@ -64,14 +64,17 @@ test('real typed lint reruns an unchanged consumer after its imported declaratio
   put(root, 'node_modules/eslint/bin/eslint.js', `import ${JSON.stringify(cli)};`);
   put(root, 'package.json', '{"type":"module"}');
   put(root, 'eslint.config.js', `import tseslint from ${JSON.stringify(pathToFileURL(require.resolve('typescript-eslint')).href)};
-export default [{ files: ['**/*.js'], rules: {} }, { files: ['src/**/*.ts'],
+export default [{ files: ['**/*.js'], rules: {} }, { files: ['**/*.ts'],
   languageOptions: { parser: tseslint.parser, parserOptions: { project: true } },
   plugins: { '@typescript-eslint': tseslint.plugin }, rules: { '@typescript-eslint/no-unsafe-assignment': 'error' } }];`);
-  put(root, 'tsconfig.json', '{"compilerOptions":{"strict":true,"moduleResolution":"node"},"include":["src"]}');
+  put(root, 'tsconfig.json', '{"compilerOptions":{"strict":true,"moduleResolution":"node"},"include":["src","tests/*.ts"]}');
+  put(root, 'src/value.ts', 'export const value = 1;');
+  put(root, 'tests/value.unit.test.ts', 'import { value } from "../src/value"; const item: number = value; void item;');
+  put(root, 'tests/type-safety/tsconfig.json', '{"extends":"../../tsconfig.json","include":["*.ts"]}');
   for (const folder of ['tests', 'docs/matrix', 'scripts']) put(root, `${folder}/placeholder.js`, 'export {};');
   put(root, 'node_modules/upstream/package.json', '{"types":"index.d.ts"}');
   const dependency = put(root, 'node_modules/upstream/index.d.ts', 'export declare const upstream: string;');
-  const consumer = put(root, 'src/consumer.ts', 'import { upstream } from "upstream"; const value: string = upstream; void value;');
+  const consumer = put(root, 'tests/type-safety/consumer.ts', 'import { upstream } from "upstream"; const value: string = upstream; void value;');
   const source = readFileSync(consumer, 'utf8');
   assert.equal(await lint(root), 0);
   const stamp = join(root, 'node_modules/.cache/casai/lint.json'), saved = readFileSync(stamp, 'utf8');

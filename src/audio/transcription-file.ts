@@ -2,15 +2,15 @@ import * as sdk from 'ai';
 import { detectMediaType, isUint8Array } from '@ai-sdk/provider-utils';
 import type { TranscriptionFile } from '../audio.js';
 import { ValidationError } from '../errors.js';
-import { isWebBlob, isWebStream } from '../runtime/web-input.js';
+import { isAsyncIterable, isWebBlob, isWebStream, readBlob } from '../runtime/web-input.js';
 import { audioContainer, audioMediaType, audioPrefixBytes } from './source-evidence.js';
 
 export function isTranscriptionFile(value: unknown): value is TranscriptionFile {
 	return typeof value === 'object' && value !== null && 'type' in value && value.type === 'file' && 'data' in value
-		&& (isWebBlob(value.data) || isUint8Array(value.data) || isWebStream(value.data));
+		&& (isWebBlob(value.data) || isUint8Array(value.data) || isWebStream(value.data) || isAsyncIterable(value.data));
 }
 
-type MakeFile = (data: TranscriptionFile['data'], options: { mediaType: string; filename?: string }) => TranscriptionFile;
+type MakeFile = (data: Blob | Uint8Array | ReadableStream<Uint8Array>, options: { mediaType: string; filename?: string }) => TranscriptionFile;
 export interface RecordingSdk { transcriptionFile?: MakeFile }
 export const recordingSdk = sdk as typeof sdk & RecordingSdk;
 
@@ -36,14 +36,14 @@ export async function taggedAudioType(bytes: Uint8Array, blob?: Blob, signal?: A
 	if (detected || !blob || bytes.length >= blob.size) return detected;
 	const frame = 10 + bytes.subarray(6, 10).reduce((size, byte) => size * 128 + byte, 0);
 	if (frame >= blob.size || frame + 16 <= bytes.length) return undefined;
-	const signature = new Uint8Array(await blob.slice(frame, frame + 16).arrayBuffer());
+	const signature = new Uint8Array(await readBlob(blob.slice(frame, frame + 16), signal));
 	signal?.throwIfAborted();
 	return detectMediaType({ data: signature, topLevelType: 'audio' });
 }
 
 /** Ordinary Blob inputs use the same bounded header evidence as byte input. Explicit descriptions are authoritative. */
 export async function describeBlob(blob: Blob, create: MakeFile, hasPcmLayout: boolean, signal?: AbortSignal): Promise<TranscriptionFile | undefined> {
-	const bytes = new Uint8Array(await blob.slice(0, audioPrefixBytes).arrayBuffer());
+	const bytes = new Uint8Array(await readBlob(blob.slice(0, audioPrefixBytes), signal));
 	signal?.throwIfAborted();
 	const container = audioContainer(bytes);
 	const label = audioMediaType(blob.type);

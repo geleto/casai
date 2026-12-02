@@ -1,12 +1,11 @@
 import { experimental_streamTranslate as streamTranslate } from 'ai';
 import type { Experimental_StreamTranslationResult as StreamTranslationResult } from 'ai';
 import { sourceMode, streamMode } from '../config/modifiers.js';
-import { audioBase64, concatAudio, type AudioCallFormat, type CheckPcmLayout, type PcmInputSettings, type RawAudio } from '../audio.js';
+import { encodeBase64, concatAudio, type AudioCallFormat, type CheckPcmLayout, type PcmInputSettings, type RawAudio } from '../audio.js';
 import { ConfigError, ValidationError } from '../errors.js';
 import { createComponentFactory, audioInputModifiers, audioInputModes, type SourceFactory } from './component-factory.js';
 import { createComponentRuntime, type RuntimeComponentConfig } from '../runtime/component-call.js';
-import { isAudioArgument, releaseOnAudioFinish, validateAudioSettings, withAudioInput } from '../audio/input.js';
-import { isPlainObject } from '../schema.js';
+import { isAudioArgument, isAudioFormatArgument, releaseOnAudioFinish, validateAudioSettings, withAudioInput } from '../audio/input.js';
 import type { ToolInvocation } from '../types/execution.js';
 import type { Fields, OptionalUndefined } from '../types/utils.js';
 import type { PromptType } from '../types/prompt.js';
@@ -72,19 +71,19 @@ function validateCall(settings: RuntimeComponentConfig) {
 function create(config: RuntimeComponentConfig) {
 	const runtime = createComponentRuntime(config, definition);
 	async function invoke(raw: Fields, tool?: ToolInvocation) {
-		const prepared = await runtime.prepare(raw, tool, validateCall);
-		return withAudioInput(prepared, async (settings, close) => {
+		const signal = tool?.context._toolOptions.abortSignal ?? raw.abortSignal as AbortSignal | undefined;
+		return withAudioInput(() => runtime.prepare(raw, tool, validateCall), async (settings, accepted, close) => {
 			const stream = streamTranslate(settings as Parameters<typeof streamTranslate>[0]);
+			accepted();
 			if (config[streamMode]) return releaseOnAudioFinish(stream, close);
-			const signal = prepared.context._toolOptions.abortSignal;
 			const result = await collect(stream, signal);
-			return tool ? { sourceText: result.sourceText, translationText: result.translationText, audio: await audioBase64(result.audio, signal), durationInSeconds: result.durationInSeconds } : result;
-		});
+			return tool ? { sourceText: result.sourceText, translationText: result.translationText, audio: await encodeBase64(result.audio, signal), durationInSeconds: result.durationInSeconds } : result;
+		}, config[streamMode] ? undefined : signal);
 	}
 	return runtime.callable(invoke, args => {
 		const call = runtime.arguments(args, { literal: first => isAudioArgument(first, config)
 			&& (config[sourceMode] === 'audio-resource' || typeof first !== 'string') });
-		call.take('inputAudioFormat', isPlainObject);
+		call.take('inputAudioFormat', isAudioFormatArgument);
 		call.take('targetLanguage', value => typeof value === 'string');
 		return call.done();
 	}, ({ output }) => ({ type: 'text', value: (output as TranslationToolResult).translationText }));

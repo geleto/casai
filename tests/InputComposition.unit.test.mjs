@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { setImmediate as nextTurn } from 'node:timers/promises';
-import { isStepCount, tool } from 'ai';
-import { MockTranscriptionModelV4, convertArrayToReadableStream } from 'ai/test';
-import { LLMAgent, Transcriber, z } from 'casai';
+import { Readable } from 'node:stream';
+import { DefaultGeneratedFile, asSchema, isStepCount, tool } from 'ai';
+import { Experimental_DecisionMockModelV4, Experimental_MockSpeechTranslationModelV4, Experimental_MockStreamingSpeechModelV4,
+  MockImageModelV4, MockEmbeddingModelV4, MockRerankingModelV4, MockLanguageModelV4, MockTranscriptionModelV4, convertArrayToReadableStream } from 'ai/test';
+import { Config, ConfigError, Decision, Embedder, Reranker, Function as CasaiFunction, ImageGenerator, LLMAgent, Script, SpeechGenerator, Template, Transcriber, Translator, ValidationError, z } from 'casai';
 import { modelFor } from './fixtures/phase2-security-sdk.js';
 
 const mediaType = 'application/pdf';
@@ -10,6 +12,12 @@ const filename = 'notes.pdf';
 const first = Buffer.from('%PDF-1.4\nrevision one\n');
 const second = Buffer.from('%PDF-1.4\nrevision two\n');
 const tools = { lookup: tool({ inputSchema: z.object({}), execute: () => 'looked up' }) };
+const tagged = (data, metadata = {}) => ({ type: 'file', data: { type: 'data', data }, ...metadata });
+const user = (...content) => [{ role: 'user', content }];
+const pcm = { type: 'audio/pcm', rate: 24000 };
+const stereo = { channels: 2, sampleRate: 48000, encoding: 'pcm_s16le' };
+const finish = { type: 'finish', text: 'heard', segments: [] };
+const events = (...parts) => ({ stream: convertArrayToReadableStream(parts) });
 
 function onlyFile(messages) {
   const files = messages.filter(message => message.role === 'user' && Array.isArray(message.content))
@@ -30,9 +38,7 @@ function checkFile(messages, expected) {
 describe('Attachment content across model steps', () => {
   for (const mode of ['generate', 'stream']) {
     for (const source of ['inline bytes', 'generated file']) {
-      // 6D admits a structural generated file in the SDK's tagged inline-data slot.
-      const run = source === 'generated file' ? it.skip : it;
-      run(`${mode}: reuses ${source} in both model requests and on resume`, async () => {
+      it(`${mode}: reuses ${source} in both model requests and on resume`, async () => {
         const backing = Buffer.concat([Buffer.of(255), first, Buffer.of(254)]);
         const view = backing.subarray(1, -1);
         let reads = 0, hooks = 0;
@@ -98,7 +104,7 @@ describe('Attachment content across model steps', () => {
 });
 
 describe('Audio iterable ownership', () => {
-  it.skip('6D waits for the original PCM iterator to close after the provider stops at its first chunk', async () => {
+  it('waits for the original PCM iterator to close after the provider stops at its first chunk', async () => {
     const closing = Promise.withResolvers(), release = Promise.withResolvers();
     const frame = Uint8Array.of(7, 0);
     let returns = 0, requests = 0, reads = 0;
@@ -132,5 +138,411 @@ describe('Audio iterable ownership', () => {
     assert.equal((await call).text, 'heard');
     assert.equal(requests, 1);
     assert.equal(returns, 1);
+  });
+});
+
+describe('Selected media at the native request', () => {
+  it('accepts frozen batches and retains ranked document identity', async () => {
+    const labels = Object.freeze(['red', 'blue']);
+    const embedding = new MockEmbeddingModelV4({ doEmbed: async ({ values }) => ({ embeddings: values.map(word => [word.length]), warnings: [] }) });
+    assert.deepEqual((await Embedder({ model: embedding })(labels)).embeddings, [[3], [4]]);
+    const doc = Object.freeze({ id: 'red', labels });
+    const documents = Object.freeze([doc]);
+    let calls = 0;
+    const model = new MockRerankingModelV4({ doRerank: async () => { calls++; return { ranking: [{ index: 0, relevanceScore: 1 }], warnings: [] }; } });
+    const rank = Reranker.withFunction({ model, query: () => ({ query: 'color', documents }) });
+    const result = await rank();
+    assert.equal(result.originalDocuments[0], doc); assert.equal(result.ranking[0].document, doc);
+    for (const invalid of [[doc, 'blue'], [null], [labels]]) await assert.rejects(rank.run({ documents: invalid }), ValidationError);
+    assert.equal(calls, 1);
+  });
+
+  for (const backing of ['bytes', 'base64', 'native bytes', 'Blob']) {
+    it(`retains the selected ${backing} representation through a tool step and resume`, async () => {
+      const bytes = Buffer.from(first);
+      const selected = backing === 'Blob' ? new Blob([bytes], { type: mediaType }) : backing === 'native bytes' ? bytes
+        : new DefaultGeneratedFile({ mediaType, data: backing === 'base64' ? bytes.toString('base64') : bytes });
+      const seen = [];
+      const response = modelFor({}, 'mutate');
+      const model = new MockLanguageModelV4({ doGenerate: async request => {
+        const data = onlyFile(request.prompt).data.data;
+        seen.push(typeof data === 'string' ? Buffer.from(data, 'base64') : Buffer.from(new Uint8Array(data)));
+        return response.doGenerate(request);
+      } });
+      const agent = LLMAgent({ model, tools: { mutate: tool({ inputSchema: z.object({}), execute() {
+        bytes.fill(11);
+        if (selected instanceof DefaultGeneratedFile) selected.uint8Array.fill(11);
+        return 'changed';
+      } }) } });
+      const result = await agent.run({ prompt: user(tagged(selected, { mediaType })) });
+      bytes.fill(22);
+      await agent.resume([...result.messageHistory, ...user({ type: 'text', text: 'again' })]);
+      assert.deepEqual(seen, [first, backing === 'native bytes' ? Buffer.alloc(first.length, 11) : first,
+        backing === 'native bytes' ? bytes : first]);
+    });
+  }
+
+  it('preserves attachment order, provider options and references in hooks, requests and history', async () => {
+    const held = Promise.withResolvers(), started = Promise.withResolvers();
+    const pdf = new File([first], filename, { type: mediaType });
+    const image = new File([Uint8Array.of(137,80,78,71,13,10,26,10)], '', { type: 'image/apng' });
+    let reads = 0;
+    pdf.arrayBuffer = async () => { reads++; started.resolve(); await held.promise; return Blob.prototype.arrayBuffer.call(pdf); };
+    const reference = { type: 'file', mediaType, data: { mediaType: 'opaque-provider', base64: 'opaque-id' } };
+    const options = { google: { thoughtSignature: 'second' } };
+    const content = [{ type: 'text', text: 'Compare.' }, tagged(pdf, { mediaType: undefined, filename: undefined }),
+      tagged(image, { providerOptions: options }), reference];
+    const messages = Object.freeze([{ role: 'user', content: Object.freeze(content), providerOptions: { fixture: { message: true } } }]);
+    const model = new MockLanguageModelV4({ doGenerate: modelFor({}, 'lookup').doGenerate });
+    let hooks = 0;
+    function check(list) {
+      const [message] = list;
+      assert.deepEqual(message.providerOptions, messages[0].providerOptions);
+      const [text, a, b, ref] = message.content;
+      assert.equal(text.text, 'Compare.'); assert.equal(a.filename, filename); assert.equal(a.mediaType, mediaType);
+      assert.equal(a.providerOptions, undefined); assert.deepEqual(b.providerOptions, options);
+      assert.equal(b.filename, undefined); assert.equal(ref.mediaType, mediaType);
+      return { b, ref };
+    }
+    const agent = LLMAgent.withFunction({ model, tools, prompt: () => messages, prepareCall(request) {
+      const { b, ref } = check(request.messages); hooks++;
+      assert.equal(b.mediaType, 'image/apng'); assert.equal(ref, reference);
+      return request;
+    } });
+    const call = agent();
+    await started.promise; held.resolve();
+    const result = await call;
+    assert.equal(check(result.messageHistory).ref, reference);
+    await agent.resume([...result.messageHistory, { role: 'user', content: 'continue' }]);
+    assert.equal(hooks, 2); assert.equal(reads, 1); assert.equal(model.doGenerateCalls.length, 3);
+    for (const { prompt } of model.doGenerateCalls) {
+      const { b, ref } = check(prompt);
+      assert.equal(b.mediaType, 'image/png');
+      assert.deepEqual(ref.data, { type: 'reference', reference: reference.data });
+    }
+    assert.equal(content[1].data.data, pdf); assert.equal(content[2].data.data, image);
+  });
+
+  it('validates configured/selected MIME before reading and traverses only tagged content files', async () => {
+    let reads = 0;
+    const selected = { mediaType, get base64() { reads++; return first.toString('base64'); } };
+    const invalid = user(tagged(selected, { mediaType: '' }));
+    const model = new MockLanguageModelV4({ doGenerate: modelFor(undefined).doGenerate });
+    assert.throws(() => Config({ prompt: invalid }), ConfigError);
+    assert.throws(() => LLMAgent({ model, prompt: invalid[0] }), ConfigError);
+    const agent = LLMAgent({ model });
+    for (const call of [agent.generate({ prompt: invalid }), agent.stream({ messages: invalid }),
+      agent.run({ prompt: invalid[0] }), agent.resume(invalid)]) await assert.rejects(call, ValidationError);
+    assert.equal(reads, 0); assert.equal(model.doGenerateCalls.length, 0);
+    const json = { type: 'file', data: { type: 'data', data: { mediaType, base64: 'JSON' } } };
+    const toolResult = { type: 'tool-result', toolCallId: 't', toolName: 'probe', output: { type: 'content', value: [tagged(selected)] } };
+    const messages = [{ role: 'assistant', content: [{ type: 'tool-call', toolName: 'probe', toolCallId: 't', input: json }] },
+      { role: 'tool', content: [toolResult] }];
+    const result = await agent.generate({ messages });
+    assert.equal(result.messageHistory[0].content[0].input, json);
+    assert.equal(result.messageHistory[1].content[0].output.value[0].data.data, first.toString('base64'));
+    assert.equal(reads, 1); await agent.resume(result.messageHistory); assert.equal(reads, 1);
+    const calls = [];
+    const decider = new Experimental_DecisionMockModelV4({ doDecide: async request => { calls.push(request); return { answers: { ok: { type: 'boolean', probability: 1 } }, warnings: [] }; } });
+    const decide = Decision.withTemplate({ model: decider, questions: { ok: { type: 'boolean', instructions: 'Is this readable?' } },
+      state: [{ type: 'text', text: '{{ label }}' }, tagged(selected), { type: 'json', value: json }] });
+    await decide({ label: 'read' });
+    const state = calls[0].state;
+    assert.equal(state[0].text, 'read'); assert.equal(state[1].mediaType, mediaType);
+    assert.deepEqual(state[2].value, json); assert.equal(reads, 2);
+  });
+
+  it('preserves SVG, APNG, detected PNG and HTTP images in the final image and mask slots', async () => {
+    const png = Uint8Array.of(137,80,78,71,13,10,26,10);
+    const svg = Buffer.from('<svg/>');
+    let reads = 0;
+    const selected = { mediaType: 'image/apng', get uint8Array() { reads++; return png; }, get base64() { throw Error('unused base64 getter'); } };
+    const calls = [];
+    const model = new MockImageModelV4({ doGenerate: async request => {
+      calls.push(request); return { images: [png], warnings: [], response: { timestamp: new Date(), modelId: 'edit', headers: {} } };
+    } });
+    const images = Object.freeze([{ mediaType: 'image/svg+xml', base64: svg.toString('base64') },
+      new Blob([png], { type: 'application/octet-stream' }), new URL('https://images.invalid/png')]);
+    const edit = ImageGenerator({ model });
+    await edit('edit', images, selected);
+    await ImageGenerator.withFunction({ model, prompt: () => Object.freeze({ images, mask: selected }) })();
+    assert.equal(reads, 2);
+    for (const { files, mask } of calls) {
+      assert.equal(files[0].mediaType, 'image/svg+xml'); assert.deepEqual(Buffer.from(files[0].data), svg);
+      assert.equal(files[1].mediaType, 'image/png'); assert.equal(files[2].url, images[2].href);
+      assert.equal(mask.mediaType, 'image/apng'); assert.deepEqual(mask.data, png);
+    }
+    for (const url of ['file:///sample', 'data:image/png;base64,iVBORw==', 'blob:example']) {
+      await assert.rejects(edit.run({ prompt: 'edit', images, mask: new URL(url) }), ValidationError);
+    }
+    assert.equal(calls.length, 2);
+    const { image } = await edit('draw');
+    await edit('edit', [image], image);
+    const last = calls.at(-1);
+    assert.deepEqual(last.files[0].data, png); assert.deepEqual(last.mask.data, png);
+  });
+});
+
+describe('Audio input handoff and settlement', () => {
+  const transcript = consume => new MockTranscriptionModelV4({ doStream: async ({ audio }) => {
+    await consume(audio); return events(finish);
+  } });
+  const drain = async audio => { for await (const _ of audio) { /* consume to EOF */ } };
+
+  for (const conversion of [undefined, stereo]) for (const kind of ['web', 'iterator', 'node']) {
+    it(`preserves untouched ${kind} after ${conversion ? 'prepared' : 'raw'} synchronous rejection`, async () => {
+      let pulls = 0, closes = 0;
+      const frame = new Uint8Array(16);
+      const source = kind === 'node' ? new Readable({ read() { pulls++; this.push(frame); this.push(null); } })
+        : kind === 'web' ? new ReadableStream({ pull(c) { pulls++; c.enqueue(frame); c.close(); }, cancel() { closes++; } }, { highWaterMark: 0 })
+        : { [Symbol.asyncIterator]() { return this; }, async next() { return pulls++ ? { done: true } : { value: frame }; }, async return() { closes++; return { done: true }; } };
+      const options = { inputAudioFormat: pcm, sourceFormat: conversion };
+      await assert.rejects(Transcriber({ model: new MockTranscriptionModelV4(), ...options })(source), /streaming/);
+      assert.equal(pulls, 0); assert.equal(closes, 0);
+      const retry = Transcriber({ model: transcript(drain), ...options });
+      assert.equal((await retry.run({ audio: source })).text, 'heard');
+      await assert.rejects(retry(source), ValidationError);
+      assert.ok(pulls > 0);
+    });
+  }
+
+  it('accepts independent factories and closes accepted zero-read iterators exactly once', async () => {
+    let factories = 0, returns = 0, pulls = 0;
+    const independent = { async *[Symbol.asyncIterator]() { factories++; yield Uint8Array.of(1, 0); } };
+    const read = Transcriber({ model: transcript(drain), inputAudioFormat: pcm });
+    await Promise.all([read(independent), read(independent)]); assert.equal(factories, 2);
+    const iterator = { [Symbol.asyncIterator]() { return this; }, next() { pulls++; return new Promise(() => {}); },
+      async return() { returns++; return { done: true }; } };
+    const zero = Transcriber({ model: transcript(() => {}), inputAudioFormat: pcm });
+    await zero(iterator); await assert.rejects(read(iterator), /handed off/);
+    assert.equal(returns, 1);
+    await zero(independent); assert.equal(factories, 2);
+    assert.ok(pulls <= 1); // The native SDK can request a prefix after accepting a call.
+  });
+
+  it('bounds large binary Node reads, yields to timers and rejects disturbed, flowing and text producers', async () => {
+    const bytes = Buffer.alloc(16 * 1024 * 1024, 0x7b);
+    for (const objectMode of [false, true]) {
+      const source = new Readable({ objectMode, read() { this.push(bytes); this.push(null); } });
+      let total = 0, ticks = 0;
+      const timer = setInterval(() => ticks++, 0);
+      try {
+        await Transcriber({ inputAudioFormat: pcm, model: transcript(async stream => {
+          for await (const part of stream) {
+            assert.ok(part.length <= 65536);
+            assert.deepEqual(Buffer.from(part.buffer, part.byteOffset, part.length), bytes.subarray(total, total + part.length));
+            total += part.length;
+          }
+        }) })(source);
+      } finally { clearInterval(timer); }
+      assert.equal(total, bytes.length); assert.ok(ticks > 0);
+    }
+    const run = Transcriber({ inputAudioFormat: pcm, model: transcript(drain) });
+    const buffered = new Readable({ read() {} }); buffered.push(Buffer.of(1, 2)); buffered.push(null);
+    await run(buffered);
+    const partial = new Readable({ read() {} }); partial.push(Buffer.of(1, 2)); partial.read(1);
+    const flowing = new Readable({ read() {} }); flowing.resume();
+    const destroyed = Readable.from([]); destroyed.destroy();
+    const encoded = Readable.from([Buffer.of(1)]).setEncoding('utf8');
+    for (const source of [partial, flowing, destroyed, encoded, buffered]) {
+      try { await assert.rejects(run(source), ValidationError); } finally { source.destroy(); }
+    }
+    await assert.rejects(run(Readable.from(['YQ=='])), /Uint8Array/);
+  });
+
+  for (const family of ['transcribe', 'translate']) for (const lateFailure of [false, true]) {
+    it(`${family} abort settles before an uncooperative provider's late ${lateFailure ? 'failure' : 'success'}`, async () => {
+      for (const kind of ['iterator', 'web', 'bytes']) {
+        const entered = Promise.withResolvers(), release = Promise.withResolvers();
+        let calls = 0;
+        const wait = async audio => {
+          calls++;
+          const reader = audio.getReader();
+          const pending = reader.read().catch(() => {});
+          try { entered.resolve(); await release.promise; if (lateFailure) throw Error('late failure'); }
+          finally { await pending; reader.releaseLock(); }
+        };
+        const component = family === 'transcribe' ? Transcriber({ model: transcript(wait), inputAudioFormat: pcm })
+          : Translator({ inputAudioFormat: pcm, targetLanguage: 'fr', model: new Experimental_MockSpeechTranslationModelV4({
+            doStream: async ({ audio }) => { await wait(audio); return events({ type: 'finish', sourceText: 'read', outputText: 'lu' }); },
+          }) });
+        const frame = new Uint8Array(4);
+        const delayed = async function* () { await release.promise; yield frame; };
+        const source = kind === 'iterator' ? delayed() : kind === 'web' ? ReadableStream.from(delayed()) : frame;
+        const abort = new AbortController(), reason = Error('stop');
+        const call = component.run({ audio: source, abortSignal: abort.signal });
+        try {
+          await entered.promise; abort.abort(reason);
+          await assert.rejects(call, error => error === reason);
+          assert.equal((await Transcriber({ model: transcript(drain), inputAudioFormat: pcm })(frame)).text, 'heard');
+        } finally { release.resolve(); }
+        await nextTurn(); assert.equal(calls, 1);
+      }
+    });
+  }
+
+  for (const family of ['transcribe', 'translate']) for (const lateFailure of [false, true]) {
+    it(`${family} reports the provider error before cooperative cleanup ${lateFailure ? 'rejects' : 'finishes'}`, async () => {
+      const held = Promise.withResolvers(), started = Promise.withResolvers(), closed = Promise.withResolvers();
+      let returns = 0;
+      const source = (async function* () {
+        try { started.resolve(); yield await held.promise; }
+        finally { returns++; closed.resolve(); if (lateFailure) throw Error('late cleanup error'); }
+      })();
+      const failure = Error('provider failure'), abort = new AbortController();
+      const fail = async audio => {
+        const reader = audio.getReader();
+        void reader.read().catch(() => {}).finally(() => reader.releaseLock());
+        await started.promise; throw failure;
+      };
+      const settings = { inputAudioFormat: pcm, sourceFormat: stereo };
+      const component = family === 'transcribe' ? Transcriber({ ...settings, model: transcript(fail) })
+        : Translator({ ...settings, targetLanguage: 'fr', model: new Experimental_MockSpeechTranslationModelV4({ doStream: ({ audio }) => fail(audio) }) });
+      const call = component.run({ audio: source, abortSignal: abort.signal });
+      try {
+        await assert.rejects(call, error => error === failure); abort.abort();
+        await assert.rejects(component(source), /handed off/); assert.equal(returns, 0);
+      } finally { held.resolve(new Uint8Array(16)); }
+      await closed.promise; await nextTurn(); assert.equal(returns, 1);
+    });
+  }
+
+  it('uses observed speech format for passthrough and requires complete layout for PCM conversion', async () => {
+    const bytes = Uint8Array.of(1, 0, 2, 0, 3, 0, 4, 0);
+    const file = { mediaType: 'audio/pcm', base64: Buffer.from(bytes).toString('base64'), audioFormat: pcm };
+    const seen = [];
+    const native = transcript(async stream => { seen.push(Buffer.concat(await Array.fromAsync(stream))); });
+    const raw = Transcriber({ model: native, inputAudioFormat: pcm });
+    await assert.rejects(raw(file), /named settings/);
+    await raw.run({ audio: file }); assert.deepEqual(seen[0], Buffer.from(bytes));
+    await assert.rejects(raw.run({ audio: { ...file, mediaType: 'audio/mp3' } }), ValidationError);
+    await assert.rejects(raw.run({ audio: file, sourceFormat: stereo }), ValidationError);
+    const wrongLabel = new DefaultGeneratedFile({ mediaType: 'audio/flac', data: Buffer.from('RIFF1234WAVEfmt ') });
+    await assert.rejects(raw.run({ audio: wrongLabel }), /MIME conflicts with its recording/);
+    const loaded = Transcriber.loadsAudio({ model: native, inputAudioFormat: pcm });
+    await loaded.run({ audio: file });
+    assert.deepEqual(seen.pop(), Buffer.from(bytes));
+    await assert.rejects(loaded.run({ audio: file, maxPreparedAudioBytes: 1 }), /maxPreparedAudioBytes/);
+    const slow = { type: 'audio/pcm', rate: 12000 }, layout = { ...stereo, sampleRate: pcm.rate, channels: 1 };
+    await assert.rejects(raw.run({ audio: file, inputAudioFormat: slow }), /sourceFormat/);
+    await raw.run({ audio: file, inputAudioFormat: slow, sourceFormat: layout }); assert.equal(seen[1].length, 4);
+    const upload = Transcriber({ model: new MockTranscriptionModelV4({ doGenerate: async ({ mediaType }) => {
+      assert.equal(mediaType, 'audio/wav'); return { text: 'file', segments: [], warnings: [] };
+    } }) });
+    await assert.rejects(upload.run({ audio: file }), /sourceFormat/);
+    assert.equal((await upload.run({ audio: file, sourceFormat: layout })).text, 'file');
+  });
+
+  it('feeds a completed speech result into transcription and translation', async () => {
+    const samples = Uint8Array.of(1, 0, 2, 0);
+    const voice = new Experimental_MockStreamingSpeechModelV4({ doStream: async () =>
+      events({ type: 'audio', audio: samples, audioFormat: pcm }, { type: 'finish' }) });
+    const speech = await SpeechGenerator({ model: voice, text: 'hello', outputFormat: pcm })();
+    const check = async audio => assert.deepEqual(Buffer.concat(await Array.fromAsync(audio)), Buffer.from(samples));
+    const transcriptResult = await Transcriber({ model: transcript(check) }).run({ audio: speech.audio, inputAudioFormat: speech.audioFormat });
+    assert.equal(transcriptResult.text, 'heard');
+    const model = new Experimental_MockSpeechTranslationModelV4({ doStream: async ({ audio }) => {
+      await check(audio); return events({ type: 'finish', sourceText: 'hello', outputText: 'salut' });
+    } });
+    const translation = await Translator({ model, targetLanguage: 'fr', inputAudioFormat: speech.audioFormat }).run({ audio: speech.audio });
+    assert.equal(translation.translationText, 'salut');
+  });
+
+  it('preserves an untouched streamed speech source and selects positional text on a configured tool', async () => {
+    const seen = [];
+    const model = new Experimental_MockStreamingSpeechModelV4({ doStream: async ({ text }) => {
+      seen.push((await Array.fromAsync(text)).map(part => part.text).join(''));
+      return events({ type: 'audio', audio: Uint8Array.of(1, 0), audioFormat: pcm }, { type: 'finish' });
+    } });
+    for (const factory of [SpeechGenerator, SpeechGenerator.asStream, SpeechGenerator.asTool]) {
+      const source = (async function* () { yield 'selected'; })();
+      const bad = factory({ model: { specificationVersion: 'v4', modelId: 'no-stream', provider: 'local' }, text: 'configured' });
+      await assert.rejects(bad(source), /support|stream/i);
+      const say = factory({ text: 'configured', model });
+      const result = await say(source);
+      if (factory === SpeechGenerator.asStream) await Array.fromAsync(result.fullStream);
+      await assert.rejects(say.run({ text: source }), /handed off/);
+    }
+    assert.deepEqual(seen, ['selected', 'selected', 'selected']);
+  });
+});
+
+describe('Cancellation before media handoff', () => {
+  const textModel = () => new MockLanguageModelV4({ doGenerate: modelFor(undefined).doGenerate });
+  for (const route of ['attachment', 'image', 'mask', 'audio', 'audio prefix']) {
+    it(`settles a held ${route} read on abort and ignores its late outcome`, async () => {
+      for (const reject of [false, true]) {
+        const held = Promise.withResolvers(), started = Promise.withResolvers();
+        let reads = 0, dispatches = 0;
+        const blob = new Blob([first], { type: mediaType });
+        blob.arrayBuffer = () => { reads++; started.resolve(); return held.promise; };
+        blob.slice = () => blob;
+        const abort = new AbortController(), reason = Error('stop reading');
+        const options = { abortSignal: abort.signal };
+        const model = textModel();
+        const agent = LLMAgent({ model, prepareCall(request) { dispatches++; return request; } });
+        const edit = ImageGenerator({ model: new MockImageModelV4({ doGenerate: () => { dispatches++; throw Error('unexpected dispatch'); } }) });
+        const transcribe = Transcriber({ model: new MockTranscriptionModelV4({ doGenerate: async () => { dispatches++; return { text: 'ok', segments: [], warnings: [] }; } }) });
+        const call = () => route === 'attachment' ? agent.generate({ ...options, messages: user(tagged(blob)) })
+          : route === 'image' ? edit.run({ ...options, images: [blob] }) : route === 'mask' ? edit.run({ ...options, images: [first], mask: blob })
+          : transcribe.run({ ...options, audio: blob, ...(route === 'audio prefix' ? { inputAudioFormat: pcm } : {}) });
+        const pending = call();
+        try {
+          await started.promise; abort.abort(reason);
+          await assert.rejects(pending, error => error === reason);
+          await assert.rejects(call(), error => error === reason);
+          assert.equal(reads, 1); assert.equal(dispatches, 0);
+          assert.equal((await LLMAgent({ model })('independent')).text, 'done');
+        } finally { if (reject) held.reject(Error('late read')); else held.resolve(new ArrayBuffer(8)); }
+        await nextTurn(); assert.equal(dispatches, 0);
+      }
+    });
+  }
+
+  it('settles finite file transcription even when the provider ignores abort', async () => {
+    const held = Promise.withResolvers(), started = Promise.withResolvers();
+    const abort = new AbortController(), reason = Error('stop file');
+    const call = Transcriber({ model: new MockTranscriptionModelV4({ doGenerate: async () => {
+      started.resolve(); return held.promise;
+    } }) }).run({ audio: first, abortSignal: abort.signal });
+    try { await started.promise; abort.abort(reason); await assert.rejects(call, error => error === reason); }
+    finally { held.reject(Error('late provider error')); }
+    await nextTurn();
+  });
+});
+
+describe('Tools without declared arguments', () => {
+  const options = { toolCallId: 'test', messages: [], context: undefined };
+  it('selects the schema after inheritance and keeps configured context private', async () => {
+    const parent = CasaiFunction.asTool({ inputSchema: z.object({ x: z.string().transform(s => s.length) }), execute: ({ x }) => x });
+    const inherited = CasaiFunction({}, parent);
+    const cleared = CasaiFunction({ inputSchema: undefined, context: { key: 7 }, execute: ({ key }) => key }, parent);
+    const restored = CasaiFunction({ inputSchema: z.object({ x: z.number().default(3) }), execute: ({ x }) => x }, cleared);
+    assert.equal(await inherited({ x: 'two' }), 3); assert.equal(await restored(), 3);
+    assert.equal(await cleared(), 7); assert.equal(await cleared.execute({}, options), 7);
+    assert.equal(cleared.config.inputSchema, undefined); assert.equal(parent.config.inputSchema, inherited.config.inputSchema);
+    await assert.rejects(cleared({ x: 'no' }), /Undeclared/);
+    const injected = CasaiFunction({ tools: { cleared }, execute: ({ cleared }) => cleared() });
+    assert.equal(await injected(), 7);
+    for (const component of [Template.asTool({ template: 'ready' }), Script.asTool({ script: 'return "ready"' }),
+      CasaiFunction.asTool({ execute: () => 'ready' })]) {
+      const { jsonSchema, validate } = asSchema(component.inputSchema);
+      assert.deepEqual((await jsonSchema).properties, {});
+      assert.equal((await jsonSchema).additionalProperties, false);
+      assert.equal((await validate({ unexpected: true })).success, false);
+      assert.equal(await component.execute({}, options), 'ready');
+    }
+    const model = { specificationVersion: 'v4', provider: 'fixture', modelId: 'private input' };
+    for (const [factory, settings] of [[LLMAgent, { prompt: 'hello' }], [Decision, { state: 'ready', questions: {} }],
+      [Embedder, { input: 'label' }], [Reranker, { query: 'find', documents: ['label'] }],
+      [ImageGenerator, { images: [first] }], [SpeechGenerator, { text: 'hello' }], [Transcriber, { audio: first }],
+      [Translator, { audio: first, inputAudioFormat: pcm, targetLanguage: 'fr' }]]) {
+      const component = factory.asTool({ model, ...settings });
+      const schema = asSchema(component.inputSchema);
+      assert.equal(component.config.inputSchema, undefined);
+      assert.equal((await schema.validate({})).success, true);
+      assert.equal((await schema.validate({ extra: 1 })).success, false);
+      await assert.rejects(component.run({ context: { extra: 1 } }), ValidationError);
+    }
   });
 });

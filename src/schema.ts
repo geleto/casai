@@ -3,8 +3,11 @@ import type { FlexibleSchema, JSONValue } from 'ai';
 import type { Fields } from './types/utils.js';
 import { asSchema } from 'ai';
 import { isRecord, safeValidateTypes } from '@ai-sdk/provider-utils';
+import { z } from 'zod';
 import type * as core from 'zod/v4/core';
 import { ConfigError, ValidationError } from './errors.js';
+
+export const emptyToolInput = z.strictObject({});
 
 export function requireContextObject(value: unknown, ErrorClass: typeof ConfigError | typeof ValidationError = ValidationError): Fields {
 	if (!isRecord(value)) {

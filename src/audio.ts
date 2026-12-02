@@ -12,15 +12,16 @@ export interface AudioBufferSource {
 	readonly sampleRate: number;
 	getChannelData(channel: number): Float32Array;
 }
-export type SuppliedAudio<Planes extends AudioBufferSource = AudioBufferSource> = AudioBytes | Blob | Planes | PcmSamples;
+export type AudioFilePayload = import('./types/result.js').FilePayload & { audioFormat?: AudioFormat };
+export type SuppliedAudio<Planes extends AudioBufferSource = AudioBufferSource> = AudioBytes | Blob | Planes | PcmSamples | AudioFilePayload | import('ai').GeneratedFile;
 /** One encoded recording with explicit upload metadata for a file-capable transcription adapter. */
 export interface TranscriptionFile {
 	type: 'file';
-	data: Blob | Uint8Array | ReadableStream<Uint8Array>;
+	data: Blob | Uint8Array | ReadableStream<Uint8Array> | AsyncIterable<Uint8Array>;
 	mediaType: string;
 	filename?: string;
 }
-export type RawAudio = SuppliedAudio | ReadableStream<Uint8Array | string>;
+export type RawAudio = SuppliedAudio | ReadableStream<Uint8Array | string> | AsyncIterable<Uint8Array | string>;
 export interface PcmInputSettings {
 	/** Byte budget for recording preparation and decoded PCM sent to an encoder. Defaults to 32 MiB. */
 	maxPreparedAudioBytes?: number | undefined;
@@ -30,7 +31,7 @@ export interface PcmInputSettings {
 export type AudioFormat = NonNullable<Parameters<typeof import('ai').experimental_streamTranscribe>[0]['inputAudioFormat']>;
 export type AudioCallFormat<P, T, Call> = Call extends unknown[] ? P extends 'text' | 'audio-resource'
 	? true extends ConfigValue<T, typeof toolMode>
-		? Call[0] extends string | URL | SuppliedAudio<AudioBuffer> | ReadableStream<unknown> | undefined ? Call[2] : Call[1]
+		? Call[0] extends string | URL | Exclude<SuppliedAudio<AudioBuffer>, AudioFilePayload> | AsyncIterable<unknown> | ReadableStream<unknown> | undefined ? Call[2] : Call[1]
 		: Call[0] extends SuppliedAudio | TranscriptionFile ? Call[1] : Call[0] extends AudioFormat ? Call[0] : Call[1]
 	: Call[0] extends string | ((...args: never[]) => unknown) | undefined ? Call[2] : Call[1] : undefined;
 /** Enforce the missing metadata when the caller's source type is known. */
@@ -39,7 +40,7 @@ export type CheckPcmLayout<Input, Config, Layout = ConfigValue<Config, 'sourceFo
 		: [Extract<Input, PcmSamples>] extends [never] ? CheckByteLayout<Input, Config, Layout>
 		: [Layout] extends [PcmSourceFormat] ? CheckByteLayout<Input, Config, Layout> : 'Headerless samples require sourceFormat.sampleRate and sourceFormat.channels.';
 type CheckByteLayout<Input, Config, Layout> = [Exclude<Layout, undefined>] extends [PcmFormat] ? unknown
-			: [Extract<Input, ReadableStream>] extends [never] ? unknown
+			: [Extract<Input, ReadableStream | AsyncIterable<unknown>>] extends [never] ? unknown
 				: ConfigValue<Config, typeof sourceMode> extends 'audio-resource' ? unknown
 					: 'Headerless bytes require sourceFormat.encoding.';
 
@@ -54,9 +55,9 @@ export async function concatAudio(chunks: readonly (Uint8Array | string)[], sign
 	}, signal);
 }
 
-/** Keep SDK base64 encoding off the calling thread for completed audio tool values. */
-export async function audioBase64(audio: Uint8Array, signal?: AbortSignal): Promise<string> {
+/** Encode selected media off the calling thread. */
+export async function encodeBase64(bytes: Uint8Array, signal?: AbortSignal): Promise<string> {
 	signal?.throwIfAborted();
-	if (audio.byteLength === 0) return '';
-	return runPcm('toBase64', async copy => [await copy(audio)], signal);
+	if (bytes.byteLength === 0) return '';
+	return runPcm('toBase64', async copy => [await copy(bytes)], signal);
 }

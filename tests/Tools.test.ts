@@ -4,7 +4,7 @@ import 'dotenv/config';
 
 import * as chai from 'chai';
 import chaiAsPromised from 'chai-as-promised';
-import { create, ConfigError } from './cascada';
+import { create } from './cascada';
 import { model, temperatureConfig, timeout } from './common';
 import { z } from 'zod';
 import { stepCountIs } from 'ai';
@@ -43,22 +43,6 @@ describe('asTool', function () {
 	}
 
 	describe('Suite 1: Validation & Unit Tests', () => {
-		describe('Error: Missing inputSchema Schema', () => {
-			it('should throw ConfigError when inputSchema schema is missing', () => {
-				// Exercise runtime admission; missing-schema type checks live in type-safety.
-				expect(() => create.LLMAgent.withTemplate.asTool({
-					model,
-					...temperatureConfig,
-					prompt: 'Hello world',
-					description: 'A test tool'
-					// Missing inputSchema
-				} as never)).to.throw(
-					ConfigError,
-					"LLMAgent requires 'inputSchema'."
-				);
-			});
-		});
-
 		describe('Agent and coded tool surfaces', () => {
 
 

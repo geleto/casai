@@ -16,6 +16,7 @@ import { ValidationError } from '../errors.js';
 import { requireContextObject } from '../schema.js';
 import { validateAgentSettings, validateConfigBasics, validateMessagesArray } from '../config/validate.js';
 import { observers, aliases, protectedSettings, streamingSettings, agentSourceConflicts, fixedSettings, retiredSettings } from './agent-settings-policy.js';
+import { attachmentInput } from './attachments.js';
 import { applyApprovalSelection } from './approvals.js';
 
 type CallHook = (request: Fields, config: RuntimeAgentConfig, context: PreparedExecutionContext) => Fields | PromiseLike<Fields>;
@@ -98,7 +99,7 @@ export function createLLMAgent(config: RuntimeAgentConfig): object {
 		if (isRecord(supplied.prompt)) supplied.prompt = [supplied.prompt];
 		// The SDK validates the hook's request, but retained history uses the original conversation.
 		for (const original of [supplied.messageHistory, literal, Array.isArray(supplied.prompt) ? supplied.prompt : undefined]) {
-			validateMessagesArray(original, ValidationError);
+			if (original !== undefined) validateMessagesArray(attachmentInput(original, 'messages').value, ValidationError);
 		}
 		const continued = literal === undefined ? undefined : applyApprovalSelection(literal, approve);
 		const history = supplied.messageHistory === undefined ? [] : [...supplied.messageHistory as readonly ModelMessage[]];
@@ -109,7 +110,8 @@ export function createLLMAgent(config: RuntimeAgentConfig): object {
 			settings.abortSignal === undefined ? {} : { abortSignal: settings.abortSignal });
 		const prompt = continued === undefined && settings.prompt !== undefined
 			? await renderer(settings.prompt === config.prompt ? undefined : settings.prompt, execution.context) : undefined;
-		const conversation = continued ?? [...history, ...messages(prompt)];
+		const signal = execution.context._toolOptions.abortSignal;
+		const conversation = await attachmentInput(continued ?? [...history, ...messages(prompt)], 'messages').read(signal) as ModelMessage[];
 		const protectedValues: Fields = {};
 		for (const key of protectedSettings) protectedValues[key] = settings[key];
 		for (const key of observers) {

@@ -8,7 +8,6 @@ declare const enabled: boolean;
 declare const model: LanguageModel;
 const definiteInput = z.object({ value: z.string().transform(Number) });
 const inputSchema = enabled ? definiteInput : undefined;
-// @ts-expect-error Tool descriptors still require a definite input schema.
 create.Function.asTool({ inputSchema, execute: () => 'ok' });
 
 const conditional = create.Function({ inputSchema, execute: ({ value }) => {

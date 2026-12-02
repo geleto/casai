@@ -70,8 +70,8 @@ describe('shared component call rules', () => {
 		const missing = create.Reranker.withScript.asTool({ model: reranking, query: 'return "q"', inputSchema: z.object({}) });
 		await assert.rejects(async () => missing.execute({}, { toolCallId: 'missing', messages: [], context: undefined }), /requires documents/);
 		assert.equal(model.doEmbedCalls.length, 2); assert.equal(rankings, 1);
-		// The schema default is D; it is deliberately not introduced by this correction.
-		assert.throws(() => Reflect.apply(create.Embedder.asTool, undefined, [{ model, input: 'fixed' }]), /inputSchema/);
+		const omitted = create.Embedder.asTool({ model, input: 'fixed' });
+		assert.deepEqual((await omitted()).embedding, [5]);
 	});
 
 	it('rejects misnamed plain-tool schemas before calling the model', async () => {
@@ -629,7 +629,7 @@ describe('component SDK calls', () => {
 		assert.equal(entries, 2);
 	});
 
-	it('claims ReadableStreams across components at dispatch, retaining claims after failed SDK attempts', async () => {
+	it('claims ReadableStreams across components at dispatch, preserving inputs after native capability rejection', async () => {
 		let entries = 0;
 		const model = new MockTranscriptionModelV4({ doStream: async () => { entries++; return { stream: convertArrayToReadableStream([finish]) }; } });
 		const source = audio();
@@ -645,7 +645,7 @@ describe('component SDK calls', () => {
 		const unsupported = create.Transcriber.asStream({ model: new MockTranscriptionModelV4(), inputAudioFormat });
 		const failed = audio();
 		await assert.rejects(unsupported(failed), UnsupportedFunctionalityError);
-		await assert.rejects(first(failed), ValidationError);
+		assert.equal(await (await first(failed)).text, 'finished');
 	});
 
 	it('keeps native streamed speech and translation events and final metadata without buffering', async () => {

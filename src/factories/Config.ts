@@ -1,3 +1,6 @@
+import { isRecord } from '@ai-sdk/provider-utils';
+import { attachmentInput } from '../runtime/attachments.js';
+import { ConfigError } from '../errors.js';
 import { sourceMode, type ResolvedSourceMode, type WithoutSourceMode } from '../config/modifiers.js';
 import { configModifiers, createFactory } from './component-factory.js';
 import type { MergedConfig, ProcessedConfig } from '../types/merge.js';
@@ -63,4 +66,8 @@ type ConfigFactory = ConfigModes<undefined> & {
 };
 
 /** Reusable settings with the same source, tool and streaming selectors as their completed components. */
-export const Config = createFactory({ modifiers: configModifiers, asStream: true }, config => ({ config })) as ConfigFactory;
+export const Config = createFactory({ modifiers: configModifiers, asStream: true }, config => {
+	if (Array.isArray(config.prompt) || isRecord(config.prompt) && 'role' in config.prompt) attachmentInput(config.prompt, 'messages', ConfigError);
+	if (Array.isArray(config.state)) attachmentInput(config.state, 'parts', ConfigError);
+	return { config };
+}) as ConfigFactory;

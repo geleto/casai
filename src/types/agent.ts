@@ -4,7 +4,7 @@ import type { protectedSettings, incompatibleAgentSettings, fixedSettings } from
 import type { AIOutput, StreamRequest } from './sdk.js';
 import type { CascadaConfig, ConfigValue, ContextFromConfig, RuntimeContextFromConfig, ToolProperties, ToolRegistryFromConfig, ToolsFromConfig } from './config.js';
 import type { SchemaType } from './schema.js';
-import type { PromptType, PromptValue } from './prompt.js';
+import type { PromptMessage, PromptType, PromptValue } from './prompt.js';
 import type { ConfigForMode, ConfigForToolMode, PromptSource } from './factory-config.js';
 import type { ExecutionContext, ToolExecutionContext } from './execution.js';
 import type { MergedProperties, ProcessedConfig } from './merge.js';
@@ -89,17 +89,17 @@ type ConfiguredSource<P extends PromptType> = P extends 'function' ? (...args: n
 type AgentSource<T, P extends PromptType> = P extends 'function'
 	? (context: ExecutionContext<T>) => PromptValue | PromiseLike<PromptValue> : PromptSource<P>;
 
-type History = [messageHistory?: readonly ModelMessage[] | undefined];
+type History = [messageHistory?: readonly PromptMessage[] | undefined];
 type ContextHistory<T, H extends History = History> = [...ContextArguments<T>, ...H] | (CanOmitComponentInput<T> extends true ? H : never);
-type SourceContextHistory<T, P extends PromptType, Source = Exclude<AgentSource<T, P>, ModelMessage | readonly ModelMessage[]>
+type SourceContextHistory<T, P extends PromptType, Source = Exclude<AgentSource<T, P>, PromptMessage | readonly PromptMessage[]>
 	| ([T] extends [{ prompt: ConfiguredSource<P> }] ? undefined : never)> = [prompt: Source, ...ContextHistory<T>];
 type ModeArguments<T, P extends PromptType> = SourceContextHistory<T, P>
-	| ([T] extends [{ prompt: ConfiguredSource<P> }] ? ContextHistory<T> : ContextHistory<T, [messageHistory: readonly ModelMessage[]]>);
+	| ([T] extends [{ prompt: ConfiguredSource<P> }] ? ContextHistory<T> : ContextHistory<T, [messageHistory: readonly PromptMessage[]]>);
 type ArgumentCases<T, P extends PromptType> = { [M in P]: ModeArguments<ConfigForMode<T, M, P>, M> };
 type AgentArguments<T, P extends PromptType> = Extract<CommonInputs<ArgumentCases<T, P>>, unknown[]>;
 
-type AgentRunSource<T, P extends PromptType> = { prompt?: AgentSource<T, P>; messageHistory?: readonly ModelMessage[] }
-	& ([T] extends [{ prompt: ConfiguredSource<P> }] ? EmptyMap : { prompt: AgentSource<T, P> } | { messageHistory: readonly ModelMessage[] });
+type AgentRunSource<T, P extends PromptType> = { prompt?: AgentSource<T, P>; messageHistory?: readonly PromptMessage[] }
+	& ([T] extends [{ prompt: ConfiguredSource<P> }] ? EmptyMap : { prompt: AgentSource<T, P> } | { messageHistory: readonly PromptMessage[] });
 type CompatibleTool<T> = T | (T extends Tool ? Tool<import('ai').InferToolInput<T>, import('ai').InferToolOutput<T>, import('@ai-sdk/provider-utils').InferToolContext<T>> : never);
 type RunTools<T> = { [K in keyof ToolsFromConfig<T>]?: CompatibleTool<ToolsFromConfig<T>[K]> | null | undefined };
 type ModeRunSettings<T, P extends PromptType> = OptionalUndefined<Omit<Partial<AgentSettings<ToolsFromConfig<T>, any, PromptSource<P>, SDKOutput<T>, RuntimeContextFromConfig<T>>>,
@@ -109,7 +109,8 @@ export type AgentRunSettings<T, P extends PromptType> = CommonInputs<{ [M in P]:
 
 type NativeOptions<T> = CanOmitComponentInput<T> extends true
 	? { options?: ComponentInputShape<T> | undefined } : { options: ComponentInputShape<T> };
-type NativeArguments<Args, T> = Args extends unknown ? Omit<Args, 'options'> & NativeOptions<T> : never;
+type NativeArguments<Args, T> = Args extends unknown ? Omit<Args, 'options' | 'messages' | 'prompt'> & NativeOptions<T>
+	& (Args extends { messages: ModelMessage[] } ? { messages: readonly PromptMessage[]; prompt?: never } : { prompt: string | readonly PromptMessage[]; messages?: never }) : never;
 type NativeValidation<Args, T, Allowed, Unknown = Exclude<UnionKeys<Args>, keyof Allowed>> = NoInfer<
 	([Unknown] extends [never] ? unknown : `Config Error: Unknown Agent call properties: '${Unknown & string}'.`)
 	& ValidateComponentInput<T, Args extends { options?: infer Input } ? NonNullable<Input> : EmptyMap>>;
@@ -119,9 +120,9 @@ export type AgentResult<T> = [T] extends [{ [streamMode]: true }] ? Streamed<T> 
 
 type ResumeSettings<T> = ComponentRunSettings<T, Omit<AgentRunSettings<T, 'text'>, 'prompt' | 'messageHistory'>
 	& { approve?: boolean | readonly string[] | null | undefined }>;
-type Resume<T> = (EmptyMap extends ResumeSettings<T> ? (history: readonly ModelMessage[]) => Promise<AgentResult<T>> : unknown)
+type Resume<T> = (EmptyMap extends ResumeSettings<T> ? (history: readonly PromptMessage[]) => Promise<AgentResult<T>> : unknown)
 	& (<Run extends object | undefined, Keys extends PropertyKey = never, ContextKeys extends PropertyKey = never>(
-		history: readonly ModelMessage[], options: RunArgument<T, ResumeSettings<T>, Run, Keys, ContextKeys>) => Promise<AgentResult<T>>);
+		history: readonly PromptMessage[], options: RunArgument<T, ResumeSettings<T>, Run, Keys, ContextKeys>) => Promise<AgentResult<T>>);
 
 type AgentMethods<T> = Omit<Agent<ComponentInputShape<T> | (CanOmitComponentInput<T> extends true ? undefined : never),
 	ToolsFromConfig<T>, RuntimeContextFromConfig<T>, import('./sdk.js').ResolvedOutput<AgentOutput<T>>>, 'generate' | 'stream'> & {
@@ -138,11 +139,11 @@ export type LLMAgentComponent<T, P extends PromptType, AsTool extends boolean = 
 	('function' extends P ? ComponentCall<AgentArguments<T, P>, Promise<AgentResult<T>>, 'agent', T, ArgumentCases<T, P>> : unknown)
 	& ComponentCallSignature<AgentArguments<T, P>, Promise<AgentResult<T>>, 'agent', T, ArgumentCases<T, P>>
 	& { readonly config: ProcessedConfig<T>; readonly run: ComponentRun<T, AgentResult<T>, AgentRunSettings<T, P>> }
-	& (AsTool extends true ? ComponentToolFromConfig<Record<string, any>, CompletedOutput<AgentOutput<ToolConfig>>, ToolConfig> : AgentMethods<AgentConfig>);
+	& (AsTool extends true ? ComponentToolFromConfig<CompletedOutput<AgentOutput<ToolConfig>>, ToolConfig> : AgentMethods<AgentConfig>);
 
 export type AgentFactoryShape<P extends PromptType, AsTool extends boolean> = WithAgentCallbacks<AgentSettings<ToolSet, Record<string, any>, PromptSource<P>>> & import('./config.js').ModifierConfig
 	& (P extends `${string}-name` ? { loader: import('../loaders.js').LoaderInput } : EmptyMap)
-	& (AsTool extends true ? { inputSchema: SchemaType<Record<string, any>> } & ToolProperties & import('./config.js').ToolContextSchemaConfig : EmptyMap);
+	& (AsTool extends true ? ToolProperties & import('./config.js').ToolContextSchemaConfig : EmptyMap);
 
 export type AgentRequiredSettings<P extends PromptType, AsTool extends boolean> = P extends unknown ? Required<Pick<
 	AgentFactoryShape<P, AsTool>, Extract<import('./component.js').RequiredComponentKeys<'LLMAgent', P, AsTool>, keyof AgentFactoryShape<P, AsTool>>>> : never;

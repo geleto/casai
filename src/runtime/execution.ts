@@ -4,10 +4,10 @@ import { executeTool, isArrayBuffer, isExecutableTool, isRecord } from '@ai-sdk/
 import type { ExecutableTool } from '@ai-sdk/provider-utils';
 import { ConfigError, ValidationError } from '../errors.js';
 import { toolMode, modifierSettingsError } from '../config/modifiers.js';
-import { contextNames, inputNames, requireContextObject, ownKeys, parseSchema, projectInput, sameContext, selectFields, snapshot } from '../schema.js';
+import { contextNames, emptyToolInput, inputNames, requireContextObject, ownKeys, parseSchema, projectInput, sameContext, selectFields, snapshot } from '../schema.js';
 import type { Fields } from '../types/utils.js';
 import { toolOutput } from '../streams.js';
-import { isWebAudioBuffer, isWebBlob, isWebStream, isWebURL } from './web-input.js';
+import { isAsyncIterable, isWebAudioBuffer, isWebBlob, isWebStream, isWebURL } from './web-input.js';
 
 import type { ComponentExecutionOptions } from '../types/sdk.js';
 import type { ExecutionConfig, PreparedExecutionContext, PreparedToolRegistry, ToolInvocation } from '../types/execution.js';
@@ -37,7 +37,7 @@ function isComponent(tool: Tool): tool is BindableComponentTool {
 /** Context consumes object records; native URL and binary inputs keep their separate positional roles. */
 export function isContextArgument(value: unknown): value is Fields {
 	return isRecord(value) && !ArrayBuffer.isView(value) && !isArrayBuffer(value) && !isWebURL(value) && !isWebStream(value)
-		&& !isWebBlob(value) && !isWebAudioBuffer(value);
+		&& !isWebBlob(value) && !isWebAudioBuffer(value) && !isAsyncIterable(value);
 }
 
 /** Cascada names arguments explicitly. Schema field order never supplies positional meaning. */
@@ -140,6 +140,7 @@ export function prepareRegistry(config: ExecutionConfig, overrides?: Fields): Pr
  */
 function preparation(config: ExecutionConfig, binding?: { context: unknown; name?: string | undefined }, toolInputField?: string) {
 	const tool = config[toolMode] === true;
+	const schema = config.inputSchema ?? (tool ? emptyToolInput : undefined);
 	const context = snapshot(binding?.context);
 	const toolName = binding?.name;
 	const configured = { ...config.context };
@@ -147,8 +148,8 @@ function preparation(config: ExecutionConfig, binding?: { context: unknown; name
 	// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- Erase heterogeneous ToolSet variants for the native predicate in exact optional mode.
 	const registered = Object.entries(config.tools ?? {}).filter(([, tool]) => isExecutableTool((tool ?? undefined) as Tool | undefined)).map(([key]) => key);
 	let declarations: Promise<Set<string>> | undefined;
-	const namesFor = () => declarations ??= config.inputSchema === undefined ? Promise.resolve(new Set<string>())
-		: inputNames(config.inputSchema, tool).then(names => {
+	const namesFor = () => declarations ??= schema === undefined ? Promise.resolve(new Set<string>())
+		: inputNames(schema, tool).then(names => {
 			if (toolInputField !== undefined && names.some(key => key !== toolInputField)) {
 				throw new ConfigError(`Plain tool input must declare only '${toolInputField}'. Use a preparer for custom argument names.`);
 			}
@@ -178,7 +179,7 @@ function preparation(config: ExecutionConfig, binding?: { context: unknown; name
 			const complete = { ...defaults, ...argumentsCopy };
 			// Only application validation exposes native details to the SDK. Preparation
 			// above can fail on private context and retains its stage-only error.
-			const parsed = config.inputSchema === undefined ? complete : requireContextObject((await parseSchema(config.inputSchema, complete,
+			const parsed = schema === undefined ? complete : requireContextObject((await parseSchema(schema, complete,
 				sdk ? undefined : toolName === undefined ? 'Application input' : `Tool '${toolName}' input`)).value);
 			rejectPrivate(parsed, reserved);
 			return { value: parsed };
@@ -203,9 +204,8 @@ function preparation(config: ExecutionConfig, binding?: { context: unknown; name
 		},
 		ready,
 		metadata: async () => {
-			if (!config.inputSchema) throw new ConfigError('Tools require inputSchema.');
 			const { defaults, incoming } = await ready();
-			return projectInput(await asSchema(config.inputSchema).jsonSchema, defaults, configured, incoming);
+			return projectInput(await asSchema(schema).jsonSchema, defaults, configured, incoming);
 		},
 	};
 }

@@ -2,10 +2,9 @@ import { transcribe, experimental_streamTranscribe as streamTranscribe } from 'a
 import type { TranscriptionResult, StreamTranscriptionResult } from 'ai';
 import { sourceMode, streamMode, toolMode } from '../config/modifiers.js';
 import { ConfigError, ValidationError } from '../errors.js';
-import type { AudioBytes, AudioCallFormat, AudioFormat, CheckPcmLayout, PcmInputSettings, RawAudio, SuppliedAudio, TranscriptionFile } from '../audio.js';
-import { isAudioArgument, releaseOnAudioFinish, validateAudioSettings, withAudioInput } from '../audio/input.js';
+import type { AudioBytes, AudioCallFormat, AudioFormat, CheckPcmLayout, PcmInputSettings, RawAudio, SuppliedAudio, AudioFilePayload, TranscriptionFile } from '../audio.js';
+import { isAudioArgument, isAudioFormatArgument, releaseOnAudioFinish, validateAudioSettings, withAudioInput } from '../audio/input.js';
 import { createComponentRuntime, type RuntimeComponentConfig } from '../runtime/component-call.js';
-import { isPlainObject } from '../schema.js';
 import { isTranscriptionFile, recordingSdk } from '../audio/transcription-file.js';
 import { isWebStream } from '../runtime/web-input.js';
 import { createComponentFactory, audioInputModifiers, audioInputModes, type SourceFactory } from './component-factory.js';
@@ -21,7 +20,7 @@ type NativeFile = Parameters<typeof transcribe>[0];
 type FileSettings = Omit<NativeFile, '_internal' | 'audio'> & PcmInputSettings & { audio: NativeFile['audio'] | SuppliedAudio | TranscriptionFile; inputAudioFormat?: undefined };
 type NativeLive = Extract<Parameters<typeof streamTranscribe>[0], { inputAudioFormat: AudioFormat }>;
 type RawSettings = Omit<NativeLive, '_internal' | 'audio'> & PcmInputSettings & { audio: RawAudio };
-type FileStreamSettings = Omit<RawSettings, 'audio' | 'inputAudioFormat' | 'sourceFormat'> & { audio: TranscriptionFile | Blob | AudioBytes; inputAudioFormat?: undefined; sourceFormat?: undefined };
+type FileStreamSettings = Omit<RawSettings, 'audio' | 'inputAudioFormat' | 'sourceFormat'> & { audio: TranscriptionFile | Blob | AudioBytes | AudioFilePayload; inputAudioFormat?: undefined; sourceFormat?: undefined };
 // eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- Inline this shape in exported consumer declarations.
 type NoMedia = { mediaSettings?: undefined; fileAudioTarget?: undefined };
 type LoadedRaw = Omit<RawSettings, 'audio' | 'inputAudioFormat'> & { audio: AudioSource; inputAudioFormat: LoadedPcmFormat; mediaSettings?: MediaSettings; fileAudioTarget?: undefined; download?: undefined };
@@ -93,7 +92,7 @@ export interface Types<P extends PromptType, T, A extends boolean, Input = unkno
 	toolCheck: CheckPcmLayout<Input, T>;
 	runCheck: CheckRequest<P, ResolvedRunConfig<T, Call>, import('../types/component.js').RunInput<'Transcriber', P, T, Call>>;
 	toolRequired: P extends 'audio-resource' ? Configured<T, 'fileAudioTarget'> extends true ? never : 'inputAudioFormat'
-		: [Extract<ToolAudio<P, T>, ReadableStream<unknown>>] extends [never] ? never : 'inputAudioFormat';
+		: [Extract<ToolAudio<P, T>, ReadableStream<unknown> | AsyncIterable<unknown>>] extends [never] ? never : 'inputAudioFormat';
 }
 
 function validate(config: Record<PropertyKey, unknown>) {
@@ -108,11 +107,12 @@ function validateCall(settings: RuntimeComponentConfig) {
 function create(config: RuntimeComponentConfig) {
 	const runtime = createComponentRuntime(config, definition);
 	async function invoke(raw: Record<string, unknown>, tool?: import('../types/execution.js').ToolInvocation) {
-		const prepared = await runtime.prepare(raw, tool, validateCall);
-		return withAudioInput(prepared, async (settings, close) => {
+		const signal = tool?.context._toolOptions.abortSignal ?? raw.abortSignal as AbortSignal | undefined;
+		return withAudioInput(() => runtime.prepare(raw, tool, validateCall), async (settings, accepted, close) => {
 			let result: TranscriptionResult;
 			if (settings.inputAudioFormat !== undefined || config[streamMode]) {
 				const stream = streamTranscribe(settings as Parameters<typeof streamTranscribe>[0]);
+				accepted();
 				if (config[streamMode]) return releaseOnAudioFinish(stream, close);
 				// Native result promises collect one stream and preserve native failure semantics.
 				const [text, segments, language, durationInSeconds, warnings, responses, providerMetadata] = await Promise.all([
@@ -129,11 +129,11 @@ function create(config: RuntimeComponentConfig) {
 			if (!tool) return result;
 			const { text, segments, language, durationInSeconds } = result;
 			return { text, segments, language, durationInSeconds };
-		}, recordingSdk);
+		}, config[streamMode] ? undefined : signal, recordingSdk);
 	}
 	return runtime.callable(invoke, args => {
 		const call = runtime.arguments(args, { literal: first => isAudioArgument(first, config) || !config[toolMode] && isTranscriptionFile(first) });
-		call.take('inputAudioFormat', isPlainObject);
+		call.take('inputAudioFormat', isAudioFormatArgument);
 		return call.done();
 	}, ({ output }) => ({ type: 'text', value: (output as TranscriptSnapshot).text }));
 }

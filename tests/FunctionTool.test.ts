@@ -2,7 +2,7 @@
 import 'dotenv/config';
 import * as chai from 'chai';
 import chaiAsPromised from 'chai-as-promised';
-import { create, ConfigError } from './cascada';
+import { create } from './cascada';
 import { z } from 'zod';
 import type { FunctionToolConfig } from './cascada';
 import type { ToolExecutionOptions } from 'ai';
@@ -182,12 +182,10 @@ describe('Function.asTool Updates', () => {
 	});
 
 	describe('Input Schema Requirement', () => {
-		it('should require inputSchema', () => {
-			// inputSchema is required
-			expect(() => create.Function.asTool({
-				description: 'Test tool',
-				execute: (input: { val: number }) => { return input.val; }
-			} as never)).to.throw(ConfigError, /requires 'inputSchema'/);
+		it('executes a tool with no declared public fields', async () => {
+			const tool = create.Function.asTool({ execute: () => 1 });
+			expect(await tool()).to.equal(1);
+			expect(await tool.execute({}, { toolCallId: 'fixed', messages: [], context: undefined })).to.equal(1);
 		});
 
 		it('should accept valid inputSchema', () => {

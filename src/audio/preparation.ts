@@ -5,7 +5,7 @@ import type { ConfigValue } from '../types/config.js';
 import { preparedAudioTypes } from './source-evidence.js';
 import { validatePcmLayout } from './pcm-format.js';
 
-export type AudioSource = string | URL | SuppliedAudio | ReadableStream<Uint8Array>;
+export type AudioSource = string | URL | SuppliedAudio | ReadableStream<Uint8Array> | AsyncIterable<Uint8Array>;
 export const defaultPreparedAudioBytes = 32 * 1024 * 1024;
 export const recordingUnavailable = 'Browser encoded recording preparation requires a qualified codec worker. Supply decoded PCM samples or open the recording with .loadsAudio on Node.js.';
 export function validatePreparedAudioLimit(value: unknown, ErrorClass: typeof ConfigError | typeof ValidationError): void {
@@ -53,6 +53,7 @@ export interface FileAudioTarget extends FileAudioFormat {
 export type AudioTarget = { inputAudioFormat: AudioFormat; fileAudioTarget?: undefined }
 	| { fileAudioTarget: FileAudioTarget; inputAudioFormat?: undefined };
 export type PrepareAudioSettings = AudioTarget & {
+	mediaType?: string | undefined;
 	maxPreparedAudioBytes?: number | undefined;
 	mediaSettings?: MediaSettings | undefined;
 	sourceFormat?: PcmSourceFormat | undefined;

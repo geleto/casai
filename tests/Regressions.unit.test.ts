@@ -32,13 +32,9 @@ if (false) {
 	create.LLMAgent({ output: Output.object({ schema: undefined }) }, parent);
 	// @ts-expect-error An array stream also requires a defined output schema.
 	create.LLMAgent.asStream({ output: Output.array({ element: undefined }) }, parent);
-	// @ts-expect-error A tool must expose a defined input schema to the SDK.
 	create.Template.asTool({ template: 'Input.', inputSchema: undefined });
-	// @ts-expect-error A script tool must expose a defined input schema to the SDK.
 	create.Script.asTool({ script: 'return 1', inputSchema: undefined });
-	// @ts-expect-error A text tool must expose a defined input schema to the SDK.
 	create.LLMAgent.withTemplate.asTool({ model: model(), prompt: 'Input.', inputSchema: undefined });
-	// @ts-expect-error An object tool must expose a defined input schema to the SDK.
 	create.LLMAgent.withTemplate.asTool({ prompt: 'Input.', inputSchema: undefined }, parent);
 }
 
@@ -113,7 +109,7 @@ describe('Regressions across component boundaries', () => {
 			}
 		}
 
-		it('rejects cleared input schemas in every tool factory', () => {
+		it('accepts an explicitly cleared tool schema and rejects a null schema', () => {
 			const parent = create.Config({ inputSchema: z.object({}) });
 			for (const inputSchema of [undefined, null]) {
 				const builds = [
@@ -123,7 +119,10 @@ describe('Regressions across component boundaries', () => {
 					() => create.LLMAgent.withTemplate.asTool({ inputSchema, model: model(), prompt: 'Input.' } as never, parent),
 					() => create.LLMAgent.withTemplate.asTool({ inputSchema, model: model(), output: Output.object({ schema: z.object({}) }), prompt: 'Input.' } as never, parent),
 				];
-				for (const build of builds) expect(build).to.throw(ConfigError, /inputSchema/);
+				for (const build of builds) {
+					if (inputSchema === null) expect(build).to.throw(ConfigError, /inputSchema/);
+					else expect(build).not.to.throw();
+				}
 			}
 		});
 

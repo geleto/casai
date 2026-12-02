@@ -1,3 +1,4 @@
+import { readBlob } from '../runtime/web-input.js';
 import { ConfigError, ValidationError } from '../errors.js';
 import type { Open, Pipeline } from './browser-worker-server.js';
 import { prepareDecodedAudio } from './browser-pcm.js';
@@ -22,7 +23,7 @@ async function finitePrefix(source: Uint8Array | Blob, signal: AbortSignal, prob
 	let bytes: Uint8Array = new Uint8Array(0);
 	for (;;) {
 		if (source instanceof Blob) {
-			const next = new Uint8Array(await source.slice(bytes.length, length).arrayBuffer());
+			const next = new Uint8Array(await readBlob(source.slice(bytes.length, length), signal));
 			signal.throwIfAborted();
 			if (bytes.length) {
 				const expanded = new Uint8Array(bytes.length + next.length);
@@ -45,7 +46,7 @@ export async function* prepareBrowserInput(request: Open, signal: AbortSignal, r
 	const cancel = () => { void reader?.cancel().catch(() => { /* May already be errored. */ }); };
 	try {
 		if (layout && typeof source !== 'string' && !Array.isArray(source)) {
-			const mime = source instanceof Blob ? audioMediaType(source.type) : undefined;
+			const mime = audioMediaType(source instanceof Blob ? source.type : settings.mediaType);
 			const probe = encodedAudioType(mime) ? undefined : nextPaddedPrefix;
 			let prefix: Uint8Array;
 			if (source instanceof ReadableStream) {

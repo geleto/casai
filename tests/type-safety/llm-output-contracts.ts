@@ -143,7 +143,6 @@ executable.execute({ count: '2' }, { toolCallId: '1', messages: [], context: und
 void executable({ count: 2 });
 // @ts-expect-error Model-callable tools need their configured source.
 create.LLMAgent.withFunction.asTool({ model, inputSchema: z.object({}) });
-// @ts-expect-error Model-callable tools need explicit public input fields.
 create.LLMAgent.asTool({ model, prompt: 'fixed' });
 
 

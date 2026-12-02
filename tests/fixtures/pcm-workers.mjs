@@ -13,7 +13,7 @@ import { create } from '../../src/index.js';
 import { concatAudio } from '../../src/audio.js';
 import { resamplePcm16, preparePcmStream, asMonoPcm16, float32ToPcm16, writeWav, readWav } from '../../src/audio/pcm.js';
 import { sdkPcm as expected } from '../pcm-reference.ts';
-import { audioBase64 } from '../../src/audio.js';
+import { encodeBase64 } from '../../src/audio.js';
 
 function samples(count) {
   const storage = Buffer.alloc(count * 2 + 2);
@@ -209,7 +209,7 @@ try {
         decoded = await asMonoPcm16(tiny, { channels: 1, sampleRate: 24000, encoding: 'pcm_s24le' });
         encoded = await float32ToPcm16(floats);
         joined = await concatAudio([tiny, tiny]);
-        base64 = await audioBase64(tiny);
+        base64 = await encodeBase64(tiny);
         wrapped = await writeWav(tiny, { sampleRate: 24000, channels: 1, encoding: 'pcm_s16le' });
         parsed = await readWav(sharedWav);
       } finally { Uint8Array.prototype.set = nativeSet; }
@@ -340,7 +340,7 @@ try {
       assert.equal(joined.length, input.length);
       const medium = await measure('concatenate 64 one-MiB chunks', () => concatAudio(Array.from({ length: 64 }, () => input.subarray(0, 1024 * 1024))));
       assert.equal(medium.length, 64 * 1024 * 1024);
-      const base64 = await measure('encode base64', () => audioBase64(input));
+      const base64 = await measure('encode base64', () => encodeBase64(input));
       const decoded = await measure('decode base64', () => concatAudio([base64]));
       assert.equal(decoded.length, input.length);
       await measure('stream', async () => {

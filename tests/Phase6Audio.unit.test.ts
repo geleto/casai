@@ -7,7 +7,7 @@ import { NoSpeechGeneratedError, experimental_streamTranslate as streamTranslate
 import { Config, Transcriber, SpeechGenerator, Translator, ConfigError, ValidationError, z } from '../src/index.js';
 import { concatAudio } from '../src/audio.js';
 import { streamMode, toolMode } from '../src/config/modifiers.js';
-import { claimLiveInput } from '../src/runtime/live-input.js';
+import { inputClaim } from '../src/runtime/live-input.js';
 
 const format = { type: 'audio/pcm', rate: 24000 };
 const transcript = { text: 'hello', segments: [], language: 'en', durationInSeconds: 1 };
@@ -35,8 +35,9 @@ describe('Phase 6 audio delivery', () => {
 		const web = new ReadableStream<Uint8Array>({}, { highWaterMark: 0 });
 		try {
 			for (const source of [iterator, node, web]) {
-				claimLiveInput(source);
-				assert.throws(() => { claimLiveInput(source); }, ValidationError);
+				const owner = inputClaim(source);
+				owner.check(); owner.accept();
+				assert.throws(() => { inputClaim(source).check(); }, ValidationError);
 			}
 			assert.equal(web.locked, false);
 			assert.equal(node.readableDidRead, false);

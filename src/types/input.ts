@@ -3,7 +3,7 @@ import type { ValidateRunConfig } from './config-validation.js';
 import type { ComponentExecutionOptions } from './sdk.js';
 import type { ToolContexts } from './tool-binding.js';
 import type { ToolRegistryFromConfig } from './config.js';
-import type { ModelMessage } from 'ai';
+import type { PromptMessage } from './prompt.js';
 import type { ComponentInputShape, CanOmitComponentInput, ValidateComponentInput } from './component-input.js';
 
 // Intersect contracts, preserving the alternative call forms inside each contract.
@@ -28,7 +28,7 @@ export type ValidArgumentRoles<Allowed extends unknown[], First, Rest extends un
 // have distinct runtime roles and can still omit that slot.
 type WithoutContext<Tail extends unknown[]> = { [I in keyof Tail]: I extends '0'
 	? Exclude<Tail[I], object> | Extract<Tail[I], readonly unknown[] | ArrayBuffer | ArrayBufferView> : Tail[I] };
-type ContextObject<T> = NonArrayObject<Exclude<T, URL | Blob | AudioBuffer | ArrayBuffer | ArrayBufferView | ReadableStream<unknown>>>;
+type ContextObject<T> = NonArrayObject<Exclude<T, URL | Blob | AudioBuffer | ArrayBuffer | ArrayBufferView | AsyncIterable<unknown> | ReadableStream<unknown>>>;
 type ContextTail<T, Tail extends unknown[], SourceOmitted extends boolean = false> =
 	[ContextObject<Tail[0]>] extends [never]
 	? [...ContextArguments<T>, ...Tail] | (CanOmitComponentInput<T> extends true ? Tail : never)
@@ -44,9 +44,9 @@ export type PreparedSourceArguments<T, Source, HasSource extends boolean, Tail e
 type ValidateRendererArguments<TArgs extends unknown[]> = TArgs extends [infer FIRST, ...infer REST]
 	? [FIRST] extends [string | undefined] ? ValidateContextValue<REST[0]> : ValidateContextValue<FIRST> : unknown;
 
-type ValidateMessageArgument<T> = [Extract<T, readonly unknown[]>] extends [readonly ModelMessage[]] ? unknown : never;
+type ValidateMessageArgument<T> = [Extract<T, readonly unknown[]>] extends [readonly PromptMessage[]] ? unknown : never;
 type ContextValue<T> = [ContextObject<T>] extends [never] ? EmptyMap : ContextObject<T>;
-type NonContextArgument = string | readonly unknown[] | ((...args: never[]) => unknown) | URL | Blob | AudioBuffer | ArrayBuffer | ArrayBufferView | ReadableStream<unknown> | undefined;
+type NonContextArgument = string | readonly unknown[] | ((...args: never[]) => unknown) | URL | Blob | AudioBuffer | ArrayBuffer | ArrayBufferView | AsyncIterable<unknown> | ReadableStream<unknown> | undefined;
 export type CallContext<Args extends unknown[], ObjectSource extends boolean = false, First = Args[0]> =
 	First extends NonContextArgument ? ContextValue<Args[1]>
 	: ObjectSource extends true ? [ContextObject<Args[1]>] extends [never] ? ContextValue<First> : ContextValue<Args[1]>

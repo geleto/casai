@@ -52,7 +52,12 @@ export type ToolRegistryFromConfig<TConfig> = Extract<ContextFromConfig<TConfig,
 
 export type ToolsContextFromConfig<TConfig> = ContextFromConfig<TConfig, ConfigValue<TConfig, 'toolsContext'>>;
 
-export type InputSchemaFromConfig<TConfig> = ConfigValue<TConfig, 'inputSchema'>;
+export type ToolInputSchema<T, S = ConfigValue<T, 'inputSchema'>> = Exclude<S, undefined>
+	| (undefined extends S ? typeof import('../schema.js').emptyToolInput : never);
+// Check the modifier on each branch without comparing the component's full callback configuration.
+export type InputSchemaFromConfig<T> = T extends unknown
+	? [ConfigValue<T, typeof toolMode>] extends [true] ? ToolInputSchema<T> : ConfigValue<T, 'inputSchema'>
+	: never;
 
 // A selected parser must accept the call whichever alternative is selected.
 // Keep a native union schema intact: it is one parser accepting either branch.
@@ -92,14 +97,15 @@ export interface TemplateSettings<
 }
 export type TemplateConfig<INPUT extends Record<string, any>> = TemplateSettings<INPUT> & SourceModeSetting<'async-template' | undefined>;
 
+// A concrete public field annotation promises a schema. Empty public input can omit it.
+type ToolSchemaSetting<Input> = Input extends Record<string, never> ? { inputSchema?: SchemaType<Input> | undefined } : { inputSchema: SchemaType<Input> };
+
 // Config for a Tool that uses the Template engine
 export interface TemplateToolSettings<
 	INPUT extends Record<string, any>,
 	TOOL_CONTEXT = unknown,
-> extends ModifierConfig, Omit<TemplateSettings<INPUT>, 'description'>, ToolContextSchemaConfig<TOOL_CONTEXT>, ToolProperties<INPUT, string, TOOL_CONTEXT> {
-	inputSchema: SchemaType<INPUT>;//required
-}
-export type TemplateToolConfig<INPUT extends Record<string, any>, TOOL_CONTEXT = unknown> = TemplateToolSettings<INPUT, TOOL_CONTEXT> & SourceModeSetting<'async-template' | undefined>;
+> extends ModifierConfig, Omit<TemplateSettings<INPUT>, 'description'>, ToolContextSchemaConfig<TOOL_CONTEXT>, ToolProperties<INPUT, string, TOOL_CONTEXT> {}
+export type TemplateToolConfig<INPUT extends Record<string, any>, TOOL_CONTEXT = unknown> = TemplateToolSettings<INPUT, TOOL_CONTEXT> & ToolSchemaSetting<INPUT> & SourceModeSetting<'async-template' | undefined>;
 
 // Only for use in Script
 export interface ScriptSettings<
@@ -117,10 +123,8 @@ export interface ScriptToolSettings<
 	INPUT extends Record<string, any>,
 	OUTPUT,
 	TOOL_CONTEXT = unknown,
-> extends ModifierConfig, Omit<ScriptSettings<INPUT, OUTPUT>, 'description'>, ToolContextSchemaConfig<TOOL_CONTEXT>, ToolProperties<INPUT, OUTPUT, TOOL_CONTEXT> {
-	inputSchema: SchemaType<INPUT>;//required
-}
-export type ScriptToolConfig<INPUT extends Record<string, any>, OUTPUT, TOOL_CONTEXT = unknown> = ScriptToolSettings<INPUT, OUTPUT, TOOL_CONTEXT> & SourceModeSetting<'async-script' | undefined>;
+> extends ModifierConfig, Omit<ScriptSettings<INPUT, OUTPUT>, 'description'>, ToolContextSchemaConfig<TOOL_CONTEXT>, ToolProperties<INPUT, OUTPUT, TOOL_CONTEXT> {}
+export type ScriptToolConfig<INPUT extends Record<string, any>, OUTPUT, TOOL_CONTEXT = unknown> = ScriptToolSettings<INPUT, OUTPUT, TOOL_CONTEXT> & ToolSchemaSetting<INPUT> & SourceModeSetting<'async-script' | undefined>;
 
 // The default accepts schemas before inference; concrete tools default to undefined context.
 export interface ToolContextSchemaConfig<TOOL_CONTEXT = unknown> { toolContextSchema?: SchemaType<TOOL_CONTEXT> | undefined }
@@ -133,9 +137,7 @@ export type ToolConfigShape<T> = T extends unknown ? Omit<T, keyof ToolPropertie
 
 /** Configuration for renderer-based .asTool factories, which supply their own type and execute. */
 
-export interface ToolConfig<INPUT extends Record<string, any>, OUTPUT, TOOL_CONTEXT = unknown> extends ModifierConfig, ToolContextSchemaConfig<TOOL_CONTEXT>, ToolProperties<INPUT, OUTPUT, TOOL_CONTEXT> {
-	inputSchema: SchemaType<INPUT>;//the only required property
-}
+export type ToolConfig<INPUT extends Record<string, any>, OUTPUT, TOOL_CONTEXT = unknown> = ModifierConfig & ToolContextSchemaConfig<TOOL_CONTEXT> & ToolProperties<INPUT, OUTPUT, TOOL_CONTEXT> & ToolSchemaSetting<INPUT>;
 
 // Function bodies receive parsed input and configured context.
 export interface FunctionConfig<
@@ -152,14 +154,15 @@ export interface FunctionConfig<
 			=> InferSchema<TOutputSchema>>;
 }
 // The config for Function.asTool, the execute method accepts both INPUT and context object properties
-export interface FunctionToolConfig<
-	TInputSchema extends SchemaType<Record<string, any>>, // required for tools
+export type FunctionToolConfig<
+	TInputSchema extends SchemaType<Record<string, any>> | undefined,
 	TOutputSchema extends SchemaType<any> | undefined,
 	CONTEXT extends Record<string, any> | undefined,
 	FINAL_CONTEXT extends Record<string, any> | undefined = CONTEXT,
 	TOOL_CONTEXT = undefined,
-> extends ModifierConfig, Omit<ContextConfig<CONTEXT>, 'description'>, RegistryConfig, ToolContextSchemaConfig<TOOL_CONTEXT>, ToolProperties<InferSchema<TInputSchema>, import('./result.js').CollectedResult<{ schema: TOutputSchema }>, TOOL_CONTEXT> {
-	inputSchema: TInputSchema;
+> = ModifierConfig & Omit<ContextConfig<CONTEXT>, 'description'> & RegistryConfig & ToolContextSchemaConfig<TOOL_CONTEXT>
+	& ToolProperties<InferSchema<TInputSchema, Record<string, never>>, import('./result.js').CollectedResult<{ schema: TOutputSchema }>, TOOL_CONTEXT>
+	& (undefined extends TInputSchema ? { inputSchema?: TInputSchema } : { inputSchema: TInputSchema }) & {
 	schema?: TOutputSchema;
 	execute: FunctionToolImplementation<
 		TInputSchema, TOutputSchema, FINAL_CONTEXT,

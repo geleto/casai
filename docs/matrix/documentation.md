@@ -620,7 +620,7 @@ Pass a flat settings object to a factory. The resulting component exposes its re
 
 Context is available on every LLMAgent form, including literal text with no hooks. It need only be supplied when required input remains after defaults. Template and Script use it as their execution context; Function receives it as its callback argument; LLMAgent shares it between prompt preparation and [request/step hooks](#guide-application-context-and-hooks). Schemas and context settings can be inherited through the same configuration rules.
 
-There is one application context and one input schema. Native SDK Agent entry points spell the same call input `options`; Casai configuration and `.run()` use `context`. Tools additionally require a declared public input schema and may use `toolContextSchema` for the separate [trusted tool-context boundary](#guide-tool-execution-context).
+Native SDK Agent entry points spell the application input `options`. Casai configuration and `.run()` use `context`. A tool exposes the fields declared by its effective input schema and can use `toolContextSchema` for [trusted tool context](#guide-tool-execution-context).
 
 <a id="guide-context" name="guide-context"></a>
 
@@ -1141,7 +1141,7 @@ const draw = create.ImageGenerator.withFunction.asTool({
 });
 ```
 
-Loaded-text tools retain their configured resource. Declared arguments may be used by native tool callbacks such as `toModelOutput`, even when the loaded text is fixed; use a closed empty schema when no public data is needed. These fields do not become resource-name or model-settings overrides.
+Loaded-text tools retain their configured resource. Native tool callbacks such as `toModelOutput` can use declared arguments even when the loaded text is fixed. Omit the input schema for a tool with zero public arguments. These fields do not become resource-name or model-settings overrides.
 
 Plain schemas cannot declare settings such as `n`, `size`, `topN`, `model` or `providerOptions`; application-call positional parameters do not publish those settings to the model. To expose a model-selectable setting, use an application Function tool that validates the public choice and maps it to the operation's `.run()` call.
 
@@ -1225,7 +1225,7 @@ Both pass the same named data. Use one spelling per call: keywords supply the wh
 
 Existing positional main-input, source, context, and history forms remain unchanged. For example, a Template still accepts `(template, context)`, and Cascada keyword arguments can supply its final context object: `greeting('Welcome {{ name }}.', name='Ada')`. Source overrides can also use explicit names: `greeting.run({ template: 'Welcome {{ name }}.', context: { name: 'Ada' } })`.
 
-**Planned for 6D — omitted tool schemas.** After inheritance, a tool without an effective input schema will expose zero public arguments through the same parser as an explicit closed empty schema. Casai will not add that fallback to `.config.inputSchema`. Omitting a child schema retains its parent's schema; explicitly supplying `inputSchema: undefined` clears it and selects the zero-argument fallback. A child can supply a new schema to a zero-argument parent. This applies to all tool-compatible families, including Template and Script, while preserving required component inputs, declared tool context, schema transforms/defaults and native third-party tools. Ordinary non-tool inference stays unchanged.
+A tool with no effective `inputSchema` accepts an empty object. Its `.config` retains the authored settings. An omitted child schema inherits the parent's schema. Set `inputSchema: undefined` to clear it, or supply a new schema to declare different public arguments. This works for every tool family, including Template and Script. Configure the input the operation needs, such as a fixed Embedder input or Reranker documents.
 
 Template, Script, and Function also accept configured `tools` and `toolsContext`. Required registered-tool context must be configured, directly or through inheritance, so shorthand calls are usable. `.run()` accepts compatible inputs for one invocation. Each run captures its effective map and creates immutable Casai tool bindings. After context/schema preparation, a fresh shallow context receives wrappers for unshadowed executable tool names. SDK and coded calls in the same binding use the same descriptor: its schema owns default merging/parsing, and its executor owns private bindings and completed output. Casai root streams are collected there; a plain SDK preliminary stream yields only its final value to the coded caller. Different bindings may have different derived descriptors, while component definitions, original schemas, configured context, and shared environments remain unchanged:
 
@@ -1986,17 +1986,17 @@ const answer = await review([{ role: 'user', content: [
 ] }]);
 ```
 
-**Planned for 6D.** LLMAgent and Decision will also accept a File, Blob or generated file inside a tagged inline file part. This covers user/assistant file parts, file items in authored or replayed tool-result `output: { type: 'content', value: [...] }`, and Decision's file-part list. Casai will read the selected file once before hooks. LLMAgent will retain the native file part in history for later steps and resume. This enrichment does not traverse arbitrary JSON, reasoning files or deprecated image parts. Bare provider references keep their native meaning.
+LLMAgent and Decision accept a File, Blob, SDK generated file or serialized file payload in a tagged inline file part, for example `{ type: 'file', data: { type: 'data', data: file } }`. Use it in user or assistant content, a tool result's `output: { type: 'content', value: [...] }`, or a Decision list of parts. Casai materializes each selected file before request hooks. LLMAgent retains that native part for later steps and resume.
 
-The part or selected file must supply a nonempty MIME type before Casai reads its data. A Blob with an empty `type` needs a MIME on the part; Casai will not sniff bytes to invent this required attachment field. A defined but empty explicit MIME is invalid rather than falling back to the file's label. Explicit `undefined` metadata is treated as omitted, and an empty `File.name` will not supply a filename. These rules apply to configured and prepared prompts, single messages, native prompt/messages arrays, structured templates and messages appended on resume. Known invalid configuration fails with `ConfigError`; call-time metadata fails with `ValidationError` before a read. Configuration does not materialize the file.
+Supply a nonempty MIME on the part or the file. A defined MIME or filename on the part takes precedence, including an explicitly empty filename. An empty explicit MIME fails validation before Casai reads the bytes. An undefined field falls back to the file metadata. A File with an empty name supplies no default filename.
 
-Casai prompt sources will also accept outer `readonly ModelMessage[]` arrays in configuration and preparers. Messages and their nested parts retain their native types and identities; this is not a promise that every deeply readonly object is accepted.
+Casai accepts outer `readonly ModelMessage[]` lists in configuration, preparers and calls. Existing native message parts retain their identities.
 
-Generated attachments will retain the string returned by their public `.base64` getter. Later changes to the file's `.uint8Array` will not alter that retained content. A byte-backed generated file pays one synchronous encode and a string allocation; already-base64 files can reuse their string. Existing native byte parts remain borrowed. A File/Blob read produces a buffer independent of its original producer, so it is another way to supply fixed evidence provided the application leaves the resulting history buffer unchanged. Casai does not freeze history.
+Casai reads a generated attachment's public `.base64` getter once. A byte-backed file pays for one synchronous encode, and an already encoded file can return its cached string. Later mutations of the file's byte view leave the retained string intact. Existing native byte parts borrow their buffers. Keep those bytes unchanged while using the history.
 
-An explicit filename or MIME will take precedence when Casai prepares the part. Existing message-level and part-level `providerOptions` will stay in place, and attachments will retain their authored order with sequential or concurrent reads. Casai will not infer or merge provider options from a selected file. The SDK can still detect the image format when it sends the request.
+Files retain their authored order and each message and part keeps its own `providerOptions`. Continue with native response messages or Casai's `messageHistory`. When reconstructing an assistant file manually, carry `providerOptions: part.providerMetadata` from the original content part alongside `part.file`.
 
-**Planned for 6D — cancellation during media preparation.** Aborting while Casai reads a selected File/Blob or normalizes attachments or image/mask inputs will reject promptly with the abort reason. A late read completion will not start a new hook or model request or publish history; a late failure will be handled. The read itself may finish later. An already-aborted call will start no media read.
+Aborting a pending File or Blob read rejects the call promptly with the abort reason. A read already in progress can finish later. Only an active invocation can proceed to hooks, model execution and history publication.
 
 The model and provider determine supported media and formats. Generated files and content parts remain available on LLMAgent results. `output` controls parsed text or structured values; use ImageGenerator, Transcriber, or SpeechGenerator for their dedicated operations.
 
@@ -2021,8 +2021,6 @@ for await (const part of drawing.fullStream) {
   }
 }
 ```
-
-**Work in progress:** image and mask inputs will accept selected generated files, File/Blob and HTTP(S) URL objects directly. The examples below use currently supported inputs.
 
 `ImageGenerator` generates images from a prompt and supports editing when the model provides it. A function preparer can return `null` or `undefined` for an image-only edit when the component has configured images. With a prompt string, the same component sends both the text and the images.
 
@@ -2084,11 +2082,9 @@ An image exposes `.uint8Array`, `.base64`, and `.mediaType`. For editing, supply
 
 <!-- typecheck: image-edit -->
 ```typescript
-import { readFile } from 'node:fs/promises';
-
 const edited = await illustrator.run({
   prompt: {
-    images: [await readFile('./workshop.png')],
+    images: [pictures.image],
     text: 'Change the wall color to light blue.',
   },
 });
@@ -2097,9 +2093,9 @@ console.log(edited.images[0]?.mediaType);
 
 This requires an editing-capable model. Serve image bytes with their reported media type, or construct a data URL from `.mediaType` and `.base64`.
 
-**Planned for 6D.** Image and mask slots will accept selected generated files, File/Blob, serialized `{ mediaType, base64 }` payloads and HTTP(S) URL objects, with readonly outer image lists. This includes a positional mask after the parser has identified the image/mask slots; an initial object still follows the existing source/context rules. A named `mask: selectedFile` explicitly selects the mask role. Other URL-object protocols, including `data:`, will be rejected before conversion; existing data-URL strings remain supported. Casai will normalize the final selected prompt/media bundle without mutating caller or configured objects.
+Pass generated images, File/Blob, serialized `{ mediaType, base64 }` payloads or HTTP(S) URL objects in the image list or mask slot. A readonly image list works in configuration, calls and preparers. Pass a selected mask after the image list or as `mask` in a named call. For local or inline content, supply a File, Blob, bytes or data-URL string.
 
-An empty or generic MIME such as `application/octet-stream` will retain native image detection, so a PNG is not sent with that generic label. Already serialized base64 with a concrete image MIME will keep it through a typed data URL. Generated image inputs will read `.uint8Array` once and use bytes when native labeling is accurate, preserving a usable MIME such as SVG through a data URL when needed. The SDK decodes data URLs back into bytes; the base64 retention policy for language-model attachments does not change image-generation input conversion.
+With an empty or generic MIME, ImageGenerator leaves image detection to the SDK. For a serialized image, a concrete image MIME travels with the base64 data. For a generated image, Casai reads `.uint8Array` once and forwards bytes when native labeling is accurate. A typed data URL preserves a label such as SVG or APNG when byte detection would lose it.
 
 Use the same native shape for an editing template:
 
@@ -2306,7 +2302,7 @@ console.log(spokenRecording.audioFormat);
 
 A string-text call without the object format selects complete execution and may fail on a streaming-only model. Native streaming speech itself permits an omitted format; the object here makes the ordinary call's operation unambiguous. Non-string text plus a complete-only string format is incompatible; the ordinary component rejects it before sending a request. Use `.asStream` to receive incremental output.
 
-**Planned for 6D — text-source ownership.** SpeechGenerator will preserve an untouched Web text stream or async text iterator after a synchronous model/capability rejection, so it can be retried with a compatible model. Accepted single-use sources stay claimed. Supported positional async text sources on ordinary tool calls will retain their source role instead of being mistaken for context; model tool execution keeps its existing schema/source rules. Iterable-only factories keep their own independent-iterator contract and native speech text formats stay unchanged.
+Pass a Web text stream or async text iterator directly to SpeechGenerator, including a configured tool. If the native operation rejects its model before accepting the source, retry the untouched source with a compatible model. An accepted stream or iterator is single-use. An iterable factory can supply independent iterators.
 
 <!-- typecheck: speech -->
 ```typescript
@@ -2467,17 +2463,17 @@ The browser recording candidate can resample stereo Opus to a stereo PCM16 WAV a
 
 With the qualified worker candidate, an Android Chrome `MediaRecorder` stream can deliver PCM to a raw-input model while the recorder is still running. This also works when a server sends that single-track WebM/Opus recording in one HTTP response. If the provider takes a WAV or WebM file, Casai finishes preparing the file before uploading it. [Tested browser versions and release status](../phase6-implementation.md#patched-6c-worker-on-target-devices)
 
-**Planned for 6D — input composition.** Receiving components will accept selected generated audio and compatible async iterables or binary Node Readables. For live input, pass raw chunks with the adapter's accepted `inputAudioFormat`. To forward an encoded recording unchanged, Transcriber will also accept byte-yielding iterables in `{ type: 'file', data, mediaType, filename? }`, through ordinary or `.asStream` calls. This requires the existing native recording SDK candidate or a qualifying release and a supporting adapter. It does not require a codec installation. Use `.loadsAudio` when the recording needs decoding, track selection or other preparation. The [planned call forms](README.md#planned-phase-6d-input-forms) show the distinction.
+Pass selected generated audio through `.run({ audio: file })`. For raw audio, supply a Web stream, async iterable or binary Node Readable and the model's accepted `inputAudioFormat`. To upload an encoded recording, use `{ type: 'file', data: recordingChunks, mediaType, filename }`. Both delivery modes require a file-capable SDK and adapter for this upload. Use `.loadsAudio` for decoding, track selection or conversion. [Input forms](README.md#composing-inputs)
 
-Selected speech metadata must agree. For example, a payload declaring MP3 bytes and `audioFormat.type: 'audio/pcm'` will fail, as will a declared 24 kHz PCM rate paired with `sourceFormat.sampleRate: 48000`. A 24 kHz PCM payload can be forwarded to matching raw input without inventing channels or encoding. Converting it to another rate or a file container requires a complete known source layout. `inputAudioFormat` describes the receiving target; a different target is a conversion request, not conflicting source evidence.
+A selected file's MIME and observed `audioFormat` must agree. A declared PCM rate must also match `sourceFormat.sampleRate`. A 24 kHz PCM payload can pass directly to matching raw input. To change its rate or produce a file container, supply the original rate, channel count and encoding in `sourceFormat`.
 
 For a completed local recording on Node, use `openAsBlob` from `node:fs`, for example `await openAsBlob('talk.flac', { type: 'audio/flac' })`, and give the explicit upload descriptor a filename when needed. Under the native recording candidate, a Blob can be read again for a retry; a one-shot stream gets one attempt. Keep the backing file unchanged while the Blob is in use. For Node `.loadsAudio` preparation, a path preserves native seeking. Use a request body or ordered recorder byte stream when input is genuinely incremental.
 
-**Planned for 6D — ownership.** Rejection before consumption or native acceptance will leave the original source available for a call with a compatible model, including when a lazy PCM conversion wrapper was constructed. Once preparation reads the source or a native operation accepts it, the source remains single-use even if the provider reads nothing or later fails. A successful completed call will wait for producer cleanup. Every completed Transcriber/Translator call will reject promptly with the original abort reason, including when the provider ignores abort, a File/Blob read is pending, or cleanup is unfinished. Late reads will not dispatch, late provider success will not become the call's result, and late failures will be handled. This does not change `.asStream` result ownership.
+An audio call claims the source at the first preparation read or native acceptance. Before that boundary, a capability rejection leaves it available for retry, including through lazy PCM conversion. An accepted one-shot source stays claimed even if the provider reads nothing. Successful completed calls wait for producer cleanup.
 
-A provider failure will also reject a completed Transcriber/Translator call promptly with that original error. Cleanup continues in the background, the source stays claimed, and a later cleanup failure or abort cannot replace the error already reported. This lets an application handle a provider failure without waiting indefinitely for its producer's pending read.
+While a completed Transcriber or Translator call is pending, abort or provider failure rejects it promptly with the original reason. This also covers a provider that ignores cancellation and a producer that is still closing. Cleanup continues independently.
 
-Iterator objects and Node Readables will be single-use; iterable-only factories retain their own independent-iterator contract. Casai will not invoke an unused factory just to close it. Node sources must yield bytes, including object-mode sources; text-decoded streams and object-mode string chunks will be rejected. Already disturbed, flowing, ended, destroyed or errored Node streams will also be rejected, including request bodies consumed by earlier middleware. Merely buffered bytes do not mean a stream has been consumed. Adapter construction will not start reading the producer. A generic iterator's `return()` can still wait behind its pending `next()`, so prompt failure/abort does not mean that external resources have already closed. The producer must make its own I/O interruptible when timely resource release is required.
+Iterator objects and Node Readables are single-use. Iterable factories can supply fresh iterators. Supply an unread, non-flowing binary Node stream. Buffered bytes are fine. Text-decoded streams and object-mode string chunks fail validation. Casai requests data on the first consumer pull. An iterator's `return()` can wait for a pending `next()`, so implement interruptible I/O where timely release matters.
 
 Self-describing recordings supply their layout. With a reusable raw layout configured, `.loadsAudio` starts classification with up to 4 KiB of the supplied bytes and reads stream prefixes only after claiming the source. In the browser, plausible QuickTime, MP4 or EBML headers can extend that prefix up to 64 KiB. If the prefix remains inconclusive, pass a Blob with the recording's MIME type or use a component without `sourceFormat`. For actual raw samples with a similar prefix, use numeric PCM samples or an `audio/pcm` Blob with the matching layout. A declared encoded MIME selects recording handling even without a recognizable header. Node paths and URLs use native opening. Headerless paths and URLs use explicit native demuxer and sample settings. Ordinary raw streams remain unsniffed. Headerless MP3 and ADTS can resemble PCM, so use `.loadsAudio` with an identified recording.
 
@@ -2641,7 +2637,7 @@ The native media path does not inherit the SDK downloader's URL protections or b
 
 A completed `.loadsAudio` file target rejects `providerOptions.elevenlabs.sourceUrl` at construction or invocation before reading the recording. ElevenLabs would transcribe that URL in place of the prepared file. Use ordinary Transcriber for an intentional provider-owned URL. Other provider settings, including diarization, remain available.
 
-A `.loadsAudio.asTool` component requires configured `audio`, possibly inherited. SDK tool execution and injected tool calls use that source; model arguments cannot replace it. Declared context fields may still serve callbacks, but even a field named `audio` is application data rather than a resource override. Use a closed empty schema when no public data is needed. Ordinary application calls and `.run({ audio, ... })` retain explicit trusted source overrides. Dynamic model-selected native resources belong in an explicit Function/Script workflow that resolves and authorizes the recording before invoking `.loadsAudio.run()`. On ordinary Transcriber tools, configure `download: createDownload({ maxBytes })` to apply the SDK's downloader protections. FFmpeg protocol options do not provide a general destination/redirect/playlist authorization mechanism.
+A `.loadsAudio.asTool` component requires configured `audio`, possibly inherited. SDK tool execution and injected tool calls use that source; model arguments cannot replace it. Declared context fields may still serve callbacks, but even a field named `audio` is application data rather than a resource override. Omit the input schema when the tool takes no public arguments. Ordinary application calls and `.run({ audio, ... })` retain explicit trusted source overrides. Dynamic model-selected native resources belong in an explicit Function/Script workflow that resolves and authorizes the recording before invoking `.loadsAudio.run()`. On ordinary Transcriber tools, configure `download: createDownload({ maxBytes })` to apply the SDK's downloader protections. FFmpeg protocol options do not provide a general destination/redirect/playlist authorization mechanism.
 
 `.loadsAudio` closes its resources on preparation failure, cancellation and early dispatch failure. On `.asStream`, choose `fullStream` to read events or await a native result promise to collect them. Once you choose, Casai observes native completion and releases any unfinished converter or upload, including when a provider finishes after reading one chunk. Pass a per-invocation abort signal if you may abandon the result before it finishes.
 
@@ -2871,7 +2867,7 @@ Use text/template/script/function preparation and compatible `.asTool` forms as 
 
 Each call carries the conversation so far as its `messageHistory`. The ordinary call takes the new prompt or context first and the message history last, and the result's `messageHistory` holds that history, the new turn, and the reply. Store it and pass it to the next call. A component holds no conversation of its own, so one component serves many users.
 
-Casai history inputs accept `readonly ModelMessage[]`, including frozen arrays: shorthand history, `.run({ messageHistory })` and `.resume(history)`. Casai copies the outer array and borrows its messages; keep those messages unchanged while the call or stream is running. Native `.generate()`/`.stream()` parameters retain the SDK's own types.
+Casai history inputs accept `readonly ModelMessage[]`, including frozen arrays: shorthand history, `.run({ messageHistory })` and `.resume(history)`. Casai copies the outer array and borrows its messages; keep those messages unchanged while the call or stream is running. Casai's `.generate()` and `.stream()` also accept outer readonly lists and selected tagged file parts. A value annotated with the SDK's `Agent` type uses its native input signature.
 
 <!-- typecheck: history -->
 ```typescript
@@ -2914,7 +2910,7 @@ Use `result.messageHistory` as the conversation state for the next turn. For str
 
 All agents accept `agent(messageHistory)` when no payload is required, or `agent(context, messageHistory)` when it is. History is never rendered. The configured prompt is prepared and appended as a new turn; a string source override such as `agent("Explain {{ topic }}", { topic: "embeddings" }, messageHistory)` renders only that new prompt. For an authored message-array template, use configuration or `.run({ prompt: templateMessages, context, messageHistory })`. Do not put already rendered history into a prompt slot. Native message objects have no rendered/executed marker; the explicit source/history boundary supplies that distinction.
 
-Configured and named prompts also accept a single native message: `agent.run({ prompt: { role: 'user', content: 'Hello' } })` is equivalent to supplying a one-element prompt array. Inline templates render that message's text slots; script/function preparers may also return a single message. A bare positional object remains application context. Native `.generate()`/`.stream()` parameters retain the SDK's own types.
+Configured and named prompts also accept a single native message: `agent.run({ prompt: { role: 'user', content: 'Hello' } })` is equivalent to supplying a one-element prompt array. Inline templates render that message's text slots; script/function preparers may also return a single message. A bare positional object remains application context. Casai's `.generate()` and `.stream()` also accept outer readonly lists and selected tagged file parts. A value annotated with the SDK's `Agent` type uses its native input signature.
 
 `messageHistory` is Casai's field; SDK results have no field holding the whole conversation. An SDK application keeps its input messages and appends `responseMessages`, but a rendered agent prepares the new turn itself, so the application never sees it. Casai adds the field without changing SDK response fields or callback payloads. Wherever Casai stores or passes a conversation, it uses the name `messageHistory`; `messages` remains only in the SDK's own APIs.
 

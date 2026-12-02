@@ -28,13 +28,10 @@ void readonlyChat.run({ messageHistory: readonlyHistory });
 void fixedOutput('Next.', [42] as const);
 // @ts-expect-error Named history retains message validation.
 void fixedOutput.run({ messageHistory: [42] as const });
-// @ts-expect-error Native SDK message parameters retain their own mutable-array contract.
 void fixedOutput.generate({ messages: readonlyHistory });
-// @ts-expect-error Streaming native methods retain the same SDK contract.
 void fixedOutput.stream({ messages: readonlyHistory });
 // A positional array is history on every agent, including readonly arrays.
 void fixedOutput(readonlyHistory);
-// @ts-expect-error Named prompt source types are unchanged too.
 void fixedOutput.run({ prompt: readonlyHistory });
 void fixedOutput.generate({ messages: [] });
 void fixedOutput.stream({ messages: [] });

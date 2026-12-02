@@ -1141,6 +1141,27 @@ describe('Native audio preparation (LGPL integration)', function () {
 		assert.equal((await transcribe(new File([wav], 'upload'))).text, 'heard');
 		assert.equal((await transcribe.run({ audio: samples, sourceFormat })).text, 'heard');
 	});
+	it('reads selected files and iterable recordings through the native worker and releases a held Blob on abort', async () => {
+		const captured = captureTranscription();
+		const transcribe = Transcriber.loadsAudio({ model: captured.model, inputAudioFormat: target });
+		const recording = { mediaType: 'audio/wav', base64: Buffer.from(wav).toString('base64') };
+		const chunks = (async function* () { yield wav.subarray(0, 17); yield wav.subarray(17); })();
+		let started!: () => void, failRead!: (error: Error) => void;
+		const entered = new Promise<void>(resolve => { started = resolve; });
+		const held = new Promise<ArrayBuffer>((_, reject) => { failRead = reject; });
+		const file = new Blob([wav], { type: 'audio/wav' });
+		file.arrayBuffer = () => { started(); return held; };
+		const stop = new AbortController(), reason = Error('stop native Blob materialization');
+		const call = transcribe.run({ audio: file, abortSignal: stop.signal });
+		try {
+			await entered; stop.abort(reason);
+			await assert.rejects(call, error => error === reason);
+			await transcribe.run({ audio: recording }); await transcribe(chunks);
+			assert.deepEqual(captured.raw[1], captured.raw[0]); assert(captured.raw[0].length > 0);
+			await assert.rejects(transcribe(chunks), /handed off/);
+		} finally { failRead(Error('late read failure')); }
+		assert.equal(captured.streamCalls, 2);
+	});
 	it('rejects reused uploaded streams before another native or SDK handoff', async () => {
 		let calls = 0;
 		const model = new MockTranscriptionModelV4({ doStream: async ({ audio }) => {

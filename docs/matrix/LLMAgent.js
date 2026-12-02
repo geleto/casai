@@ -43,7 +43,7 @@ ${consume('result')}${final('result')}` : (has(options, 'asTool') && !has(option
     setup: [...(coded || tools ? [`const policy = ${literal(policy)};`] : []), ...(coded && resume ? [`const input = { question: ${literal(question)} };`] : []),
       ...(tools ? [tool.setup] : []),
       ...(history ? ["const messageHistory: ModelMessage[] = [\n  { role: 'user', content: 'I bought a Trail mug yesterday.' },\n  { role: 'assistant', content: 'How can I help with your mug?' },\n];"] : [])],
-    fields, schema: coded ? 'z.object({ question: z.string() })' : has(options, 'asTool') ? 'z.object({})' : undefined,
+    fields, schema: coded ? 'z.object({ question: z.string() })' : undefined,
     source: source('LLMAgent', 'prompt', options, resources,
       literal(`Policy: ${policy}\nQuestion: ${question}`),
       '({ policy, question }) =>\n  `Policy: ${policy}\\nQuestion: ${question}`'),

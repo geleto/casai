@@ -5,6 +5,7 @@ import type { ConfigForMode } from '../types/factory-config.js';
 import type { CallableComponent, Source, SourceArguments, SourceSettings, BaseRunSettings, Configured, ConfiguredOutput, RunInput } from '../types/component.js';
 import type { PreparedSourceArguments } from '../types/input.js';
 import { rerank } from 'ai';
+import { isRecord } from '@ai-sdk/provider-utils';
 import { createComponentFactory, textModifiers, textModes } from './component-factory.js';
 import { createComponentRuntime, sdkRequest } from '../runtime/component-call.js';
 import type { RuntimeComponentConfig } from '../runtime/component-call.js';
@@ -13,19 +14,22 @@ import type { Fields } from '../types/utils.js';
 import { isPlainObject } from '../schema.js';
 import { ValidationError } from '../errors.js';
 
-export type Settings<Runtime extends Record<string, unknown> = Record<string, unknown>> = Omit<Parameters<typeof rerank<Parameters<typeof rerank>[0]['documents'][number], Runtime>>[0], '_internal'>;
+type NativeDocument = Parameters<typeof rerank>[0]['documents'][number];
+export type Settings<Runtime extends Record<string, unknown> = Record<string, unknown>> = Omit<Parameters<typeof rerank<NativeDocument, Runtime>>[0], '_internal' | 'documents'> & {
+	documents: readonly string[] | readonly Exclude<NativeDocument, string>[];
+};
 export const definition = {
 	name: 'Reranker', defaultMode: 'text', main: 'query', modifiers: textModifiers, toolModes: textModes, required: ['model'],
 } as const satisfies import('./component-factory.js').ComponentDefinition<Settings>;
 
 type QueryDocuments = Pick<Settings, 'query' | 'documents'>;
-type Document<T> = T extends (infer D)[] ? D : never;
+type Document<T> = T extends readonly (infer D)[] ? D : never;
 type RankedDocument<T, I, D> = Extract<Document<Exclude<D, undefined> | (undefined extends D ? I extends QueryDocuments ? I['documents'] : ConfigValue<T, 'documents'> : never)>, Settings['documents'][number]>;
 type CallDocuments<Call> = Call extends unknown[]
 	// Actual calls infer finite tuples; reflection retains the general document contract.
 	? number extends Call['length'] ? Settings['documents'] | undefined
 	: Call extends [unknown?, ...infer Rest]
-		? Extract<Call[0], unknown[]> | (Exclude<Call[0], unknown[]> extends never ? never : Rest extends [] ? undefined : CallDocuments<Rest>)
+		? Extract<Call[0], readonly unknown[]> | (Exclude<Call[0], readonly unknown[]> extends never ? never : Rest extends [] ? undefined : CallDocuments<Rest>)
 		: undefined
 	: ConfigValue<Call, 'documents'>;
 type Result<T, I, Call = undefined> = import('ai').RerankResult<RankedDocument<T, I, CallDocuments<Call>>>;
@@ -66,7 +70,11 @@ function createReranker(config: RuntimeComponentConfig) {
 		}
 		if (prepared.settings.query == null) throw new ValidationError('Reranker requires query.');
 		if (prepared.settings.documents == null) throw new ValidationError('Reranker requires documents.');
-		const result = await rerank(sdkRequest(prepared) as Settings);
+		const settings = sdkRequest(prepared) as Settings;
+		const documents = [...settings.documents];
+		const homogeneous = typeof documents[0] === 'string' ? documents.every(document => typeof document === 'string') : documents.every(isRecord);
+		if (!homogeneous) throw new ValidationError('Reranking documents must be all text or all objects.');
+		const result = await rerank({ ...settings, documents });
 		return tool ? result.ranking : result;
 	}
 	return runtime.callable(invoke, args => {

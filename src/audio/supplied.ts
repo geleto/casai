@@ -1,5 +1,6 @@
+import type { inputClaim } from '../runtime/live-input.js';
 import { ValidationError } from '../errors.js';
-import { isAudioBufferSource, isWebBlob, isWebStream, isWebURL } from '../runtime/web-input.js';
+import { isAudioBufferSource, isWebBlob, isWebStream, isWebURL, readBlob } from '../runtime/web-input.js';
 import { convertBase64ToUint8Array, isArrayBuffer, isUint8Array } from '@ai-sdk/provider-utils';
 import type { AudioFormat } from '../audio.js';
 import { asMonoPcm16, isPcmSamples, preparePcmStream, readWav, resamplePcm16, sampleFormat, writeWav, type PcmFormat, type PcmSourceFormat } from './pcm.js';
@@ -30,7 +31,7 @@ function declaredCodecs(type: string): string | undefined {
 }
 
 /** Reuse inspected bytes and read an immutable Blob's remaining ranges only as the live consumer asks. */
-export function streamAudioBytes(bytes: Uint8Array, file?: Blob): ReadableStream<Uint8Array> {
+export function streamAudioBytes(bytes: Uint8Array, file?: Blob, signal?: AbortSignal): ReadableStream<Uint8Array> {
 	const size = file?.size ?? bytes.byteLength;
 	let offset = 0;
 	return new ReadableStream({
@@ -38,7 +39,7 @@ export function streamAudioBytes(bytes: Uint8Array, file?: Blob): ReadableStream
 			if (offset === size) { controller.close(); return; }
 			// 200 ms of 24 kHz mono PCM16. A native Blob stream can yield a multi-megabyte part in one read.
 			const end = Math.min(offset + 9600, offset < bytes.length ? bytes.length : size);
-			const chunk = file && offset >= bytes.length ? new Uint8Array(await file.slice(offset, end).arrayBuffer()) : bytes.subarray(offset, end);
+			const chunk = file && offset >= bytes.length ? new Uint8Array(await readBlob(file.slice(offset, end), signal)) : bytes.subarray(offset, end);
 			if (chunk.byteLength !== end - offset) throw new ValidationError('The audio Blob ended before its declared size.');
 			offset = end;
 			controller.enqueue(chunk);
@@ -47,7 +48,7 @@ export function streamAudioBytes(bytes: Uint8Array, file?: Blob): ReadableStream
 }
 
 /** Prepare only supplied media. URLs and native file inputs keep the SDK's own download rules. */
-export async function prepareSuppliedAudio(audio: unknown, target?: AudioFormat, source?: PcmSourceFormat, signal?: AbortSignal, limit = defaultPreparedAudioBytes): Promise<{ audio: unknown; mediaType?: string | undefined; close?: (reason?: unknown) => Promise<void> }> {
+export async function prepareSuppliedAudio(audio: unknown, target?: AudioFormat, source?: PcmSourceFormat, signal?: AbortSignal, limit = defaultPreparedAudioBytes, declaredType?: string, claim?: ReturnType<typeof inputClaim>): Promise<{ audio: unknown; mediaType?: string | undefined; close?: (reason?: unknown) => Promise<void> }> {
 	let format: PcmFormat | undefined;
 	if (isAudioBufferSource(audio)) {
 		const recording = audio;
@@ -60,7 +61,7 @@ export async function prepareSuppliedAudio(audio: unknown, target?: AudioFormat,
 		audio = new Uint8Array(audio.buffer, audio.byteOffset, audio.byteLength);
 	}
 	const file = isWebBlob(audio) ? audio : undefined;
-	if (file) audio = await (target ? file.slice(0, audioPrefixBytes) : file).arrayBuffer();
+	if (file) audio = await readBlob(target ? file.slice(0, audioPrefixBytes) : file, signal);
 	signal?.throwIfAborted();
 	const base64WithLayout = !target && typeof audio === 'string' && source !== undefined;
 	if (!target && typeof audio === 'string') {
@@ -73,7 +74,7 @@ export async function prepareSuppliedAudio(audio: unknown, target?: AudioFormat,
 	if (isWebStream(audio) && source) {
 		if (!target) throw new ValidationError('A headerless PCM stream requires inputAudioFormat.');
 		format = sampleFormat(source, audio);
-		return preparePcmStream(audio as ReadableStream<Uint8Array | string>, format.sampleRate, pcmRate(target), format, signal);
+		return preparePcmStream(audio as ReadableStream<Uint8Array | string>, format.sampleRate, pcmRate(target), format, signal, claim);
 	}
 	let bytes: Uint8Array;
 	if (isUint8Array(audio)) bytes = new Uint8Array(audio.buffer, audio.byteOffset, audio.byteLength);
@@ -85,26 +86,27 @@ export async function prepareSuppliedAudio(audio: unknown, target?: AudioFormat,
 	let mediaType: string | undefined;
 	if (!format) {
 		const container = audioContainer(bytes);
-		const declared = audioMediaType(file?.type);
+		const type = file?.type ?? declaredType;
+		const declared = audioMediaType(type);
 		const targetType = audioMediaType(target?.type);
-		if (!container && file && declared === 'audio/pcm') {
-			checkMimeLayout(file.type, source?.sampleRate ?? target?.rate, source?.channels ?? (target ? 1 : undefined));
+		if (!container && type && declared === 'audio/pcm') {
+			checkMimeLayout(type, source?.sampleRate ?? target?.rate, source?.channels ?? (target ? 1 : undefined));
 		}
 		mediaType = container === 'ID3' ? declared ?? (targetType === 'audio/pcm' ? undefined : await taggedAudioType(bytes, file, signal))
 			: container === 'ftyp' ? declared : container ?? declared;
 		const companded = targetType === 'audio/pcmu' || targetType === 'audio/pcma';
 		if (target && targetType === mediaType && (mediaType?.startsWith('audio/') || mediaType?.startsWith('video/'))
 			&& mediaType !== 'audio/pcm' && !(companded && container)) {
-			if (file && declared === mediaType) {
-				checkMimeLayout(file.type, target.rate, companded ? 1 : undefined);
-				const codecs = declaredCodecs(target.type), sourceCodecs = declaredCodecs(file.type);
+			if (type && declared === mediaType) {
+				checkMimeLayout(type, target.rate, companded ? 1 : undefined);
+				const codecs = declaredCodecs(target.type), sourceCodecs = declaredCodecs(type);
 				if (codecs !== undefined && sourceCodecs !== undefined && codecs !== sourceCodecs) throw new ValidationError('The supplied recording codecs conflict with inputAudioFormat.');
 			}
-			return { audio: file ? streamAudioBytes(bytes, file) : bytes };
+			return { audio: file ? streamAudioBytes(bytes, file, signal) : bytes };
 		}
 		if (container === 'audio/wav' && (!target || targetType === 'audio/pcm')) {
 			if (!target) return { audio: bytes, mediaType: 'audio/wav' };
-			if (file && file.size > bytes.length) bytes = new Uint8Array(await file.arrayBuffer());
+			if (file && file.size > bytes.length) bytes = new Uint8Array(await readBlob(file, signal));
 			({ audio: bytes, format } = await readWav(bytes, signal));
 		} else if (container || encodedAudioType(mediaType)) {
 			if (target) throw new ValidationError(container
@@ -117,14 +119,14 @@ export async function prepareSuppliedAudio(audio: unknown, target?: AudioFormat,
 			if (file && target) {
 				checkPcmOutput(file.size, format, target, limit);
 				if (file.size % pcmFrameSize(format)) throw new ValidationError('PCM ends with an incomplete audio frame.');
-				return preparePcmStream(streamAudioBytes(bytes, file), format.sampleRate, pcmRate(target), format, signal);
+				return preparePcmStream(streamAudioBytes(bytes, file, signal), format.sampleRate, pcmRate(target), format, signal);
 			}
 		} else {
 			if (base64WithLayout) {
 				throw new ValidationError('Cannot identify the base64 recording. For headerless PCM, pass decoded bytes with sourceFormat.');
 			}
 			if (target && mediaType && audioMediaType(target.type) !== mediaType) throw new ValidationError('The supplied audio MIME type does not match inputAudioFormat.');
-			return { audio: file && target ? streamAudioBytes(bytes, file) : bytes, mediaType };
+			return { audio: file && target ? streamAudioBytes(bytes, file, signal) : bytes, mediaType };
 		}
 	}
 	checkPcmOutput(bytes.byteLength, format, target, limit);

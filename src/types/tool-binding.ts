@@ -141,7 +141,7 @@ type BindToolContext<TConfig, TResult> = <TContext extends ToolContextInput<TCon
 };
 
 // Native descriptor arguments are parsed. Ordinary calls retain raw input types.
-export type ComponentToolFromConfig<INPUT, OUTPUT, TConfig> = ComponentTool<InferSchema<ConfigValue<TConfig, 'inputSchema'>, INPUT>, OUTPUT, ToolContextFromConfig<TConfig>> & {
+export type ComponentToolFromConfig<OUTPUT, TConfig> = ComponentTool<InferSchema<InputSchemaFromConfig<TConfig>>, OUTPUT, ToolContextFromConfig<TConfig>> & {
 	bindToolContext: BindToolContext<TConfig, OUTPUT>;
 };
 

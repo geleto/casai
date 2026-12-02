@@ -2,7 +2,7 @@ import { ValidationError } from '../errors.js';
 import type { AudioBytes } from '../audio.js';
 import { resamplePcm16Auto, runPcm, streamingPcmWorker } from './pcm-pool.js';
 import { yieldAudioWork } from './buffer-copy.js';
-import { claimLiveInput } from '../runtime/live-input.js';
+import { inputClaim } from '../runtime/live-input.js';
 export { isPcmSamples, sampleFormat } from './pcm-format.js';
 
 export interface PcmFormat {
@@ -52,15 +52,16 @@ export async function resamplePcm16(audio: AudioBytes, inputRate: number, output
 interface PcmStream<T> { audio: ReadableStream<T>; close?: (reason?: unknown) => Promise<void> }
 
 /** A converter owns its source reader and worker even while the SDK holds the output reader. */
-export function preparePcmStream(audio: ReadableStream<Uint8Array>, inputRate: number, outputRate: number, format?: PcmFormat, signal?: AbortSignal): PcmStream<Uint8Array>;
-export function preparePcmStream(audio: ReadableStream<Uint8Array | string>, inputRate: number, outputRate: number, format?: PcmFormat, signal?: AbortSignal): PcmStream<Uint8Array | string>;
-export function preparePcmStream(audio: ReadableStream<Uint8Array | string>, inputRate: number, outputRate: number, format?: PcmFormat, signal?: AbortSignal): PcmStream<Uint8Array | string> {
+export function preparePcmStream(audio: ReadableStream<Uint8Array>, inputRate: number, outputRate: number, format?: PcmFormat, signal?: AbortSignal, ownership?: ReturnType<typeof inputClaim>): PcmStream<Uint8Array>;
+export function preparePcmStream(audio: ReadableStream<Uint8Array | string>, inputRate: number, outputRate: number, format?: PcmFormat, signal?: AbortSignal, ownership?: ReturnType<typeof inputClaim>): PcmStream<Uint8Array | string>;
+export function preparePcmStream(audio: ReadableStream<Uint8Array | string>, inputRate: number, outputRate: number, format?: PcmFormat, signal?: AbortSignal, ownership?: ReturnType<typeof inputClaim>): PcmStream<Uint8Array | string> {
 	positiveInteger(inputRate, 'inputRate'); positiveInteger(outputRate, 'outputRate');
 	const ratio = inputRate / outputRate;
 	const mono16 = !format || format.channels === 1 && format.encoding === 'pcm_s16le';
 	if (ratio === 1 && mono16) return { audio };
 	signal?.throwIfAborted();
-	claimLiveInput(audio);
+	const claim = ownership ?? inputClaim(audio);
+	claim.check();
 	const layout = mono16 && Number.isInteger(ratio) ? undefined : format ?? { sampleRate: inputRate, channels: 1, encoding: 'pcm_s16le' };
 	const worker = streamingPcmWorker();
 	let reader: ReadableStreamDefaultReader<Uint8Array | string> | undefined;
@@ -72,16 +73,18 @@ export function preparePcmStream(audio: ReadableStream<Uint8Array | string>, inp
 		signal?.removeEventListener('abort', abort);
 		pending = new Uint8Array(0);
 		output.error(reason ?? new DOMException('Audio conversion ended.', 'AbortError'));
-		try { await worker.close(reason); } finally {
-			try { await (reader ? reader.cancel(reason) : audio.cancel(reason)); }
-			finally { reader?.releaseLock(); }
-		}
+		const released = claim.accepted ? (reader ? reader.cancel(reason) : audio.cancel(reason)) : undefined;
+		await Promise.all([worker.close(reason), released?.finally(() => { reader?.releaseLock(); })]);
 	})();
 	const stream = new ReadableStream<Uint8Array>({
 		start(controller) { output = controller; },
 		async pull(controller) {
 			try {
-				reader ??= audio.getReader();
+				if (!reader) {
+					claim.check();
+					reader = audio.getReader();
+					claim.accept();
+				}
 				while (!closing) {
 					let block: Uint8Array | string | undefined;
 					if (!pending.length) {
@@ -114,7 +117,10 @@ export function preparePcmStream(audio: ReadableStream<Uint8Array | string>, inp
 				await close(error).catch(() => { /* Preserve the conversion error. */ });
 			}
 		},
-		cancel: close,
+		cancel(reason) {
+			if (!ownership) { claim.check(); claim.accept(); }
+			return close(reason);
+		},
 	}, { highWaterMark: 0 });
 	signal?.addEventListener('abort', abort, { once: true });
 	return { audio: stream, close };

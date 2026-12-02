@@ -16,9 +16,9 @@ describe('Casai recording selection at the SDK boundary', () => {
   const sdk = { transcriptionFile: (data, { mediaType, filename }) => ({ type: 'file', data, mediaType, ...(filename === undefined ? {} : { filename }) }) };
   const model = { doGenerateFromFile() {}, doStreamFromFile() {} };
   const sourceFormat = { encoding: 'pcm_s16le', channels: 1, sampleRate: 16000 };
-  const handoff = (audio, settings = {}, signal) => withAudioInput({
+  const handoff = (audio, settings = {}, signal) => withAudioInput(async () => ({
     settings: { model, audio, ...settings }, supplied: { audio }, context: { _toolOptions: { abortSignal: signal } },
-  }, async request => request.audio, sdk);
+  }), async (request, accepted) => { accepted(); return request.audio; }, signal, sdk);
 
   it('preserves a registered native File and keeps byte delivery for byte-only and legacy providers', async () => {
     const bytes = await readFile(new URL('fixtures/review-ios-safari-aac.mp4', import.meta.url));
@@ -47,8 +47,8 @@ describe('Casai recording selection at the SDK boundary', () => {
     const data = ReadableStream.from([Uint8Array.of(7)]);
     const audio = { type: 'file', data, mediaType: 'audio/example' };
     const prepared = { settings: { audio, model }, supplied: { audio }, context: { _toolOptions: {} } };
-    await assert.rejects(withAudioInput(prepared, async () => { throw Error('invalid request'); }, sdk), /invalid request/);
-    const reader = await withAudioInput(prepared, async request => request.audio.data.getReader(), sdk);
+    await assert.rejects(withAudioInput(async () => prepared, async () => { throw Error('invalid request'); }, undefined, sdk), /invalid request/);
+    const reader = await withAudioInput(async () => prepared, async request => request.audio.data.getReader(), undefined, sdk);
     await assert.rejects(handoff(data, { inputAudioFormat: { type: 'audio/example' } }), /handed off/);
     assert.deepEqual((await reader.read()).value, Uint8Array.of(7));
     reader.releaseLock();

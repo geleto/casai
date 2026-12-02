@@ -73,7 +73,6 @@ export function lookup(options, { name = 'lookupInfo', description, value, schem
     setup: enabled ? `// Register the lookup so Casai validates and exposes it as a tool.
 const ${name} = Function.asTool({
   description: ${literal(description)},
-  inputSchema: z.object({}),
   schema: ${schema},
   execute: () =>
 ${indent(value, 4)},

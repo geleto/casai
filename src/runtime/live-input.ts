@@ -1,20 +1,24 @@
 import { ValidationError } from '../errors.js';
 import { isWebStream } from './web-input.js';
 
-const handedOff = new WeakSet();
-function assertAvailable(input: object): void {
-	if (handedOff.has(input)) throw new ValidationError('This input has already been handed off for consumption. Supply a fresh source.');
-	if (isWebStream(input) && input.locked) throw new ValidationError('This input is locked by another reader. Release it before handing it off.');
-}
+const consumed = new WeakSet();
 
-export function claimLiveInput(input: object): void {
-	assertAvailable(input);
-	handedOff.add(input);
-}
-
-/** Native file operations take their reader synchronously after validating the request. */
-export function handOffFileStream<T>(source: ReadableStream, dispatch: () => T): T {
-	assertAvailable(source);
-	try { return dispatch(); }
-	finally { if (source.locked) handedOff.add(source); }
+/** The caller checks availability just before handoff. A synchronous native rejection keeps the source reusable. */
+export function inputClaim(source: object, singleUse = true) {
+	let accepted = false;
+	function checkIdentity() {
+		if (!accepted && consumed.has(source)) throw new ValidationError('This input has already been handed off for consumption. Supply a fresh source.');
+	}
+	return {
+		get accepted() { return accepted; },
+		check() {
+			checkIdentity();
+			if (!accepted && isWebStream(source) && source.locked) throw new ValidationError('This input is locked by another reader. Release it before handing it off.');
+		},
+		accept() {
+			checkIdentity();
+			if (singleUse) consumed.add(source);
+			accepted = true;
+		},
+	};
 }

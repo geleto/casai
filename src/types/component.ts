@@ -10,7 +10,7 @@ import type { ConfigForMode, ConfigForToolMode } from './factory-config.js';
 import type { EmptyMap, OptionalUndefined } from './utils.js';
 import type { ProcessedConfig } from './merge.js';
 import type { SchemaInputNames, SchemaOutputObject } from './schema-shape.js';
-import type { Definitions, ComponentSettings, PreparedInputs, PreparedInput, TemplateInputs, Results, ToolResults, Components, Configs, RunChecks, CallChecks, CheckedComponent } from './component-map.js';
+import type { Definitions, ComponentSettings, PreparedInputs, PreparedInput, TemplateInputs, Results, ToolResults, Components, Configs, RunChecks, CallChecks, ComponentWith } from './component-map.js';
 export type { ComponentSettings } from './component-map.js';
 
 export type ComponentKind = keyof Definitions;
@@ -21,7 +21,7 @@ type RequiredConfigKeys<K extends ComponentKind> = Extract<Definitions[K]['requi
 type DefinitionKeys<K extends ComponentKind, Field extends string> = Definitions[K] extends Record<Field, readonly (infer Key extends PropertyKey)[]> ? Key : never;
 export type RequiredComponentKeys<K extends ComponentKind, P, A extends boolean> = Definitions[K]['required'][number]
 	| (P extends `${string}-name` ? 'loader' : DefinitionKeys<K, 'inlineRequired'>)
-	| (A extends true ? 'inputSchema' | DefinitionKeys<K, 'toolRequired'> | (P extends 'text' | undefined ? never : Main<K>) : never);
+	| (A extends true ? DefinitionKeys<K, 'toolRequired'> | (P extends 'text' | undefined ? never : Main<K>) : never);
 export type Source<K extends ComponentKind, P extends PromptType, T = never, A extends boolean = false, Input = NativeInput<K, [T] extends [never] ? unknown : T>> = P extends 'text' ? Input
 	: P extends 'audio-resource' ? import('../audio/preparation.js').AudioSource
 	: P extends 'async-template' ? TemplateInputs[K]
@@ -57,8 +57,9 @@ export type AudioFormatArguments<T, Format> = OptionalUndefined<Configured<T, 'i
 
 // On plain tools, an object is payload; structured native source overrides use .run().
 type PositionalToolSource<Input> = Input extends import('../audio.js').AudioBufferSource ? AudioBuffer
-	: Input extends readonly unknown[] | URL | Blob | ArrayBuffer | ArrayBufferView | ReadableStream<unknown> ? Input : Exclude<Input, object>;
-type PlainSource<K extends ComponentKind, T, Input = NativeInput<K, T>> = true extends ConfigValue<T, typeof toolMode> ? PositionalToolSource<Input> : Input;
+	: Input extends readonly unknown[] | URL | Blob | ArrayBuffer | ArrayBufferView | AsyncIterable<unknown> | ReadableStream<unknown> ? Input : Exclude<Input, object>;
+type PlainSource<K extends ComponentKind, T, Input = NativeInput<K, T>> = true extends ConfigValue<T, typeof toolMode> ? PositionalToolSource<Input>
+	: K extends 'Translator' | 'Transcriber' ? Exclude<Input, import('./result.js').FilePayload> | Extract<Input, import('ai').GeneratedFile> : Input;
 type PlainInput<K extends ComponentKind, T> = T extends unknown
 	? (true extends ConfigValue<T, typeof toolMode> ? PlainToolInput<K, T> : never)
 		| (undefined extends ConfigValue<T, typeof toolMode> ? ConfiguredOutput<K, 'text', T> : never) : never;
@@ -95,10 +96,10 @@ type CallResult<K extends ComponentKind, P extends PromptType, T, Call = undefin
 type CallCases<P extends PromptType> = Record<P, { arguments: unknown[]; settings: unknown }>;
 
 // Resolve inputs within each configuration branch, then require every branch's checks.
-type CallInputChecks<K extends CheckedComponent<'callCheck'>, P extends PromptType, T, Args extends unknown[]> = T extends unknown
+type CallInputChecks<K extends ComponentWith<'callCheck'>, P extends PromptType, T, Args extends unknown[]> = T extends unknown
 	? (check: CallChecks<P, T, CallInput<K, P, T, Args>, Args>[K]) => void : never;
 type CheckCallInput<K extends ComponentKind, P extends PromptType, T, Args extends unknown[]> =
-	K extends CheckedComponent<'callCheck'> ? CallInputChecks<K, P, T, Args> extends (check: infer Check) => void ? Check : never : unknown;
+	K extends ComponentWith<'callCheck'> ? CallInputChecks<K, P, T, Args> extends (check: infer Check) => void ? Check : never : unknown;
 type CheckCall<P extends PromptType, T, Cases extends CallCases<P>, First, Rest extends unknown[], Keys extends PropertyKey, ObjectSource extends boolean> = number extends Rest['length'] ? unknown : CommonInputs<{
 	[M in P]: false extends ValidCall<M, Cases[M]['arguments'], First, Rest> ? never : M extends 'text' | 'audio-resource'
 		? [ConfigForMode<T, M, P>] extends [{ [toolMode]: true }]
@@ -121,9 +122,9 @@ type Call<K extends ComponentKind, P extends PromptType, T, Cases extends CallCa
 	([P] extends ['text'] ? unknown : CallSignature<K, P, T, Cases, Allowed, ObjectSource, ComponentInputShape<T>>)
 	& ([P] extends ['function'] ? SourceCalls<K, P, T, Cases, Allowed, ObjectSource> extends (signature: infer Signature) => void ? Signature : never : unknown)
 	& CallSignature<K, P, T, Cases, Allowed, ObjectSource>;
-type RunChecksForBranches<K extends CheckedComponent<'runCheck'>, P extends PromptType, T, R> = T extends unknown ? R extends unknown
+type RunChecksForBranches<K extends ComponentWith<'runCheck'>, P extends PromptType, T, R> = T extends unknown ? R extends unknown
 	? (check: CommonInputs<{ [M in P]: RunChecks<M, ConfigForMode<T, M, P>, R>[K] }>) => void : never : never;
-type CheckRun<K extends ComponentKind, P extends PromptType, T, R> = K extends CheckedComponent<'runCheck'>
+type CheckRun<K extends ComponentKind, P extends PromptType, T, R> = K extends ComponentWith<'runCheck'>
 	? RunChecksForBranches<K, P, T, R> extends (check: infer Check) => void ? Check : never : unknown;
 type Run<K extends ComponentKind, P extends PromptType, T, Settings> =
 	(EmptyMap extends Settings & CheckRun<K, P, T, EmptyMap> ? () => Promise<CallResult<K, P, T>> : unknown)
@@ -138,10 +139,14 @@ export type ToolInput<K extends ComponentKind, P extends PromptType, T> = {
 	[M in P]: M extends 'text' ? PlainToolInput<K, ConfigForMode<T, M, P>> : ConfiguredOutput<K, M, ConfigForMode<T, M, P>>
 }[P];
 export type ToolResultFromConfig<K extends ComponentKind, P extends PromptType, T> = K extends unknown ? T extends unknown ? ToolResults<T, ToolInput<K, P, T>>[K] : never : never;
+// Shorthand and named calls check their own inputs across the possible source modes.
 export type CallableComponent<K extends ComponentKind, P extends PromptType, T, A extends boolean, Cases extends CallCases<P>, ObjectSource extends boolean = false,
-	Common extends { arguments: unknown[]; settings: unknown } = Extract<CommonInputs<Cases>, { arguments: unknown[]; settings: unknown }>, ToolConfig = ConfigForToolMode<T, true, A>> =
-	Call<K, P, T, Cases, Common['arguments'], ObjectSource> & { readonly config: ProcessedConfig<T>; readonly run: Run<K, P, T, Common['settings']> }
-	& (A extends true ? ComponentToolFromConfig<Record<string, any>, ToolResultFromConfig<K, P, ToolConfig>, ToolConfig> : EmptyMap);
+	Args extends unknown[] = Extract<CommonInputs<{ [M in P]: Cases[M]['arguments'] }>, unknown[]>,
+	ToolConfig = ConfigForToolMode<T, true, A>> =
+	Call<K, P, T, Cases, Args, ObjectSource> & {
+		readonly config: ProcessedConfig<T>;
+		readonly run: Run<K, P, T, CommonInputs<{ [M in P]: Cases[M]['settings'] }>>;
+	} & (A extends true ? ComponentToolFromConfig<ToolResultFromConfig<K, P, ToolConfig>, ToolConfig> : EmptyMap);
 interface StandardCalls<K extends ComponentKind, P extends PromptType, T, Tail extends unknown[]> {
 	arguments: SourceArguments<K, P, T, Tail>;
 	settings: BaseRunSettings<K, T, SourceSettings<K, P, T>>;
@@ -151,6 +156,6 @@ export type StandardComponent<K extends ComponentKind, P extends PromptType, T, 
 export type RendererComponent<K extends 'Template' | 'Script', T, A extends boolean, ToolConfig = ConfigForToolMode<T, true, A>> =
 	ComponentCall<PreparedSourceArguments<T, string, [T] extends [Record<Main<K>, string>] ? true : false>, Promise<Results<T, never>[K]>, false, T>
 	& { readonly config: ProcessedConfig<T>; readonly run: ComponentRun<T, Results<T, never>[K], SourceSetting<T, Main<K>>> }
-	& (A extends true ? ComponentToolFromConfig<Record<string, any>, ToolResults<ToolConfig, never>[K], ToolConfig> : EmptyMap);
+	& (A extends true ? ComponentToolFromConfig<ToolResults<ToolConfig, never>[K], ToolConfig> : EmptyMap);
 // Expand the callable signature after its component kind is known.
 export type Component<K extends ComponentKind, P extends PromptType, T, A extends boolean = false> = K extends unknown ? Components<P, T, A>[K] : never;

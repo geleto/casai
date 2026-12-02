@@ -4,8 +4,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isArrayBuffer } from '@ai-sdk/provider-utils';
 import { MessageChannel, Worker, type Transferable } from 'node:worker_threads';
 import { ConfigError, ValidationError } from '../errors.js';
-import { claimAudioUpload } from './upload.js';
-import { isAudioBufferSource, isWebBlob, isWebStream, isWebURL } from '../runtime/web-input.js';
+import { audioChunks } from './upload.js';
+import { isAsyncIterable, isAudioBufferSource, isWebBlob, isWebStream, isWebURL, readBlob } from '../runtime/web-input.js';
 import { validatePreparationSettings } from './preparation.js';
 import type { AudioSource, PrepareAudioSettings, PreparedAudioFor } from './preparation.js';
 import { copyAudioPlanes, createAudioInput } from './buffer-copy.js';
@@ -64,7 +64,7 @@ export async function openAudio<T extends PrepareAudioSettings>(source: AudioSou
 	const { port1: port, port2 } = new MessageChannel();
 	let closed = false, ended = false, exited = false, expectedClose = false;
 	let workerFailure: { error: unknown } | undefined;
-	let upload: ReturnType<typeof claimAudioUpload> | undefined;
+	let upload: ReturnType<typeof audioChunks> | undefined;
 	let controller: ReadableStreamDefaultController<Uint8Array> | undefined;
 	let closing: Promise<void> | undefined;
 	interface Pending { resolve: (value: unknown) => void; reject: (error: unknown) => void }
@@ -104,12 +104,13 @@ export async function openAudio<T extends PrepareAudioSettings>(source: AudioSou
 		ended = true; worker.ref();
 		settings.abortSignal?.removeEventListener('abort', abort);
 		if (!expectedClose || pending) fail(workerFailure ? workerFailure.error : new Error('Native audio invocation closed unexpectedly.'));
-		await upload?.close(workerFailure?.error).catch(() => { /* Native cleanup must finish when source cancellation rejects. */ });
+		const released = upload?.close(workerFailure?.error).catch(() => { /* Preserve the native result. */ });
 		if (closed || settings.abortSignal?.aborted || workerFailure || exited || !keepWorker(worker, filename)) {
 			if (!exited) worker.postMessage(null);
 			await exit;
 		}
 		worker.off('error', fail); worker.off('exit', onExit);
+		await released;
 	});
 	function request(message: Exclude<NativeRequest, { type: 'close' }>, transfer: Transferable[] = []): Promise<unknown> {
 		// eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- Preserve native/source rejection values.
@@ -130,9 +131,8 @@ export async function openAudio<T extends PrepareAudioSettings>(source: AudioSou
 			if (ended) return finished;
 			closed = true; expectedClose = true;
 			controller?.error(settings.abortSignal?.aborted ? settings.abortSignal.reason : new DOMException('Prepared audio was closed.', 'AbortError'));
-			await upload?.close(reason ?? settings.abortSignal?.reason).catch(() => { /* Preserve conversion/cancellation failures. */ });
-			// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- The port can close while source cancellation is awaited.
-			if (!ended) { worker.ref(); port.ref(); port.postMessage({ type: 'close' } satisfies NativeRequest); }
+			void upload?.close(reason ?? settings.abortSignal?.reason).catch(() => { /* finished observes the same release. */ });
+			worker.ref(); port.ref(); port.postMessage({ type: 'close' } satisfies NativeRequest);
 			await finished;
 		})();
 	}
@@ -150,13 +150,14 @@ export async function openAudio<T extends PrepareAudioSettings>(source: AudioSou
 		settings.abortSignal?.throwIfAborted();
 		let input: NativeAudioSource | Uint8Array[], blobType: string | undefined, transfer: Transferable[] = [];
 		let rawFormat;
-		if (isWebStream(source)) {
-			upload = claimAudioUpload(source);
-			input = upload.stream;
+		if (isWebStream(source) || isAsyncIterable(source)) {
+			const acquired = audioChunks(source, 'transfer');
+			upload = acquired;
+			input = acquired.stream;
 			transfer = [input as unknown as Transferable];
 		} else if (isWebBlob(source)) {
 			blobType = source.type;
-			const buffer = await source.arrayBuffer();
+			const buffer = await readBlob(source, settings.abortSignal);
 			input = new Uint8Array(buffer);
 			transfer = [buffer];
 		} else if (typeof source === 'string' || isWebURL(source)) {
@@ -187,7 +188,7 @@ export async function openAudio<T extends PrepareAudioSettings>(source: AudioSou
 		}
 		const nativeSettings = { inputAudioFormat: settings.inputAudioFormat, fileAudioTarget: settings.fileAudioTarget,
 			mediaSettings, sourceFormat, maxPreparedAudioBytes: settings.maxPreparedAudioBytes };
-		const metadata = await request({ type: 'open', source: input, settings: nativeSettings, blobType }, transfer) as Pick<NativePreparedAudio<T>, 'audio' | 'track' | 'format'>;
+		const metadata = await request({ type: 'open', source: input, settings: nativeSettings, blobType: blobType ?? settings.mediaType }, transfer) as Pick<NativePreparedAudio<T>, 'audio' | 'track' | 'format'>;
 		settings.abortSignal?.throwIfAborted();
 		if (metadata.audio instanceof Uint8Array) {
 			await finish();
@@ -208,5 +209,5 @@ export async function openAudio<T extends PrepareAudioSettings>(source: AudioSou
 			cancel: close,
 		}, { highWaterMark: 0 });
 		return { ...metadata, audio, close, [Symbol.asyncDispose]: close } as NativePreparedAudio<T>;
-	} catch (error) { await close(); throw settings.abortSignal?.aborted ? settings.abortSignal.reason : error; }
+	} catch (error) { await close(error); throw settings.abortSignal?.aborted ? settings.abortSignal.reason : error; }
 }

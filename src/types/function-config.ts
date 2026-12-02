@@ -1,3 +1,4 @@
+import type { EnabledToolMode } from '../config/modifiers.js';
 import type { FlexibleSchema } from 'ai';
 import type { SchemaType, InferInputSchema, InferSchema } from './schema.js';
 import type { EmptyMap } from './utils.js';
@@ -14,7 +15,6 @@ type ConfiguredContext<CONTEXT> = [NonNullable<CONTEXT>] extends [never] ? undef
 	: undefined extends CONTEXT ? Partial<NonNullable<CONTEXT>> : CONTEXT;
 
 type InputSchemaOf<T> = Extract<ConfigValue<T, 'inputSchema'>, SchemaType<Record<string, any>> | undefined>;
-type ToolInputSchemaOf<T> = Extract<InputSchemaOf<T>, SchemaType<Record<string, any>>>;
 type OutputSchemaOf<T> = Extract<ConfigValue<T, 'schema'>, SchemaType<any> | undefined>;
 type ContextOf<T> = Extract<ConfiguredContext<PropertyType<T, 'context'>>, Record<string, any> | undefined>;
 type ConfiguredContextOf<T> = Extract<PropertyType<T, 'context'>, Record<string, any> | undefined>;
@@ -34,9 +34,9 @@ export type DeclaredFunctionExecute<T> = (input: DeclaredInput<T>) => DeclaredOu
 // The contract each final config defines. A schema fixes execute's input and output; without one, execute defines them.
 export type ExpectedFunctionConfig<T> = Omit<configs.FunctionConfig<InputSchemaOf<T>, OutputSchemaOf<T>, ConfiguredContextOf<T>>, 'execute'>
 	& { execute: DeclaredFunctionExecute<T> };
-export type ExpectedToolConfig<T> = Omit<configs.FunctionToolConfig<ToolInputSchemaOf<T>, OutputSchemaOf<T>, ConfiguredContextOf<T>, ContextOf<T>, ToolContextFromConfig<T>>, 'execute' | keyof configs.ToolProperties>
+export type ExpectedToolConfig<T> = Omit<configs.FunctionToolConfig<InputSchemaOf<T>, OutputSchemaOf<T>, ConfiguredContextOf<T>, ContextOf<T>, ToolContextFromConfig<T>>, 'execute' | keyof configs.ToolProperties>
 	& { execute: DeclaredExecute<T> }
-	& configs.ToolProperties<InferSchema<InputSchemaOf<T>>, CollectedResult<T>, ToolContextFromConfig<T>>;
+	& configs.ToolProperties<InferSchema<configs.ToolInputSchema<T>>, CollectedResult<T>, ToolContextFromConfig<T>>;
 
 // Assemble only known schema settings, configured context and registry for
 // callback inference. The ordinary merge preserves omission versus undefined.
@@ -62,8 +62,8 @@ export type FunctionExecuteContext<T, TActual = EmptyMap> = InputSchemaOf<T> ext
 
 // Without a guaranteed output parser, native callbacks may receive its raw input.
 export type ToolExecuteContext<T> = {
-	execute?: (input: DeclaredInput<T, true>) => DeclaredOutput<OutputSchemaOf<T>>;
-} & configs.ToolProperties<InferSchema<InputSchemaOf<T>>,
+	execute?: (input: ToolExecutionContext<T & EnabledToolMode>) => DeclaredOutput<OutputSchemaOf<T>>;
+} & configs.ToolProperties<InferSchema<configs.ToolInputSchema<T>>,
 	CollectedResult<T & { execute: () => DeclaredOutput<OutputSchemaOf<T>> }>, ToolContextFromConfig<T>>;
 
 // A reusable fragment may become an ordinary Function or an SDK tool. Explicit callback
@@ -85,7 +85,7 @@ export type FunctionImplementation<
 	? InferInputSchema<OutputSchema> | PromiseLike<InferInputSchema<OutputSchema>> : ReturnType<ExecuteFunction>;
 
 export type FunctionToolImplementation<
-	InputSchema extends SchemaType<Record<string, any>>,
+	InputSchema extends SchemaType<Record<string, any>> | undefined,
 	OutputSchema extends SchemaType<any> | undefined,
 	CONTEXT extends Record<string, any> | undefined,
 	ExecuteFunction extends (...args: any) => any = (...args: any) => any,

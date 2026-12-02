@@ -325,7 +325,6 @@ create.LLMAgent.withFunction({ inputSchema, prompt: _context => {
 	expectEqual<typeof _context.name, number>();
 	return 'Answer.';
 } }, modelOnly);
-// @ts-expect-error A text tool requires inputSchema even when the child has no settings.
 create.LLMAgent.asTool({}, promptParent);
 // @ts-expect-error A text tool requires prompt even when the child has no settings.
 create.LLMAgent.asTool({}, inputParent);
@@ -337,7 +336,6 @@ create.LLMAgent.loadsText.asStream({}, promptParent);
 create.LLMAgent.loadsTemplate({}, promptParent);
 // @ts-expect-error Loaded script prompts require a loader.
 create.LLMAgent.loadsScript.asStream({}, promptParent);
-// @ts-expect-error Template-prompt text tools require inputSchema.
 create.LLMAgent.withTemplate.asTool({}, promptParent);
 // @ts-expect-error Script-prompt text tools require prompt.
 create.LLMAgent.withScript.asTool({}, inputParent);
@@ -355,9 +353,7 @@ create.LLMAgent.withFunction.asTool({}, inputParent);
 create.LLMAgent({}, modelOnly);
 // @ts-expect-error Object streamers require a model.
 create.LLMAgent.asStream({}, outputOnly);
-// @ts-expect-error Template tools require an input schema.
 create.Template.asTool({}, create.Config({ template: 'Hello' }));
-// @ts-expect-error Object tools require an input schema.
 create.LLMAgent.asTool({}, create.Config({ model, output: Output.object({ schema }), prompt: 'Answer.' }));
 // @ts-expect-error Loaded object generators require a loader.
 create.LLMAgent.loadsText({}, create.Config({ model, output: Output.object({ schema }), prompt: 'answer' }));

@@ -1,8 +1,8 @@
 import { isArrayBuffer } from '@ai-sdk/provider-utils';
 import { ConfigError, ValidationError } from '../errors.js';
-import { isAudioBufferSource, isWebBlob, isWebStream } from '../runtime/web-input.js';
+import { isAsyncIterable, isAudioBufferSource, isWebBlob, isWebStream } from '../runtime/web-input.js';
 import { createAudioInput, copyAudioPlanes } from './buffer-copy.js';
-import { claimAudioUpload } from './upload.js';
+import { audioChunks } from './upload.js';
 import type { PcmFormat } from './pcm.js';
 import type { AudioSource, PrepareAudioSettings, PreparedAudio, PreparedAudioFor } from './preparation.js';
 
@@ -59,7 +59,7 @@ export function browserResourceURL(source: string | URL): string {
 export async function openBrowserWorker<T extends PrepareAudioSettings>(source: Exclude<AudioSource, URL>, settings: T, layout: PcmFormat | undefined, code: string): Promise<PreparedAudioFor<T>> {
 	const { abortSignal: signal, fileAudioTarget, inputAudioFormat, maxPreparedAudioBytes, sourceFormat } = settings;
 	signal?.throwIfAborted();
-	if (isWebStream(source)) {
+	if (isWebStream(source) || isAsyncIterable(source)) {
 		const probe = new ReadableStream<Uint8Array>({ start(controller) { controller.close(); } });
 		try { await structuredClone(probe, { transfer: [probe] }).cancel(); }
 		catch { throw new ConfigError('Browser recording uploads require transferable ReadableStreams.'); }
@@ -72,7 +72,7 @@ export async function openBrowserWorker<T extends PrepareAudioSettings>(source: 
 	const stopped = deferred<undefined>();
 	let initialized = false, finished = false;
 	let terminalError: unknown;
-	let closing: Promise<void> | undefined, upload: ReturnType<typeof claimAudioUpload> | undefined;
+	let closing: Promise<void> | undefined, upload: ReturnType<typeof audioChunks> | undefined;
 	let output: ReadableStreamDefaultController<Uint8Array> | undefined;
 	function close(...reasons: [reason?: unknown]) {
 		if (!closing) {
@@ -84,12 +84,13 @@ export async function openBrowserWorker<T extends PrepareAudioSettings>(source: 
 			signal?.removeEventListener('abort', abort);
 			if (initialized && !finished) port.postMessage({ type: 'close' } satisfies BrowserRequest);
 			else stopped.resolve(undefined);
-			closing = Promise.all([stopped.promise, upload?.close(reason).catch(() => { /* Preserve the invocation failure. */ })]).then(() => {
+			const stoppedWorker = stopped.promise.then(() => {
 				port.close();
 				worker.onerror = null;
 				if (finished && !signal?.aborted && reason === undefined) release(lease);
 				else terminate(lease);
 			});
+			closing = Promise.all([stoppedWorker, upload?.close(reason).catch(() => { /* Preserve the invocation failure. */ })]).then(() => undefined);
 		}
 		return closing;
 	}
@@ -133,9 +134,10 @@ export async function openBrowserWorker<T extends PrepareAudioSettings>(source: 
 		await ready;
 		signal?.throwIfAborted();
 		let input: BrowserSource, transfer: Transferable[] = [];
-		if (isWebStream(source)) {
-			upload = claimAudioUpload(source);
-			input = upload.stream; transfer = [input];
+		if (isWebStream(source) || isAsyncIterable(source)) {
+			const acquired = audioChunks(source, 'transfer');
+			upload = acquired;
+			input = acquired.stream; transfer = [input];
 		} else if (isWebBlob(source)) input = source;
 		else if (typeof source === 'string') input = source;
 		else {
@@ -146,7 +148,7 @@ export async function openBrowserWorker<T extends PrepareAudioSettings>(source: 
 			else throw new ValidationError('Unsupported browser audio source.');
 			transfer = staging.transfer;
 		}
-		const metadata = await request({ type: 'open', source: input, layout, settings: { inputAudioFormat, fileAudioTarget, sourceFormat, maxPreparedAudioBytes } }, transfer) as { format: PreparedAudio['format']; audio?: Uint8Array<ArrayBuffer> };
+		const metadata = await request({ type: 'open', source: input, layout, settings: { inputAudioFormat, fileAudioTarget, sourceFormat, maxPreparedAudioBytes, mediaType: settings.mediaType } }, transfer) as { format: PreparedAudio['format']; audio?: Uint8Array<ArrayBuffer> };
 		if (metadata.audio) { await close(); signal?.throwIfAborted(); }
 		const audio = metadata.audio ?? new ReadableStream<Uint8Array>({
 			start(controller) { output = controller; },

@@ -21,7 +21,7 @@ export type FunctionCallSignature<TConfig> = ComponentCaller<TConfig, ComponentR
 	readonly config: TConfig;
 	readonly run: ComponentRun<TConfig, ComponentResult<TConfig>>;
 };
-export type ToolCallSignature<TConfig, TToolConfig = TConfig> = FunctionCallSignature<TConfig> & ComponentToolFromConfig<unknown, CollectedResult<TToolConfig>, TToolConfig>;
+export type ToolCallSignature<TConfig, TToolConfig = TConfig> = FunctionCallSignature<TConfig> & ComponentToolFromConfig<CollectedResult<TToolConfig>, TToolConfig>;
 
 type FactoryConfig = Partial<configs.FunctionConfigShape>;
 // Capture known keys without repeatedly comparing concrete schemas during inference.

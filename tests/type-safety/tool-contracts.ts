@@ -150,11 +150,8 @@ void script.execute({ value: 'wrong' }, options);
 void template.execute({ value: 1 }, noContext);
 // @ts-expect-error Script tool context remains required.
 void script.execute({ value: 1 }, noContext);
-// @ts-expect-error Template tools require an input schema at creation.
 create.Template.asTool({ template: 'Ready' });
-// @ts-expect-error Script tools require an input schema at creation.
 create.Script.asTool({ script: 'return 1' });
-// @ts-expect-error Function tools require an input schema at creation.
 create.Function.asTool({ execute: () => 1 });
 const templateConfig: TemplateToolConfig<{ value: number }, { factor: number }> & { toolContextSchema: typeof contextSchema } = { inputSchema, toolContextSchema: contextSchema, template: '{{ value }}' };
 const scriptConfig: ScriptToolConfig<{ value: number }, number, { factor: number }> & { script: string; schema: z.ZodNumber; toolContextSchema: typeof contextSchema } = { inputSchema, toolContextSchema: contextSchema, script: 'return value', schema: z.number() };

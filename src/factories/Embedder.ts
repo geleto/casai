@@ -9,7 +9,7 @@ import type { Fields } from '../types/utils.js';
 import type { RuntimeContextFromConfig } from '../types/config.js';
 import { ValidationError } from '../errors.js';
 
-export type Settings<Runtime extends Record<string, unknown> = Record<string, unknown>> = Omit<Parameters<typeof embedMany<Runtime>>[0], '_internal' | 'values'> & { input: string | string[] };
+export type Settings<Runtime extends Record<string, unknown> = Record<string, unknown>> = Omit<Parameters<typeof embedMany<Runtime>>[0], '_internal' | 'values'> & { input: string | readonly string[] };
 export const definition = {
 	name: 'Embedder', defaultMode: 'text', main: 'input', modifiers: textModifiers, toolModes: textModes, required: ['model'],
 } as const satisfies import('./component-factory.js').ComponentDefinition<Settings>;
@@ -18,8 +18,8 @@ export interface Types<P extends PromptType, T, A extends boolean, Input> {
 	definition: typeof definition;
 	settings: Settings<RuntimeContextFromConfig<T>>;
 	component: StandardComponent<'Embedder', P, T, A>;
-	result: Input extends string ? import('ai').EmbedResult : Input extends string[] ? import('ai').EmbedManyResult : import('ai').EmbedResult | import('ai').EmbedManyResult;
-	toolResult: Input extends string ? number[] : Input extends string[] ? number[][] : number[] | number[][];
+	result: Input extends string ? import('ai').EmbedResult : Input extends readonly string[] ? import('ai').EmbedManyResult : import('ai').EmbedResult | import('ai').EmbedManyResult;
+	toolResult: Input extends string ? number[] : Input extends readonly string[] ? number[][] : number[] | number[][];
 }
 
 function createEmbedder(config: RuntimeComponentConfig) {
@@ -28,8 +28,8 @@ function createEmbedder(config: RuntimeComponentConfig) {
 		const request = sdkRequest(await runtime.prepare(raw, tool));
 		if (request.input == null) throw new ValidationError('Embedder requires input.');
 		const { input, ...settings } = request as Settings;
-		if (Array.isArray(input)) {
-			const result = await embedMany({ ...settings, values: input });
+		if (typeof input !== 'string') {
+			const result = await embedMany({ ...settings, values: [...input] });
 			return tool ? result.embeddings : result;
 		}
 		const result = await embed({ ...settings, value: input });
