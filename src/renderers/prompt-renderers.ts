@@ -1,5 +1,5 @@
 import { sourceMode } from '../config/modifiers.js';
-import type { PromptValue, PromptType, PromptMessage } from '../types/prompt.js';
+import type { PromptType, PromptMessage } from '../types/prompt.js';
 import type { Context } from '../types/utils.js';
 import type { CascadaConfig } from '../types/config.js';
 import type { LoaderGroup } from 'cascada-engine';
@@ -9,14 +9,6 @@ import { PromptStringOrMessagesSchema } from './prompt-schema.js';
 import { attachmentInput } from '../runtime/attachments.js';
 import { ConfigError, ValidationError } from '../errors.js';
 import { parseSchema } from '../schema.js';
-
-async function validatePromptOutput(value: unknown): Promise<string | readonly PromptMessage[]> {
-	// Like the SDK's prompt handling, validate the envelope without normalizing it.
-	// Its message schema can omit native fields such as approval.providerExecuted.
-	await parseSchema(PromptStringOrMessagesSchema, attachmentInput(value, 'messages').value, 'Prompt output');
-	const prompt = value as PromptValue;
-	return typeof prompt === 'string' ? prompt : 'role' in prompt ? [prompt] : prompt;
-}
 
 /** Prepare a native operation input. Only the owning operation validates its output. */
 export function createSourceRenderer(config: CascadaConfig & { [sourceMode]?: PromptType }, configured: unknown,
@@ -74,9 +66,13 @@ export function createSourceRenderer(config: CascadaConfig & { [sourceMode]?: Pr
 
 export function createPromptRenderer(config: CascadaConfig & { [sourceMode]?: PromptType; prompt?: unknown }) {
 	const render = createSourceRenderer(config, config.prompt, 'messages');
-	return async (source: unknown, context: Context): Promise<string | readonly PromptMessage[]> => {
+	return async (source: unknown, context: Context) => {
 		const output = await render(source, context);
-		return config[sourceMode] === 'function' || config[sourceMode]?.startsWith('async-script') || typeof output !== 'string'
-			? validatePromptOutput(output) : output;
+		const messages = attachmentInput(typeof output === 'object' && output !== null && 'role' in output ? [output] : output, 'messages');
+		if (config[sourceMode] === 'function' || config[sourceMode]?.startsWith('async-script') || typeof output !== 'string') {
+			// Validate the native envelope while preserving fields the SDK schema omits.
+			await parseSchema(PromptStringOrMessagesSchema, messages.value, 'Prompt output');
+		}
+		return messages;
 	};
 }

@@ -1,7 +1,10 @@
 import { ValidationError } from '../errors.js';
+import { readableIterator } from '../runtime/web-input.js';
+import { yieldAudioWork } from './buffer-copy.js';
 import { browserFile } from './browser-file.js';
 import type { PcmFormat } from './pcm.js';
 import { pcmFrameSize } from './pcm-format.js';
+import { createPcmFrames } from './pcm-frames.js';
 import { concatAudio, interleaveChannels, monoPcm16, wavHeader } from './pcm-operations.js';
 import { createPcmStreamConverter } from './pcm-stream.js';
 import { checkPreparedAudioBytes, defaultPreparedAudioBytes, type FileAudioFormat, type PrepareAudioSettings } from './preparation.js';
@@ -20,21 +23,24 @@ export function browserTargetSupported(target: FileAudioFormat) {
 
 type Samples = Uint8Array | Uint8Array[] | AsyncIterable<Uint8Array>;
 
-async function* framesOf(samples: Samples, stride: number, block: number) {
+async function* framesOf(samples: Samples, stride: number, block: number, signal?: AbortSignal) {
 	if (Array.isArray(samples)) {
 		for (let pos = 0; pos < samples[0].length; pos += block * 4) {
 			yield interleaveChannels(samples.map(plane => plane.subarray(pos, pos + block * 4)));
 		}
 		return;
 	}
-	let tail: Uint8Array = new Uint8Array(0);
-	for await (const chunk of samples instanceof Uint8Array ? [samples] : samples) {
-		const bytes = tail.length ? concatAudio([tail, chunk]) : chunk;
-		const end = bytes.length - bytes.length % stride;
-		for (let pos = 0; pos < end; pos += block * stride) yield bytes.subarray(pos, Math.min(pos + block * stride, end));
-		tail = bytes.slice(end);
+	const aligned = createPcmFrames();
+	const reader = samples instanceof ReadableStream ? readableIterator(samples as ReadableStream<Uint8Array>) : undefined;
+	const abort = () => { void reader?.return?.(signal?.reason).catch(() => { /* Keep the caller's abort reason. */ }); };
+	if (reader) signal?.addEventListener('abort', abort, { once: true });
+	try {
+		for await (const chunk of reader ?? (samples instanceof Uint8Array ? [samples] : samples)) yield* aligned(chunk, stride, block * stride);
+		signal?.throwIfAborted();
+	} finally {
+		signal?.removeEventListener('abort', abort);
 	}
-	if (tail.length) throw new ValidationError('PCM ends with an incomplete audio frame.');
+	yield* aligned(undefined, stride);
 }
 
 // Each retained channel needs its own interpolation history. Both paths use the ordinary PCM16 converter.
@@ -100,17 +106,27 @@ export async function* prepareDecodedAudio(samples: Samples, source: PcmFormat, 
 	const output = file && browserFile(fileLimit, size);
 	const block = Math.max(1, Math.floor(Math.min(65536 / stride, 65536 / targetStride * ratio)));
 	const convert = identity ? undefined : pcm16Converter(source, channels, ratio);
-	let frames = 0, written = 0;
+	let frames = 0, written = 0, nextYield = 1024 * 1024;
 	function* emit(bytes: Uint8Array) {
 		if (output) output.write(44 + written, bytes);
 		else for (let pos = 0; pos < bytes.length; pos += 65536) yield bytes.subarray(pos, pos + 65536);
 		written += bytes.length;
 	}
 	if (!file) yield { format: settings.inputAudioFormat };
-	for await (const bytes of framesOf(samples, stride, block)) {
-		frames += bytes.length / stride;
+	for await (const bytes of framesOf(samples, stride, block, settings.abortSignal)) {
+		if (output && frames * stride >= nextYield) {
+			await yieldAudioWork();
+			nextYield = frames * stride + 1024 * 1024;
+		}
+		settings.abortSignal?.throwIfAborted();
+		frames += (Array.isArray(bytes) ? bytes[0].length + bytes[1].length : bytes.length) / stride;
 		if (knownFrames === undefined) check(frames);
-		yield* emit(convert ? convert(bytes) : bytes);
+		if (Array.isArray(bytes)) {
+			const first = convert ? convert(bytes[0]) : bytes[0];
+			const body = convert ? convert(bytes[1]) : bytes[1];
+			if (output) { yield* emit(first); yield* emit(body); }
+			else yield* emit(first.length && body.length ? concatAudio([first, body]) : first.length ? first : body);
+		} else yield* emit(convert ? convert(bytes) : bytes);
 	}
 	if (convert) yield* emit(convert());
 	if (output) {

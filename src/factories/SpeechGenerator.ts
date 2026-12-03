@@ -1,11 +1,11 @@
 import { generateSpeech, experimental_streamSpeech as streamSpeech, DefaultGeneratedFile } from 'ai';
 import type { SpeechResult as NativeSpeechResult, Experimental_StreamSpeechResult as StreamSpeechResult } from 'ai';
 import { streamMode } from '../config/modifiers.js';
-import { encodeBase64, concatAudio, type AudioFormat } from '../audio.js';
+import { concatAudio, type AudioFormat } from '../audio.js';
 import { ConfigError, ValidationError } from '../errors.js';
 import { createComponentFactory, textModifiers, textModes, type SourceFactory } from './component-factory.js';
 import { createComponentRuntime, sdkRequest, type RuntimeComponentConfig } from '../runtime/component-call.js';
-import { inputClaim } from '../runtime/live-input.js';
+import { inputClaim, nodeReadable } from '../runtime/live-input.js';
 import { isAsyncIterable, isWebStream } from '../runtime/web-input.js';
 import type { ToolInvocation } from '../types/execution.js';
 import type { Fields, UnionKeys, DistributiveOmit, ExclusiveUnion } from '../types/utils.js';
@@ -74,7 +74,7 @@ export interface Types<P extends PromptType, T, A extends boolean, Input = unkno
 	runCheck: CheckRequest<P, ResolvedRunConfig<T, Call>, RunInput<'SpeechGenerator', P, T, Call>>;
 }
 
-async function collect(result: StreamSpeechResult, signal?: AbortSignal): Promise<SpeechResult> {
+async function collect(result: StreamSpeechResult, signal?: AbortSignal, tool?: ToolInvocation): Promise<SpeechResult | SpeechToolResult> {
 	const chunks: Uint8Array[] = [];
 	let audioFormat: AudioFormat | undefined;
 	// Claim the stream before reading any final promises: the SDK exposes one consumer.
@@ -83,13 +83,14 @@ async function collect(result: StreamSpeechResult, signal?: AbortSignal): Promis
 		if (audioFormat && (audioFormat.type !== part.audioFormat.type || audioFormat.rate !== part.audioFormat.rate)) {
 			throw new ValidationError('Cannot collect speech chunks with different audio formats. Use .asStream to consume them separately.');
 		}
-		audioFormat = part.audioFormat;
-		chunks.push(part.audio);
+		audioFormat ??= { ...part.audioFormat };
+		chunks.push(new Uint8Array(part.audio));
 	}
 	const [usage, warnings, responses, providerMetadata] = await Promise.all([result.usage, result.warnings, result.responses, result.providerMetadata]);
 	// Successful native completion guarantees nonempty audio with its emitted format.
 	const mediaType = audioFormat!.type;
-	const audio = Object.assign(new DefaultGeneratedFile({ data: await concatAudio(chunks, signal), mediaType }), {
+	if (tool) return { mediaType, base64: await concatAudio(chunks, signal, { base64: true, owned: true }), audioFormat: audioFormat! };
+	const audio = Object.assign(new DefaultGeneratedFile({ data: await concatAudio(chunks, signal, { owned: true }), mediaType }), {
 		format: mediaType === 'audio/mpeg' ? 'mp3' : mediaType.split('/').at(-1)!,
 	});
 	return { audio, audioFormat: audioFormat!, usage, warnings, responses, providerMetadata };
@@ -108,19 +109,17 @@ function create(config: RuntimeComponentConfig) {
 		if (typeof settings.outputFormat === 'string' && typeof settings.text !== 'string') {
 			throw new ValidationError('A string outputFormat requires string text and completed delivery.');
 		}
-		let result: SpeechResult, collected = false;
 		if (config[streamMode] || typeof settings.text !== 'string' || typeof settings.outputFormat === 'object' && settings.outputFormat !== null) {
 			const text = settings.text;
-			const claim = isWebStream(text) || isAsyncIterable(text) && 'next' in text && typeof text.next === 'function' ? inputClaim(text) : undefined;
+			const claim = isWebStream(text) || isAsyncIterable(text) && (nodeReadable(text) || 'next' in text && typeof text.next === 'function') ? inputClaim(text) : undefined;
 			claim?.check();
 			const stream = streamSpeech(settings as StreamSettings);
 			claim?.accept();
 			if (config[streamMode]) return stream;
-			result = await collect(stream, signal);
-			collected = true;
-		} else result = await generateSpeech(settings as CompleteSettings);
-		// Complete SDK files retain their native lazy views; Casai-owned collection encodes in its worker.
-		return tool ? { mediaType: result.audio.mediaType, base64: collected ? await encodeBase64(result.audio.uint8Array, signal) : result.audio.base64, ...(result.audioFormat ? { audioFormat: result.audioFormat } : {}) } : result;
+			return collect(stream, signal, tool);
+		}
+		const result = await generateSpeech(settings as CompleteSettings);
+		return tool ? { mediaType: result.audio.mediaType, base64: result.audio.base64 } : result;
 	}
 	return runtime.callable(invoke, args => {
 		const call = runtime.arguments(args);

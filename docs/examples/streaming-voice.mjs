@@ -114,7 +114,7 @@ function mp3Body(speech, signal) {
   return speech.fullStream.pipeThrough(new TransformStream({
     transform(part, controller) {
       if (part.type === 'error') throw part.error;
-      if (part.type !== 'audio') return;
+      if (part.type !== 'audio' || part.audio.length === 0) return;
       if (part.audioFormat.type !== 'audio/mpeg') throw new Error('Expected MP3 speech.');
       controller.enqueue(part.audio);
     },

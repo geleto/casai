@@ -74,18 +74,18 @@ async function schedule<T>(action: (slot: Slot) => Promise<T>): Promise<T> {
 }
 
 /** Each finite operation borrows one worker; allocation and computation share the same bounded pool. */
-export function runPcm<K extends PcmMethod>(type: K, prepare: (copy: ReturnType<typeof createAudioInput>['copy']) => Promise<PcmJob<K>['args']>, signal?: AbortSignal): Promise<PcmValue<K>> {
+export function runPcm<K extends PcmMethod>(type: K, prepare: (copy: ReturnType<typeof createAudioInput>['copy'], transfer: ArrayBuffer[]) => Promise<PcmJob<K>['args']>, signal?: AbortSignal): Promise<PcmValue<K>> {
 	return schedule(async slot => {
 		signal?.throwIfAborted();
 		const { copy, transfer } = createAudioInput(byteLength => dispatch(slot, { type: 'allocate', args: [byteLength] }, []), signal);
-		const args = await prepare(copy);
+		const args = await prepare(copy, transfer);
 		signal?.throwIfAborted();
 		const result = await dispatch(slot, { type, args }, transfer);
 		signal?.throwIfAborted();
 		return result;
 	});
 }
-export async function resamplePcm16Auto(bytes: Uint8Array, ratio: number, count: number, signal?: AbortSignal): Promise<Uint8Array> {
+export async function resamplePcm16Auto(bytes: Uint8Array, ratio: number, count: number, signal?: AbortSignal, owned = false): Promise<Uint8Array> {
 	if (!count) return new Uint8Array(0);
 	const backend = await import('#pcm-worker');
 	const workers = Math.max(1, Math.min(maxWorkers, backend.availableParallelism(), Math.floor(count / samplesPerJob)));
@@ -98,7 +98,9 @@ export async function resamplePcm16Auto(bytes: Uint8Array, ratio: number, count:
 		for (let start = 0; start < count; start += samplesPerJob) {
 			const end = Math.min(start + samplesPerJob, count);
 			const inputStart = Math.floor(start * ratio), inputEnd = Math.min(totalSamples, Math.floor((end - 1) * ratio) + 2);
-			const input = await copy(bytes.subarray(inputStart * 2, inputEnd * 2));
+			// A private downmix can move directly to a single job that needs the whole recording.
+			const input = owned && start === 0 && end === count && inputEnd === totalSamples
+				? bytes : await copy(bytes.subarray(inputStart * 2, inputEnd * 2));
 			yield { type: 'resample', args: [input, ratio, start, end - start, inputStart, totalSamples, output?.subarray(start * 2, end * 2)] } satisfies PcmJob<'resample'>;
 		}
 	}

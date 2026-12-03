@@ -40,7 +40,8 @@ export type ConfigForToolMode<T, Mode extends boolean, Modes = Mode> = [Modes] e
 // An omitted parent is distinct from a supplied empty configuration.
 export type CallbackParent<Parent> = [Parent] extends [never] ? EmptyMap : Parent;
 export type CapturedConfig<Parent, Data> = [Parent] extends [never] ? ProcessedConfig<Data> : MergedConfig<Parent, Data>;
-export type FinalConfig<Parent, Config> = [Parent] extends [never] ? ResolvedConfig<Config> : MergedConfig<Parent, ResolvedConfig<Config>>;
+type PortableSelection<T> = T extends ResolvedSourceMode<unknown> | EnabledToolMode | EnabledStreamMode ? ProcessedConfig<T> : T;
+export type FinalConfig<Parent, Config> = [Parent] extends [never] ? PortableSelection<ResolvedConfig<Config>> : MergedConfig<Parent, ResolvedConfig<Config>>;
 
 export type PromptSource<PromptType extends ComponentPromptType> = PromptType extends 'function'
 	? PromptFunction<PromptValue, never> : PromptType extends 'text' | 'async-template' ? PromptValue : string;

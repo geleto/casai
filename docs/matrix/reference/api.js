@@ -841,7 +841,7 @@ export default {
       "sourceFormat-160cb13602cb",
       "timestampGranularities-f8ab98382618",
       "download-7fc28372c55f",
-      "audio-2341db608fea",
+      "audio-780963a6f848",
       "filters-e21828790709",
       "renderOptions-0b6a6f477332",
       "loader-5d45bab68a1b",
@@ -864,11 +864,11 @@ export default {
       "download-7fc28372c55f",
       "maxPreparedAudioBytes-595959558a15",
       "sourceFormat-160cb13602cb",
-      "audio-9416af5028fa"
+      "audio-85d865798339"
     ],
     "Transcriber_inputs": [
-      "direct-7bcd58c5299d",
-      "prepared-b09ea79bc187"
+      "direct-ecbe47595be0",
+      "prepared-c9fde1ece4d6"
     ],
     "SpeechGenerator_config": [
       "providerOptions-0391eeeaef21",
@@ -1624,7 +1624,7 @@ export default {
     ],
     "Transcriber_native": [
       "model-ab2d60d092c3",
-      "audio-fd25cf70163c",
+      "audio-0fdfebac387f",
       "providerOptions-f1407026e059",
       "timestampGranularities-f8ab98382618",
       "maxRetries-517add5497ce",
@@ -1895,7 +1895,7 @@ export default {
       "download-7fc28372c55f",
       "maxPreparedAudioBytes-595959558a15",
       "sourceFormat-160cb13602cb",
-      "audio-9416af5028fa"
+      "audio-85d865798339"
     ],
     "TranscriberRaw_settings": [
       "providerOptions-9043462897ad",
@@ -4643,9 +4643,9 @@ export default {
         "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11742"
       }
     },
-    "audio-2341db608fea": {
+    "audio-780963a6f848": {
       "name": "audio",
-      "type": "string | ArrayBuffer | Uint8Array<ArrayBufferLike> | Buffer<ArrayBufferLike> | URL | Uint8Array<ArrayBufferLike> | Blob | Int16Array<ArrayBufferLike> | Int32Array<ArrayBufferLike> | Float32Array<ArrayBufferLike> | Float64Array<ArrayBufferLike> | AudioFilePayload | GeneratedFile | AudioBufferSource | TranscriptionFile | undefined",
+      "type": "string | URL | SuppliedAudio | TranscriptionFile | undefined",
       "optional": true,
       "description": "",
       "tags": []
@@ -4678,9 +4678,9 @@ export default {
         "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11686"
       }
     },
-    "audio-9416af5028fa": {
+    "audio-85d865798339": {
       "name": "audio",
-      "type": "string | ArrayBuffer | Uint8Array<ArrayBufferLike> | Buffer<ArrayBufferLike> | URL | Uint8Array<ArrayBufferLike> | Blob | Int16Array<ArrayBufferLike> | Int32Array<ArrayBufferLike> | Float32Array<ArrayBufferLike> | Float64Array<ArrayBufferLike> | AudioFilePayload | GeneratedFile | AudioBufferSource | TranscriptionFile",
+      "type": "string | URL | SuppliedAudio | TranscriptionFile",
       "optional": false,
       "description": "",
       "tags": [],
@@ -4688,16 +4688,16 @@ export default {
         "path": "src/factories/Transcriber.ts"
       }
     },
-    "direct-7bcd58c5299d": {
+    "direct-ecbe47595be0": {
       "name": "direct",
-      "type": "string | Uint8Array<ArrayBufferLike> | Buffer<ArrayBufferLike> | URL | TranscriptionFile | RawAudio",
+      "type": "string | ArrayBuffer | URL | Uint8Array<ArrayBufferLike> | Blob | Int16Array<ArrayBufferLike> | Int32Array<ArrayBufferLike> | Float32Array<ArrayBufferLike> | Float64Array<ArrayBufferLike> | AudioFilePayload | GeneratedFile | AudioBufferSource | TranscriptionFile | ReadableStream<string | Uint8Array<ArrayBufferLike>> | AsyncIterable<string | Uint8Array<ArrayBufferLike>>",
       "optional": false,
       "description": "",
       "tags": []
     },
-    "prepared-b09ea79bc187": {
+    "prepared-c9fde1ece4d6": {
       "name": "prepared",
-      "type": "string | Uint8Array<ArrayBufferLike> | Buffer<ArrayBufferLike> | URL | TranscriptionFile | RawAudio",
+      "type": "string | ArrayBuffer | URL | Uint8Array<ArrayBufferLike> | Blob | Int16Array<ArrayBufferLike> | Int32Array<ArrayBufferLike> | Float32Array<ArrayBufferLike> | Float64Array<ArrayBufferLike> | AudioFilePayload | GeneratedFile | AudioBufferSource | TranscriptionFile | ReadableStream<string | Uint8Array<ArrayBufferLike>> | AsyncIterable<string | Uint8Array<ArrayBufferLike>>",
       "optional": false,
       "description": "",
       "tags": []
@@ -9891,9 +9891,9 @@ export default {
         "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11678"
       }
     },
-    "audio-fd25cf70163c": {
+    "audio-0fdfebac387f": {
       "name": "audio",
-      "type": "DataContent | URL",
+      "type": "URL | DataContent",
       "optional": false,
       "description": "The audio data to transcribe.",
       "tags": [],

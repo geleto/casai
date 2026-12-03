@@ -14,11 +14,13 @@ type MakeFile = (data: Blob | Uint8Array | ReadableStream<Uint8Array>, options: 
 export interface RecordingSdk { transcriptionFile?: MakeFile }
 export const recordingSdk = sdk as typeof sdk & RecordingSdk;
 
-/** Resolve a registered V4 model once when an automatic Blob can use either native upload or bytes. */
-export function recordingModelForBlob(id: string) {
+// Resolve an ID once when Casai needs its actual capability before touching the input.
+export function audioModel(id: string, operation: 'transcription' | 'translation' | 'blob') {
 	const provider = globalThis.AI_SDK_DEFAULT_PROVIDER ?? sdk.gateway;
-	return 'specificationVersion' in provider && provider.specificationVersion === 'v4' && provider.transcriptionModel
-		? provider.transcriptionModel(id) : id;
+	if (operation === 'blob' && (!('specificationVersion' in provider) || provider.specificationVersion !== 'v4')) return id;
+	if (operation !== 'translation') return provider.transcriptionModel?.(id);
+	const resolve = Reflect.get(provider, 'speechTranslationModel') as ((id: string) => unknown) | undefined;
+	return resolve?.call(provider, id);
 }
 
 /** Published SDKs can still execute ordinary recording and live audio calls. */
@@ -31,14 +33,17 @@ export function recordingUpload({ transcriptionFile: create }: RecordingSdk, mod
 }
 
 /** ID3 can prefix more than one encoding. Its length locates the first frame beyond a Blob's inspected prefix. */
-export async function taggedAudioType(bytes: Uint8Array, blob?: Blob, signal?: AbortSignal): Promise<string | undefined> {
-	const detected = detectMediaType({ data: bytes, topLevelType: 'audio' });
-	if (detected || !blob || bytes.length >= blob.size) return detected;
-	const frame = 10 + bytes.subarray(6, 10).reduce((size, byte) => size * 128 + byte, 0);
-	if (frame >= blob.size || frame + 16 <= bytes.length) return undefined;
-	const signature = new Uint8Array(await readBlob(blob.slice(frame, frame + 16), signal));
-	signal?.throwIfAborted();
-	return detectMediaType({ data: signature, topLevelType: 'audio' });
+export async function taggedAudioType(bytes: Uint8Array, blob?: Blob, signal?: AbortSignal, declared?: string): Promise<string | undefined> {
+	let detected = detectMediaType({ data: bytes, topLevelType: 'audio' });
+	if (!detected && blob && bytes.length < blob.size) {
+		const frame = 10 + bytes.subarray(6, 10).reduce((size, byte) => size * 128 + byte, 0);
+		if (frame < blob.size && frame + 16 > bytes.length) {
+			const signature = new Uint8Array(await readBlob(blob.slice(frame, frame + 16), signal));
+			detected = detectMediaType({ data: signature, topLevelType: 'audio' });
+		}
+	}
+	if (detected && declared && detected !== declared) throw new ValidationError('The declared audio MIME conflicts with the audio following the ID3 tag.');
+	return detected ?? declared;
 }
 
 /** Ordinary Blob inputs use the same bounded header evidence as byte input. Explicit descriptions are authoritative. */
@@ -48,11 +53,12 @@ export async function describeBlob(blob: Blob, create: MakeFile, hasPcmLayout: b
 	const container = audioContainer(bytes);
 	const label = audioMediaType(blob.type);
 	const declared = label?.startsWith('audio/') || label?.startsWith('video/') ? label : undefined;
-	const mediaType = container === 'ID3' ? declared ?? await taggedAudioType(bytes, blob, signal)
+	const mediaType = container === 'ID3' ? await taggedAudioType(bytes, blob, signal, declared)
 		: container === 'ftyp' ? declared : container ?? declared ?? detectMediaType({ data: bytes, topLevelType: 'audio' });
 	if (hasPcmLayout && !container && (mediaType == null || mediaType === 'audio/pcm')) return undefined;
 	if (!mediaType?.includes('/') || mediaType === 'audio/pcm') {
 		throw new ValidationError('Supply the encoded recording MIME using a transcription file, or describe raw samples with inputAudioFormat.');
 	}
-	return create(blob, { mediaType: mediaType === blob.type.split(';')[0].trim().toLowerCase() ? blob.type : mediaType });
+	const parameters = blob.type.indexOf(';');
+	return create(blob, { mediaType: mediaType === declared && parameters >= 0 ? mediaType + blob.type.slice(parameters) : mediaType });
 }

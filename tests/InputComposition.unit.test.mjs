@@ -142,10 +142,21 @@ describe('Audio iterable ownership', () => {
 });
 
 describe('Selected media at the native request', () => {
+  it('rejects unusable schema-less tools when their configuration is complete', () => {
+    for (const factory of [Transcriber, Embedder, SpeechGenerator, ImageGenerator]) {
+      assert.throws(() => factory.asTool({ model: {} }), ConfigError);
+    }
+    assert.throws(() => Decision.asTool({ model: {}, questions: {} }), ConfigError);
+    assert.throws(() => Reranker.asTool({ model: {}, query: 'rank' }), ConfigError);
+    assert.throws(() => Translator.asTool({ model: {}, inputAudioFormat: pcm, targetLanguage: 'fr' }), ConfigError);
+    assert.doesNotThrow(() => Config.asTool({ model: {} }));
+  });
+
   it('accepts frozen batches and retains ranked document identity', async () => {
     const labels = Object.freeze(['red', 'blue']);
     const embedding = new MockEmbeddingModelV4({ doEmbed: async ({ values }) => ({ embeddings: values.map(word => [word.length]), warnings: [] }) });
     assert.deepEqual((await Embedder({ model: embedding })(labels)).embeddings, [[3], [4]]);
+    for (const input of [42, {}, ['red', 2]]) await assert.rejects(Embedder({ model: embedding }).run({ input }), ValidationError);
     const doc = Object.freeze({ id: 'red', labels });
     const documents = Object.freeze([doc]);
     let calls = 0;
@@ -153,7 +164,7 @@ describe('Selected media at the native request', () => {
     const rank = Reranker.withFunction({ model, query: () => ({ query: 'color', documents }) });
     const result = await rank();
     assert.equal(result.originalDocuments[0], doc); assert.equal(result.ranking[0].document, doc);
-    for (const invalid of [[doc, 'blue'], [null], [labels]]) await assert.rejects(rank.run({ documents: invalid }), ValidationError);
+    for (const invalid of ['invoice', 42, [doc, 'blue'], [null], [labels]]) await assert.rejects(rank.run({ documents: invalid }), ValidationError);
     assert.equal(calls, 1);
   });
 
@@ -261,12 +272,13 @@ describe('Selected media at the native request', () => {
     const model = new MockImageModelV4({ doGenerate: async request => {
       calls.push(request); return { images: [png], warnings: [], response: { timestamp: new Date(), modelId: 'edit', headers: {} } };
     } });
-    const images = Object.freeze([{ mediaType: 'image/svg+xml', base64: svg.toString('base64') },
+    const images = Object.freeze([{ mediaType: 'image/svg+xml', uint8Array: null, base64: svg.toString('base64') },
       new Blob([png], { type: 'application/octet-stream' }), new URL('https://images.invalid/png')]);
     const edit = ImageGenerator({ model });
     await edit('edit', images, selected);
     await ImageGenerator.withFunction({ model, prompt: () => Object.freeze({ images, mask: selected }) })();
     assert.equal(reads, 2);
+    await assert.rejects(edit.run({ prompt: 'edit', images: [{ mediaType: 'image/png', base64: 123 }] }), ValidationError);
     for (const { files, mask } of calls) {
       assert.equal(files[0].mediaType, 'image/svg+xml'); assert.deepEqual(Buffer.from(files[0].data), svg);
       assert.equal(files[1].mediaType, 'image/png'); assert.equal(files[2].url, images[2].href);
@@ -318,6 +330,99 @@ describe('Audio input handoff and settlement', () => {
     assert.equal(returns, 1);
     await zero(independent); assert.equal(factories, 2);
     assert.ok(pulls <= 1); // The native SDK can request a prefix after accepting a call.
+  });
+
+  it('owns a raw Web producer through successful cleanup, even when the SDK retains a reader', async () => {
+    for (const pulls of [0, 1]) {
+      let cancels = 0, heldReader;
+      const closing = Promise.withResolvers(), release = Promise.withResolvers();
+      const source = new ReadableStream({
+        pull(c) { c.enqueue(Uint8Array.of(7)); },
+        async cancel() { cancels++; closing.resolve(); await release.promise; throw Error('cleanup failed'); },
+      }, { highWaterMark: 0 });
+      const native = transcript(async audio => {
+        heldReader = audio.getReader();
+        if (pulls) await heldReader.read();
+      });
+      let settled = false;
+      const call = Transcriber({ model: native, inputAudioFormat: pcm })(source).then(r => { settled = true; return r.text; });
+      await closing.promise; await nextTurn(); assert.equal(settled, false);
+      release.resolve(); assert.equal(await call, 'heard'); assert.equal(cancels, 1);
+      assert.equal(source.locked, false); heldReader.releaseLock();
+    }
+  });
+
+  it('awaits Node destruction with suppressed close events and preserves success on destruction errors', async () => {
+    for (const count of [0, 1]) for (const failure of [null, Error('close failed')]) {
+      const closing = Promise.withResolvers(), finishClose = Promise.withResolvers();
+      let destroys = 0;
+      const source = new Readable({ emitClose: false,
+        read() { if (!this.readableLength) this.push(Buffer.from([1, 0])); },
+        destroy(_, done) { destroys++; closing.resolve(); finishClose.promise.then(() => done(failure)); } });
+      const model = transcript(async audio => {
+        if (count) { const reader = audio.getReader(); await reader.read(); reader.releaseLock(); }
+      });
+      const result = Transcriber({ model, inputAudioFormat: pcm })(source);
+      await closing.promise; assert.equal(source.closed, false); finishClose.resolve();
+      assert.equal((await result).text, 'heard'); assert.equal(source.closed, true);
+      assert.equal(destroys, 1); assert.equal(source.listenerCount('error'), 0);
+    }
+  });
+
+  it('delivers Node EOF to the provider while original destruction is pending', async () => {
+    const eof = Promise.withResolvers(), release = Promise.withResolvers();
+    const source = new Readable({ emitClose: false,
+      read() { this.push(Buffer.from([1, 0])); this.push(null); },
+      destroy(_, done) { release.promise.then(() => done(Error('cleanup failed'))); } });
+    const model = transcript(async audio => { await new Response(audio).arrayBuffer(); eof.resolve(); });
+    let settled = false;
+    const result = Transcriber({ model, inputAudioFormat: pcm })(source).finally(() => { settled = true; });
+    try { await eof.promise; await nextTurn(); assert.equal(settled, false); }
+    finally { release.resolve(); }
+    assert.equal((await result).text, 'heard');
+    assert.equal(source.closed, true);
+    assert.equal(source.listenerCount('error'), 0);
+  });
+
+  it('observes a Node device error after handoff and before the first read', async () => {
+    const accepted = Promise.withResolvers(), resume = Promise.withResolvers();
+    const failure = Error('device disconnected');
+    const source = new Readable({ read() { assert.fail('provider has not requested input'); } });
+    const model = transcript(async audio => { accepted.resolve(); await resume.promise; await drain(audio); });
+    const call = Transcriber({ model, inputAudioFormat: pcm })(source);
+    await accepted.promise; source.destroy(failure); await nextTurn(); resume.resolve();
+    await assert.rejects(call, e => e === failure);
+    await nextTurn(); assert.equal(source.listenerCount('error'), 0);
+  });
+
+  it('leaves unaccepted loaded input retryable on a model capability error', async () => {
+    let pulled = 0;
+    const source = new ReadableStream({ pull(c) { pulled++; c.enqueue(Uint8Array.of(1, 0)); c.close(); } }, { highWaterMark: 0 });
+    await assert.rejects(Transcriber.loadsAudio({ model: new MockTranscriptionModelV4(), inputAudioFormat: pcm })(source), /streaming transcription/);
+    assert.equal(pulled, 0); assert.equal(source.locked, false);
+    assert.equal((await Transcriber({ model: transcript(drain), inputAudioFormat: pcm })(source)).text, 'heard');
+  });
+
+  it('rejects reuse of the prepared stream exposed to a custom model', async () => {
+    let captured;
+    const take = Transcriber({ model: transcript(audio => { captured = audio; }), inputAudioFormat: pcm });
+    await take(Uint8Array.of(1, 0));
+    await assert.rejects(take(captured), /handed off/);
+  });
+
+  it('checks selected file representations and observed recording rates before dispatch', async () => {
+    let calls = 0;
+    const model = transcript(async audio => { calls++; assert.deepEqual([...Buffer.concat(await Array.fromAsync(audio))], [1, 2]); });
+    const raw = Transcriber({ model, inputAudioFormat: pcm });
+    await raw({ mediaType: pcm.type, uint8Array: undefined, base64: 'AQI=' });
+    for (const type of ['audio/pcma', 'audio/pcmu']) {
+      const file = { mediaType: type, audioFormat: { type, rate: 8000 }, base64: 'AQI=' };
+      await raw.run({ audio: file, inputAudioFormat: file.audioFormat });
+      await assert.rejects(raw.run({ audio: file, inputAudioFormat: { type, rate: 16000 } }), ValidationError);
+      await assert.rejects(raw.run({ audio: { ...file, mediaType: type + ';rate=16000' }, inputAudioFormat: file.audioFormat }), ValidationError);
+    }
+    await assert.rejects(raw.run({ audio: { mediaType: pcm.type, base64: 123 } }), ValidationError);
+    assert.equal(calls, 3);
   });
 
   it('bounds large binary Node reads, yields to timers and rejects disturbed, flowing and text producers', async () => {
@@ -417,13 +522,16 @@ describe('Audio input handoff and settlement', () => {
     await raw.run({ audio: file }); assert.deepEqual(seen[0], Buffer.from(bytes));
     await assert.rejects(raw.run({ audio: { ...file, mediaType: 'audio/mp3' } }), ValidationError);
     await assert.rejects(raw.run({ audio: file, sourceFormat: stereo }), ValidationError);
+    const compressed = { mediaType: 'audio/ogg', base64: 'AA==', audioFormat: { type: 'audio/ogg;codecs=opus' } };
+    await assert.rejects(raw.run({ audio: compressed, inputAudioFormat: { type: 'audio/ogg;codecs=vorbis' } }), /codecs conflict/);
     const wrongLabel = new DefaultGeneratedFile({ mediaType: 'audio/flac', data: Buffer.from('RIFF1234WAVEfmt ') });
     await assert.rejects(raw.run({ audio: wrongLabel }), /MIME conflicts with its recording/);
     const loaded = Transcriber.loadsAudio({ model: native, inputAudioFormat: pcm });
-    await loaded.run({ audio: file });
-    assert.deepEqual(seen.pop(), Buffer.from(bytes));
-    await assert.rejects(loaded.run({ audio: file, maxPreparedAudioBytes: 1 }), /maxPreparedAudioBytes/);
     const slow = { type: 'audio/pcm', rate: 12000 }, layout = { ...stereo, sampleRate: pcm.rate, channels: 1 };
+    for (const mediaSettings of [undefined, {}]) {
+      await assert.rejects(loaded.run({ audio: file, mediaSettings }), /sourceFormat/);
+    }
+    await assert.rejects(loaded.run({ audio: file, sourceFormat: layout, maxPreparedAudioBytes: 1 }), /maxPreparedAudioBytes/);
     await assert.rejects(raw.run({ audio: file, inputAudioFormat: slow }), /sourceFormat/);
     await raw.run({ audio: file, inputAudioFormat: slow, sourceFormat: layout }); assert.equal(seen[1].length, 4);
     const upload = Transcriber({ model: new MockTranscriptionModelV4({ doGenerate: async ({ mediaType }) => {
@@ -431,6 +539,15 @@ describe('Audio input handoff and settlement', () => {
     } }) });
     await assert.rejects(upload.run({ audio: file }), /sourceFormat/);
     assert.equal((await upload.run({ audio: file, sourceFormat: layout })).text, 'file');
+    await raw.run({ audio: { ...file, mediaType: 'application/octet-stream' } });
+    assert.deepEqual(seen.at(-1), Buffer.from(bytes));
+    const count = seen.length;
+    for (const audioFormat of [null, { type: 7 }, { ...pcm, rate: 0 }, { ...pcm, rate: 1.5 }]) {
+      await assert.rejects(raw.run({ audio: { ...file, audioFormat } }), /observed audioFormat/);
+    }
+    await assert.rejects(raw.run({ audio: { ...file, mediaType: 7 } }), /requires a mediaType/);
+    await assert.rejects(raw.run({ audio: { ...file, uint8Array: bytes.subarray(1) }, sourceFormat: layout }), /incomplete audio frame/);
+    assert.equal(seen.length, count);
   });
 
   it('feeds a completed speech result into transcription and translation', async () => {
@@ -454,8 +571,9 @@ describe('Audio input handoff and settlement', () => {
       seen.push((await Array.fromAsync(text)).map(part => part.text).join(''));
       return events({ type: 'audio', audio: Uint8Array.of(1, 0), audioFormat: pcm }, { type: 'finish' });
     } });
-    for (const factory of [SpeechGenerator, SpeechGenerator.asStream, SpeechGenerator.asTool]) {
-      const source = (async function* () { yield 'selected'; })();
+    for (const factory of [SpeechGenerator, SpeechGenerator.asStream, SpeechGenerator.asTool]) for (const source of [
+      Readable.from(['selected']), (async function* () { yield 'selected'; })(),
+    ]) {
       const bad = factory({ model: { specificationVersion: 'v4', modelId: 'no-stream', provider: 'local' }, text: 'configured' });
       await assert.rejects(bad(source), /support|stream/i);
       const say = factory({ text: 'configured', model });
@@ -463,7 +581,10 @@ describe('Audio input handoff and settlement', () => {
       if (factory === SpeechGenerator.asStream) await Array.fromAsync(result.fullStream);
       await assert.rejects(say.run({ text: source }), /handed off/);
     }
-    assert.deepEqual(seen, ['selected', 'selected', 'selected']);
+    const exhausted = Readable.from(['used']);
+    await Array.fromAsync(exhausted);
+    await assert.rejects(SpeechGenerator({ model }).run({ text: exhausted }), ValidationError);
+    assert.deepEqual(seen, Array(6).fill('selected'));
   });
 });
 

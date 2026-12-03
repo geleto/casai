@@ -1,29 +1,20 @@
 import { isArrayBuffer, isUint8Array } from '@ai-sdk/provider-utils';
 import type { Readable } from 'node:stream';
 import { ValidationError } from '../errors.js';
-import { inputClaim } from '../runtime/live-input.js';
-import { isWebStream, readableIterator } from '../runtime/web-input.js';
+import { inputClaim, nodeReadable } from '../runtime/live-input.js';
+import { isWebStream } from '../runtime/web-input.js';
 import { yieldAudioWork } from './buffer-copy.js';
 import { audioPrefixBytes, audioContainer } from './source-evidence.js';
 
 const blockBytes = 64 * 1024;
-// Node 24 is the package minimum. Browser bundles need no Node stream implementation.
-const nodeStream = typeof process !== 'undefined' && typeof process.getBuiltinModule === 'function'
-	? process.getBuiltinModule('node:stream') : undefined;
-
-function checkNode(source: Readable) {
-	if (source.readableEncoding || source.readableFlowing || source.readableEnded || source.destroyed || source.errored || nodeStream!.Readable.isDisturbed(source)) {
-		throw new ValidationError('Supply a fresh, unread, non-flowing binary Node Readable.');
-	}
-}
-
 /** read(n) can coalesce buffers. Cap n at both available data and the per-pull budget. */
-async function* nodeChunks(source: Readable): AsyncGenerator {
+async function* nodeChunks(source: Readable, stop: AbortSignal): AsyncGenerator {
 	let wake: (() => void) | undefined;
 	const notify = () => wake?.();
-	source.on('readable', notify).on('end', notify).on('close', notify).on('error', notify);
+	source.on('readable', notify).on('end', notify).on('close', notify);
+	stop.addEventListener('abort', notify, { once: true });
 	try {
-		for (;;) {
+		while (!stop.aborted) {
 			if (source.errored) throw source.errored;
 			if (source.readableEnded) return;
 			if (source.destroyed) throw new Error('Audio stream closed before EOF.');
@@ -32,7 +23,8 @@ async function* nodeChunks(source: Readable): AsyncGenerator {
 			else await new Promise<void>(resolve => { wake = resolve; });
 		}
 	} finally {
-		source.off('readable', notify).off('end', notify).off('close', notify).off('error', notify);
+		source.off('readable', notify).off('end', notify).off('close', notify);
+		stop.removeEventListener('abort', notify);
 	}
 }
 
@@ -51,15 +43,31 @@ export function audioChunks(source: ChunkSource, mode: 'raw' | 'upload'): OwnedC
 export function audioChunks(source: ChunkSource, mode: 'raw' | 'upload' | 'transfer'): OwnedChunks<Uint8Array | string> {
 	const transfer = mode === 'transfer';
 	const web = isWebStream(source);
-	const node = nodeStream && source instanceof nodeStream.Readable ? source : undefined;
+	const node = nodeReadable(source);
+	const stopNode = node ? new AbortController() : undefined;
+	function nodeError(error: Error) {
+		if (!closing) {
+			failure = { error };
+			void close(error).catch(() => { /* Preserve the source error. */ });
+		}
+	}
+	async function releaseNode() {
+		if (!node) return;
+		// A Node source may suppress the close event. Its closed flag still follows the _destroy callback.
+		while (node.destroyed && !node.closed) await new Promise<void>(resolve => setTimeout(resolve, 5));
+		// Destruction errors can be emitted on the next tick after the stream is marked closed.
+		if (node.errored) await yieldAudioWork();
+		node.off('error', nodeError);
+	}
 	const originalIterator = 'next' in source && typeof source.next === 'function' ? source as AsyncIterator<unknown> : undefined;
-	const claim = inputClaim(source, web || !!node || !!originalIterator);
+	const claim = inputClaim(source, web || !!node || !!originalIterator, node ? () => node.on('error', nodeError) : undefined);
 	function check() {
 		claim.check();
-		if (node && !claim.accepted) checkNode(node);
+		if (node?.readableEncoding && !claim.accepted) throw new ValidationError('Supply a fresh, unread, non-flowing binary Node Readable.');
 	}
 	check();
 	let iterator: AsyncIterator<unknown> | undefined;
+	let reader: ReadableStreamDefaultReader<unknown> | undefined;
 	let buffer: Uint8Array = new Uint8Array(0);
 	let output: ReadableStreamDefaultController<Uint8Array | string>;
 	let closing: Promise<void> | undefined, failure: { error: unknown } | undefined;
@@ -71,13 +79,13 @@ export function audioChunks(source: ChunkSource, mode: 'raw' | 'upload' | 'trans
 			if (!claim.accepted) return;
 			output.error(reason ?? new DOMException('Audio input closed.', 'AbortError'));
 			if (node) {
-				const stopped = nodeStream!.promises.finished(node, { cleanup: true, writable: false });
+				stopNode!.abort();
 				node.destroy(reason instanceof Error ? reason : undefined);
-				await stopped.catch((error: unknown) => {
-					if (error !== reason && !(error instanceof Error && 'code' in error && error.code === 'ERR_STREAM_PREMATURE_CLOSE')) throw error;
-				});
+				await releaseNode();
 			}
-			if (iterator || originalIterator) await (iterator ?? originalIterator)?.return?.(reason);
+			if (reader) {
+				try { await reader.cancel(reason); } finally { reader.releaseLock(); }
+			} else if (iterator || originalIterator) await (iterator ?? originalIterator)?.return?.(reason);
 			else if (web) await source.cancel(reason);
 		})();
 	}
@@ -88,14 +96,21 @@ export function audioChunks(source: ChunkSource, mode: 'raw' | 'upload' | 'trans
 			try {
 				if (budget >= 1024 * 1024) { await yieldAudioWork(); budget = 0; if (isClosing()) return; }
 				if (!buffer.length) {
-					if (!iterator) {
+					if (!reader && !iterator) {
 						check(); claim.accept();
-						iterator = node ? nodeChunks(node) : web ? readableIterator(source) : source[Symbol.asyncIterator]();
+						if (web) reader = source.getReader();
+						else iterator = node ? nodeChunks(node, stopNode!.signal) : source[Symbol.asyncIterator]();
 					}
-					const item = await iterator.next();
+					const item = reader ? await reader.read() : await iterator!.next();
 					if (isClosing()) return;
-					if (item.done) { closing = Promise.resolve(); target.close(); return; }
-					if (mode === 'raw' && !node && typeof item.value === 'string') { target.enqueue(item.value); budget += Math.max(1024, item.value.length); return; }
+					if (item.done) {
+						reader?.releaseLock();
+						closing = releaseNode();
+						target.close(); return;
+					}
+					if (mode === 'raw' && !node && (typeof item.value === 'string' || web && isUint8Array(item.value))) {
+						target.enqueue(item.value); budget += Math.max(1024, item.value.length); return;
+					}
 					if (!isUint8Array(item.value)) throw new ValidationError(mode !== 'raw' || node ? 'Encoded audio and Node streams must contain Uint8Array chunks.' : 'Raw audio streams must contain bytes or base64 text.');
 					buffer = item.value;
 				}

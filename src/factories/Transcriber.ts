@@ -17,7 +17,7 @@ import type { AudioFormatArguments, BaseRunSettings, CallableComponent, SourceAr
 import type { AudioSource, CheckLoadedFormat, LoadedPcmFormat, MediaSettings, FileAudioTarget } from '../audio/preparation.js';
 
 type NativeFile = Parameters<typeof transcribe>[0];
-type FileSettings = Omit<NativeFile, '_internal' | 'audio'> & PcmInputSettings & { audio: NativeFile['audio'] | SuppliedAudio | TranscriptionFile; inputAudioFormat?: undefined };
+type FileSettings = Omit<NativeFile, '_internal' | 'audio'> & PcmInputSettings & { audio: string | URL | SuppliedAudio | TranscriptionFile; inputAudioFormat?: undefined };
 type NativeLive = Extract<Parameters<typeof streamTranscribe>[0], { inputAudioFormat: AudioFormat }>;
 type RawSettings = Omit<NativeLive, '_internal' | 'audio'> & PcmInputSettings & { audio: RawAudio };
 type FileStreamSettings = Omit<RawSettings, 'audio' | 'inputAudioFormat' | 'sourceFormat'> & { audio: TranscriptionFile | Blob | AudioBytes | AudioFilePayload; inputAudioFormat?: undefined; sourceFormat?: undefined };

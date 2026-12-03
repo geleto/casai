@@ -5,6 +5,7 @@ import type { ConfigForMode } from '../types/factory-config.js';
 import type { CallableComponent, Source, SourceArguments, SourceSettings, BaseRunSettings, Configured, ConfiguredOutput, RunInput } from '../types/component.js';
 import type { PreparedSourceArguments } from '../types/input.js';
 import { rerank } from 'ai';
+import { sourceMode, toolMode } from '../config/modifiers.js';
 import { isRecord } from '@ai-sdk/provider-utils';
 import { createComponentFactory, textModifiers, textModes } from './component-factory.js';
 import { createComponentRuntime, sdkRequest } from '../runtime/component-call.js';
@@ -12,7 +13,7 @@ import type { RuntimeComponentConfig } from '../runtime/component-call.js';
 import type { ToolInvocation } from '../types/execution.js';
 import type { Fields } from '../types/utils.js';
 import { isPlainObject } from '../schema.js';
-import { ValidationError } from '../errors.js';
+import { ConfigError, ValidationError } from '../errors.js';
 
 type NativeDocument = Parameters<typeof rerank>[0]['documents'][number];
 export type Settings<Runtime extends Record<string, unknown> = Record<string, unknown>> = Omit<Parameters<typeof rerank<NativeDocument, Runtime>>[0], '_internal' | 'documents'> & {
@@ -70,6 +71,7 @@ function createReranker(config: RuntimeComponentConfig) {
 		}
 		if (prepared.settings.query == null) throw new ValidationError('Reranker requires query.');
 		if (prepared.settings.documents == null) throw new ValidationError('Reranker requires documents.');
+		if (!Array.isArray(prepared.settings.documents)) throw new ValidationError('Reranking documents must be an array.');
 		const settings = sdkRequest(prepared) as Settings;
 		const documents = [...settings.documents];
 		const homogeneous = typeof documents[0] === 'string' ? documents.every(document => typeof document === 'string') : documents.every(isRecord);
@@ -86,4 +88,9 @@ function createReranker(config: RuntimeComponentConfig) {
 }
 
 type Factory = import('./component-factory.js').SourceFactory<'Reranker'>;
-export const Reranker = createComponentFactory(definition, createReranker) as Factory;
+export const Reranker = createComponentFactory(definition, createReranker, (config: Record<PropertyKey, unknown>) => {
+	if (config[toolMode] && config[sourceMode] === 'text' && config.inputSchema === undefined
+		&& config.documents == null && !(isRecord(config.query) && Array.isArray(config.query.documents))) {
+		throw new ConfigError('Reranker requires documents.');
+	}
+}) as Factory;

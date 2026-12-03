@@ -67,6 +67,17 @@ describe('Native audio preparation (LGPL integration)', function () {
 		filename = resolve(directory, 'recording.wav'); await writeFile(filename, wav);
 	});
 	after(async () => { await rm(directory, { recursive: true, force: true }); });
+	it('opens selected headerless PCM with its complete layout, with or without mediaSettings', async () => {
+		const { model, raw } = captureTranscription();
+		const sourceFormat = { sampleRate: target.rate, channels: 1, encoding: 'pcm_s16le' } as const;
+		const file = { mediaType: target.type, base64: Buffer.from(pcm).toString('base64'), audioFormat: target };
+		const load = Transcriber.loadsAudio({ model, inputAudioFormat: target, sourceFormat });
+		await load.run({ audio: file });
+		await load.run({ audio: file, mediaSettings: {} });
+		assert.deepEqual(raw, [pcm, pcm]);
+		await assert.rejects(load.run({ audio: { ...file, base64: 'AQID' } }), ValidationError);
+		assert.equal(raw.length, 2);
+	});
 	it('uploads the prepared WAV with ordinary ElevenLabs options after a rejected source override', async () => {
 		const uploads: File[] = [];
 		const model = createElevenLabs({ apiKey: 'fixture', fetch: async (_url, init) => {

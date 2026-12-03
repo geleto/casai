@@ -97,8 +97,9 @@ type Factory<K extends ComponentKind, P extends Mode, A extends boolean = false,
 		& ConfigSchemas<SP, Input, never, TC> & ConfigRegistry<RegistryPresence, Tools, ToolContexts> & { context: Context; [toolMode]: ToolFlag }>, S>,
 	Complete = SourceModeConfig<StreamModeConfig<ToolModeConfig<FinalConfig<Par, C>, A>, S>, P, Definitions[K]['defaultMode']>, M extends PromptType = Extract<ConfigValue<Complete, typeof sourceMode>, PromptType>,
 	AsTool extends boolean = ToolMode<Complete, A>,
-// eslint-disable-next-line @typescript-eslint/consistent-indexed-object-style -- The direct mapped form keeps key inference within the measured compiler budget.
->(config: C & { [Key in Keys]?: unknown } & SchemaConfigInferShape<SP, Input, never, TC> & RegistryConfigInferShape<RegistryPresence, Tools, ToolContexts> & { context?: Context; runtimeContext?: Runtime; [toolMode]?: ToolFlag }
+>(config: C & (K extends 'Decision' ? P extends undefined | 'text' | 'async-template' ? { state?: Source<'Decision', 'text' | 'function'> | undefined } : unknown : unknown)
+	// eslint-disable-next-line @typescript-eslint/consistent-indexed-object-style -- The direct mapped form keeps key inference within the measured compiler budget.
+	& { [Key in Keys]?: unknown } & SchemaConfigInferShape<SP, Input, never, TC> & RegistryConfigInferShape<RegistryPresence, Tools, ToolContexts> & { context?: Context; runtimeContext?: Runtime; [toolMode]?: ToolFlag }
 	& Pick<{ [Key in keyof RuntimePresence]: unknown }, keyof RuntimePresence & 'runtimeContext'>
 	& NoInfer<SourceCallback<K, P extends 'function' ? 'function' : M, Captured, A>>
 	& NoInfer<[Keys & NativeCallbackKeys<K>] extends [never] ? unknown : NativeCallbacks<K, MergedConfig<CallbackParent<Par>, Pick<{ [Key in keyof RuntimePresence]: Runtime }, keyof RuntimePresence & 'runtimeContext'>>>>
@@ -170,8 +171,10 @@ function validateComponentConfig(config: Record<PropertyKey, unknown>, definitio
 	}
 	if (config[toolMode] && !definition.toolModes.includes(mode)) throw new ConfigError(`${definition.name} does not support tool mode with this source.`);
 	if (config[toolMode] && config.inputSchema === null) throw new ConfigError('A tool inputSchema must be a schema or undefined.');
+	const configuredTool = config[toolMode] && config.inputSchema === undefined && mode === 'text';
+	const needsMain = mode !== undefined && (mode !== 'text' || configuredTool && !(definition.structured === 'image' && Array.isArray(config.images) && config.images.length));
 	const required = [...definition.required, ...(mode?.endsWith('-name') ? ['loader'] : definition.inlineRequired ?? []),
-		...(config[toolMode] ? [...definition.toolRequired ?? [], ...(mode !== undefined && mode !== 'text' ? [definition.main] : [])] : [])];
+		...(config[toolMode] ? [...definition.toolRequired ?? [], ...(needsMain ? [definition.main] : [])] : [])];
 	for (const key of required) {
 		if (config[key] == null) throw new ConfigError(`${definition.name} requires ${key === 'model' ? "a 'model'" : `'${key}'`}.`);
 	}

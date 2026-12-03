@@ -64,6 +64,13 @@ function messages(prompt: unknown): readonly ModelMessage[] {
 	throw new ValidationError('A literal prompt must be text or model messages.');
 }
 
+function checkedMessages(input: unknown) {
+	// Callers may reuse or clear their history as soon as the invocation returns a promise.
+	const prepared = attachmentInput(Array.isArray(input) ? input.slice() : input, 'messages');
+	validateMessagesArray(prepared.value, ValidationError);
+	return prepared;
+}
+
 /** One invocation path; only source preparation differs between Casai and native SDK calls. */
 export function createLLMAgent(config: RuntimeAgentConfig): object {
 	const asTool = config[toolMode] === true;
@@ -97,21 +104,29 @@ export function createLLMAgent(config: RuntimeAgentConfig): object {
 		delete supplied.messages;
 		if (native) delete supplied.prompt;
 		if (isRecord(supplied.prompt)) supplied.prompt = [supplied.prompt];
-		// The SDK validates the hook's request, but retained history uses the original conversation.
-		for (const original of [supplied.messageHistory, literal, Array.isArray(supplied.prompt) ? supplied.prompt : undefined]) {
-			if (original !== undefined) validateMessagesArray(attachmentInput(original, 'messages').value, ValidationError);
-		}
-		const continued = literal === undefined ? undefined : applyApprovalSelection(literal, approve);
-		const history = supplied.messageHistory === undefined ? [] : [...supplied.messageHistory as readonly ModelMessage[]];
+		const history = checkedMessages(supplied.messageHistory);
+		const resumed = literal && checkedMessages(literal);
+		const continued = resumed && applyApprovalSelection(messages(resumed.value), approve);
+		const suppliedPrompt = Array.isArray(supplied.prompt) ? checkedMessages(supplied.prompt) : undefined;
+		if (suppliedPrompt) supplied.prompt = suppliedPrompt.value;
 		if (native) validateConfigBasics(supplied, ValidationError);
 		const settings = mergeConfigs(config, supplied) as RuntimeAgentConfig;
 		validateRegistryConfig(settings, supplied, ValidationError);
 		const execution = tool ?? await prepareExecution({ ...settings, context: config.context }, supplied.context,
 			settings.abortSignal === undefined ? {} : { abortSignal: settings.abortSignal });
 		const prompt = continued === undefined && settings.prompt !== undefined
-			? await renderer(settings.prompt === config.prompt ? undefined : settings.prompt, execution.context) : undefined;
+			? suppliedPrompt && config[sourceMode] === 'text' ? suppliedPrompt : await renderer(settings.prompt, execution.context) : undefined;
 		const signal = execution.context._toolOptions.abortSignal;
-		const conversation = await attachmentInput(continued ?? [...history, ...messages(prompt)], 'messages').read(signal) as ModelMessage[];
+		signal?.throwIfAborted();
+		let conversation: ModelMessage[];
+		if (resumed && continued) {
+			await resumed.read(signal);
+			conversation = continued;
+		} else {
+			// Rendered templates retain their original file data slots. Fill those after all envelopes validate.
+			if (suppliedPrompt && suppliedPrompt !== prompt) await suppliedPrompt.read(signal);
+			conversation = [...messages(await history.read(signal)), ...messages(await prompt?.read(signal))];
+		}
 		const protectedValues: Fields = {};
 		for (const key of protectedSettings) protectedValues[key] = settings[key];
 		for (const key of observers) {

@@ -551,18 +551,18 @@ describe('Template and Script deterministic coverage', () => {
 					renderOptions: { autoescape: true }, [sourceMode]: promptType,
 					prompt: promptType === 'async-template' ? '{{ value }}' : promptType === 'async-script' ? 'return value' : (context: Record<string, unknown>) => String(context.value) };
 				const render = createPromptRenderer(config);
-				expect(await render(undefined, { value: '<prepared>' })).to.equal('<prepared>');
+				expect((await render(undefined, { value: '<prepared>' })).value).to.equal('<prepared>');
 				expect(validations).to.equal(0);
 			});
 		}
 		it('loads an override without replacing its configured source', async () => {
 			const render = createPromptRenderer({ loader: memoryLoader({ initial: 'return "Initial " ~ name', alternate: 'return "Alternate " ~ name' }), prompt: 'initial', [sourceMode]: 'async-script-name' });
-			expect(await render('alternate', { name: 'Ada' })).to.equal('Alternate Ada');
-			expect(await render(undefined, { name: 'Ada' })).to.equal('Initial Ada');
+			expect((await render('alternate', { name: 'Ada' })).value).to.equal('Alternate Ada');
+			expect((await render(undefined, { name: 'Ada' })).value).to.equal('Initial Ada');
 		});
 		it('accepts prepared message arrays and rejects invalid prompt outputs', async () => {
 			const render = createPromptRenderer({ [sourceMode]: 'async-script', prompt: 'return [{ role: "user", content: "Hello" }]' });
-			expect(await render(undefined, {})).to.deep.equal([{ role: 'user', content: 'Hello' }]);
+			expect((await render(undefined, {})).value).to.deep.equal([{ role: 'user', content: 'Hello' }]);
 			await rejects(async () => await render('return 42', {}), /validation failed/);
 			const fn = createPromptRenderer({ [sourceMode]: 'function', prompt: () => 42 });
 			await rejects(async () => await fn(undefined, {}), /validation failed/);

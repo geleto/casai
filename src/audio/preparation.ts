@@ -1,9 +1,9 @@
 import type { AudioFormat, SuppliedAudio } from '../audio.js';
-import type { PcmSourceFormat } from './pcm.js';
+import type { PcmFormat, PcmSourceFormat } from './pcm.js';
 import { type ConfigError, ValidationError } from '../errors.js';
 import type { ConfigValue } from '../types/config.js';
 import { preparedAudioTypes } from './source-evidence.js';
-import { validatePcmLayout } from './pcm-format.js';
+import { pcmFrameSize, validatePcmLayout } from './pcm-format.js';
 
 export type AudioSource = string | URL | SuppliedAudio | ReadableStream<Uint8Array> | AsyncIterable<Uint8Array>;
 export const defaultPreparedAudioBytes = 32 * 1024 * 1024;
@@ -14,6 +14,22 @@ export function validatePreparedAudioLimit(value: unknown, ErrorClass: typeof Co
 export function checkPreparedAudioBytes(bytes: number, limit: number): void {
 	if (bytes > limit) throw new ValidationError('Audio preparation exceeds maxPreparedAudioBytes.');
 }
+export function pcmRate(target: AudioFormat): number {
+	if (target.type !== 'audio/pcm' || !Number.isSafeInteger(target.rate) || target.rate! <= 0) {
+		throw new ValidationError('PCM conversion requires an inputAudioFormat target with type "audio/pcm" and a positive sample rate.');
+	}
+	return target.rate!;
+}
+
+export function pcmOutputBytes(inputBytes: number, format: PcmFormat, target?: AudioFormat) {
+	return target
+		? Math.round(inputBytes / pcmFrameSize(format) / (format.sampleRate / pcmRate(target))) * 2
+		: 44 + inputBytes + (inputBytes & 1);
+}
+export function checkPcmOutput(inputBytes: number, format: PcmFormat, target: AudioFormat | undefined, limit = defaultPreparedAudioBytes) {
+	checkPreparedAudioBytes(pcmOutputBytes(inputBytes, format, target), limit);
+}
+
 export interface LoadedPcmFormat { type: 'audio/pcm' | (string & {}); rate: number }
 export type LoadedFormatAnnotation<P> = P extends 'audio-resource' ? { inputAudioFormat?: { type: 'audio/pcm'; rate: number } | undefined } : unknown;
 // Keep widened native format variables usable while checking every known literal.

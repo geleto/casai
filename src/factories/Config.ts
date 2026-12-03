@@ -5,7 +5,7 @@ import { sourceMode, type ResolvedSourceMode, type WithoutSourceMode } from '../
 import { configModifiers, createFactory } from './component-factory.js';
 import type { MergedConfig, ProcessedConfig } from '../types/merge.js';
 import type { EmptyMap, UnionKeys } from '../types/utils.js';
-import type { ConfigDataInferShape, ConfigData, ConfigPreparerContext, ToolModeConfig } from '../types/factory-config.js';
+import type { ConfigDataInferShape, ConfigData, ConfigPreparerContext, ToolMode, ToolModeConfig } from '../types/factory-config.js';
 import type { ToolSet } from 'ai';
 import type { FragmentToolSelections } from '../types/callbacks.js';
 import type { ValidateConfigFragment } from '../types/config-validation.js';
@@ -47,7 +47,7 @@ type ConfigSignature<P extends PromptType | undefined = undefined, A extends boo
 		& { context?: CONTEXT; [sourceMode]?: CopiedSource }
 		& TConfig
 		& FragmentToolSelections<[TParentConfig] extends [never] ? EmptyMap : TParentConfig, TCallbackTools>
-		& NoInfer<[UnionKeys<TConfig> & ('execute' | keyof configs.ToolProperties)] extends [never] ? unknown : AnyConfigExecuteContext<Inferred, TConfig>>
+		& NoInfer<[UnionKeys<TConfig> & ('execute' | keyof configs.ToolProperties)] extends [never] ? unknown : AnyConfigExecuteContext<Inferred, TConfig, ToolMode<Final, A>>>
 		& NoInfer<ConfigPreparerContext<Inferred,
 			P extends undefined ? [CopiedSource] extends [never] ? configs.ConfigValue<TParentConfig, typeof sourceMode> : CopiedSource : P>>
 		// Check supplied and inherited settings after inference has completed.

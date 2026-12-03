@@ -126,6 +126,23 @@ describe('Casai recording selection at the SDK boundary', () => {
     assert.deepEqual(Buffer.from(fallback), mp4);
   });
 
+  it('retains codec parameters when canonicalizing the MIME for a native upload', async () => {
+    for (const [name, declared, expected] of [
+      ['review-chrome-opus.webm', 'video/webm;codecs=opus', 'audio/webm;codecs=opus'],
+      ['review-firefox-opus.ogg', 'application/ogg;codecs=opus', 'audio/ogg;codecs=opus'],
+      ['review-ios-safari-aac.mp4', 'audio/x-m4a;codecs=mp4a.40.2', 'audio/mp4;codecs=mp4a.40.2'],
+    ]) {
+      const bytes = await readFile(new URL('fixtures/' + name, import.meta.url));
+      const file = new File([bytes], 'field.capture', { type: declared });
+      for (const live of [false, true]) {
+        const upload = await handoff(file, { [streamMode]: live });
+        assert.equal(upload.mediaType, expected);
+        assert.equal(upload.data.name, file.name);
+        assert.equal(upload.data, file);
+      }
+    }
+  });
+
   it('selects file transcript events for recognizable finite bytes and requires a format for live or unidentified input', async () => {
     const bytes = await readFile(new URL('fixtures/review-ios-safari-aac.mp4', import.meta.url));
     const backing = Buffer.concat([Buffer.from([137]), bytes, Buffer.from([0])]);

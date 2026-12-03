@@ -13,6 +13,31 @@ export function unverifiableMovie(): never {
 	throw new ValidationError('Cannot verify the selected track\'s movie playback edits. Export a flattened recording and pass it to .loadsAudio.');
 }
 
+// Validate each complete edit in forward order. Only the first two are needed to reconstruct the timeline.
+function* readEdits(start: number, end: number): Scan<DataView> {
+	const invalid = () => view(new Uint8Array(0));
+	if (end - start < 8) return invalid();
+	const head = yield { offset: start, length: 8 };
+	if (head[0] > 1) return invalid();
+	const width = head[0] ? 8 : 4, step = 2 * width + 4, count = view(head).getUint32(4);
+	if (count > Math.floor((end - start - 8) / step)) return invalid();
+	const retained = new Uint8Array(8 + Math.min(count, 2) * step);
+	retained.set(head);
+	for (let first = 0; first < count;) {
+		const entries = Math.min(Math.floor(48 / step), count - first);
+		const data = yield { offset: start + 8 + first * step, length: entries * step };
+		const fields = view(data);
+		for (let i = 0; i < entries; i++) {
+			const at = i * step + width;
+			const time = width === 4 ? BigInt(fields.getInt32(at)) : fields.getBigInt64(at);
+			if (fields.getUint32(at + width) !== 0x10000 || time < 0n && (first + i !== 0 || time !== -1n)) return invalid();
+		}
+		if (first < 2) retained.set(data.subarray(0, (2 - first) * step), 8 + first * step);
+		first += entries;
+	}
+	return view(retained);
+}
+
 // Both the seekable reader and the upload observer follow these same forward-only reads.
 // Skip sample tables and media payloads. Only track IDs, clocks and edit fields survive opening.
 function* scanMovie(): Scan<MovieHeader> {
@@ -57,8 +82,7 @@ function* scanMovie(): Scan<MovieHeader> {
 			} else if (parent === 'mdia' && type === 'hdlr' && next - body >= 12) {
 				track!.handler = fourCC(yield { offset: body + 8, length: 4 }, 0);
 			} else if (parent === 'edts' && type === 'elst') {
-				const data = yield { offset: body, length: Math.min(48, next - body) };
-				track!.edits = view(track!.edits ? new Uint8Array(0) : Uint8Array.from(data));
+				track!.edits = track!.edits ? view(new Uint8Array(0)) : yield* readEdits(body, next);
 			}
 			offset = next;
 		}
@@ -112,25 +136,23 @@ export function selectedMovieEdit(header: MovieHeader, trackId: number, nativeEd
 	const track = matches[0];
 	const data = track.edits;
 	if (!data) return;
-	if (data.byteLength < 8 || data.getUint8(0) > 1) return unverifiableMovie();
+	if (data.byteLength < 8) return unverifiableMovie();
 	const count = data.getUint32(4);
 	if (!count) return;
 	const wide = data.getUint8(0) === 1, width = wide ? 8 : 4, entry = 2 * width + 4;
 	const duration = (i: number) => wide ? data.getBigUint64(i) : BigInt(data.getUint32(i));
 	const mediaTime = (i: number) => wide ? data.getBigInt64(i + width) : BigInt(data.getInt32(i + width));
-	const unitRate = (i: number) => data.getUint32(i + 2 * width) === 0x10000;
-	if (data.byteLength < 8 + entry) return unverifiableMovie();
 	const indexed = nativeEdits && !header.fragmented;
 	const empty = mediaTime(8) === -1n;
 	let i = 8;
 	if (empty) {
-		if (!indexed || count !== 2 || !unitRate(i)) return unverifiableMovie();
+		if (!indexed || count !== 2) return unverifiableMovie();
 		i += entry;
 	} else if (count !== 1) {
 		if (indexed) return 'splice'; // Native indexed splices also pass the packet-boundary check.
 		return unverifiableMovie();
 	}
-	if (data.byteLength < i + entry || !unitRate(i) || mediaTime(i) < 0n || !header.timescale || !track.timescale) return unverifiableMovie();
+	if (!header.timescale || !track.timescale) return unverifiableMovie();
 	return { indexed, empty, duration: duration(i) + (empty ? duration(8) : 0n), timescale: header.timescale,
 		mediaStart: mediaTime(i), mediaScale: track.timescale };
 }

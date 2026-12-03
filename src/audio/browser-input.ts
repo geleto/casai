@@ -2,21 +2,10 @@ import { readBlob } from '../runtime/web-input.js';
 import { ConfigError, ValidationError } from '../errors.js';
 import type { Open, Pipeline } from './browser-worker-server.js';
 import { prepareDecodedAudio } from './browser-pcm.js';
-import { audioContainer, audioMediaType, audioPrefixBytes, checkMimeLayout, encodedAudioType, paddedHeaderEvidence } from './source-evidence.js';
+import { audioMediaType, audioPrefixBytes, checkMimeLayout, encodedAudioType, nextPaddedPrefix, preparedContainer } from './source-evidence.js';
 import { sampleFormat } from './pcm-format.js';
 import { recordingUnavailable, type PrepareAudioSettings } from './preparation.js';
 import { readAudioPrefix } from './upload.js';
-
-const paddedHeaderLimit = 64 * 1024;
-
-function nextPaddedPrefix(bytes: Uint8Array) {
-	if (audioContainer(bytes)) return undefined;
-	if (bytes.length < audioPrefixBytes) return audioPrefixBytes;
-	const needed = paddedHeaderEvidence(bytes);
-	if (typeof needed !== 'number' || needed > paddedHeaderLimit) return undefined;
-	// Grow geometrically so a long series of small boxes cannot cause repeated rescans for every box.
-	return Math.min(paddedHeaderLimit, Math.max(needed, bytes.length * 2));
-}
 
 async function finitePrefix(source: Uint8Array | Blob, signal: AbortSignal, probe?: typeof nextPaddedPrefix) {
 	let length = audioPrefixBytes;
@@ -38,12 +27,12 @@ async function finitePrefix(source: Uint8Array | Blob, signal: AbortSignal, prob
 
 /** Classify a described upload once, before selecting the PCM or container reader. */
 export async function* prepareBrowserInput(request: Open, signal: AbortSignal, recording?: (request: Open, signal: AbortSignal) => Pipeline) {
-	const settings = request.settings as PrepareAudioSettings;
+	const settings = { ...request.settings, abortSignal: signal } as PrepareAudioSettings;
 	let { source } = request;
 	if (request.layout && (source instanceof Uint8Array || Array.isArray(source))) return yield* prepareDecodedAudio(source, request.layout, settings);
 	const layout = settings.sourceFormat;
 	let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
-	const cancel = () => { void reader?.cancel().catch(() => { /* May already be errored. */ }); };
+	const cancel = () => { void reader?.cancel(signal.reason).catch(() => { /* May already be errored. */ }); };
 	try {
 		if (layout && typeof source !== 'string' && !Array.isArray(source)) {
 			const mime = audioMediaType(source instanceof Blob ? source.type : settings.mediaType);
@@ -67,11 +56,7 @@ export async function* prepareBrowserInput(request: Open, signal: AbortSignal, r
 				}, { highWaterMark: 0 });
 			} else prefix = await finitePrefix(source, signal, probe);
 
-			const evidence = audioContainer(prefix) ?? (probe && prefix.length >= audioPrefixBytes ? paddedHeaderEvidence(prefix) : undefined);
-			if (typeof evidence === 'number' && mime === undefined) {
-				throw new ValidationError('Cannot identify audio after checking a plausible container header. Supply a Blob with its encoded media type, remove sourceFormat for a recording, or use an audio/pcm Blob or numeric PCM samples for raw audio.');
-			}
-			const container = typeof evidence === 'string' ? evidence : undefined;
+			const container = preparedContainer(prefix, mime);
 			if (!container && !encodedAudioType(mime)) {
 				if (source instanceof Blob && mime === 'audio/pcm') checkMimeLayout(source.type, layout.sampleRate, layout.channels);
 				const samples = source instanceof Blob ? source.stream() : source;

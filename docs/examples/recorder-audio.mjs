@@ -49,31 +49,42 @@ export async function finishedRecording(recorder, { signal } = {}) {
 // A live adapter consumes the encoded bytes of each timeslice in their original order.
 export function liveRecording(recorder, { signal, maxQueuedBytes = 1024 * 1024 } = {}) {
   if (!Number.isSafeInteger(maxQueuedBytes) || maxQueuedBytes <= 0) throw new RangeError('Choose a positive recorder queue limit.');
-  const reader = recorderBlobs(recorder, signal, maxQueuedBytes).getReader();
-  let ended = false;
+  signal?.throwIfAborted();
+  const reader = recorderBlobs(recorder, undefined, maxQueuedBytes).getReader();
+  let ended = false, abort;
+  function finish() {
+    ended = true;
+    signal?.removeEventListener('abort', abort);
+  }
+  async function cancel(reason) {
+    finish();
+    try { await reader.cancel(reason); } finally { reader.releaseLock(); }
+  }
   return new ReadableStream({
     start(controller) {
+      abort = () => {
+        if (ended) return;
+        controller.error(signal.reason);
+        void cancel(signal.reason).catch(() => {});
+      };
+      signal?.addEventListener('abort', abort, { once: true });
       void reader.closed.catch(error => {
-        if (!ended) { ended = true; controller.error(error); reader.releaseLock(); }
+        if (!ended) { finish(); controller.error(error); reader.releaseLock(); }
       });
     },
     async pull(controller) {
       const { done, value } = await reader.read();
       if (ended) return;
-      if (done) { ended = true; reader.releaseLock(); controller.close(); return; }
+      if (done) { finish(); reader.releaseLock(); controller.close(); return; }
       try {
         const bytes = new Uint8Array(await value.arrayBuffer());
         if (!ended) controller.enqueue(bytes);
       } catch (error) {
         if (ended) return;
-        ended = true; controller.error(error);
-        try { await reader.cancel(error); } finally { reader.releaseLock(); }
+        controller.error(error);
+        await cancel(error);
       }
     },
-    async cancel(reason) {
-      ended = true;
-      // Stop capture while an immutable Blob read may still be pending.
-      try { await reader.cancel(reason); } finally { reader.releaseLock(); }
-    },
+    cancel,
   }, { highWaterMark: 0 });
 }

@@ -16,11 +16,39 @@ export function encodedAudioType(type: string | undefined): boolean {
 	return type !== undefined && type !== 'audio/pcm';
 }
 
-export function checkMimeLayout(type: string, rate: number | undefined, channels: number | undefined): void {
-	for (const [, key, value] of type.matchAll(/;\s*(rate|channels)\s*=\s*"?([^";\s]+)"?/gi)) {
-		const expected = key.toLowerCase() === 'rate' ? rate : channels;
-		if (expected !== undefined && Number(value) !== expected) throw new ValidationError('The supplied audio MIME layout conflicts with sourceFormat or inputAudioFormat.');
+/** Read whole parameter values before considering the next semicolon. */
+function* mimeParameters(type: string): Generator<[string, string]> {
+	for (const match of type.matchAll(/;\s*([^;=\s]+)\s*=\s*(?:"((?:\\.|[^"\\])*)"|([^;]*))/g)) {
+		const quoted = match.at(2);
+		yield [match[1].toLowerCase(), quoted === undefined ? match[3].trim() : quoted.replace(/\\(.)/g, '$1')];
 	}
+}
+
+export function checkAudioCodecs(...types: (string | undefined)[]) {
+	let expected: string | undefined;
+	for (const type of types) {
+		if (!type) continue;
+		for (const [key, value] of mimeParameters(type)) {
+			if (key !== 'codecs') continue;
+			const codecs = value.toLowerCase().split(',').map(codec => codec.trim()).sort().join(',');
+			if (expected !== undefined && codecs !== expected) throw new ValidationError('The supplied recording codecs conflict with the declared audio format.');
+			expected = codecs;
+		}
+	}
+}
+
+export function checkMimeLayout(type: string, rate: number | undefined, channels: number | undefined) {
+	const layout = { rate, channels };
+	for (const [key, value] of mimeParameters(type)) {
+		if (key !== 'rate' && key !== 'channels') continue;
+		const expected = layout[key];
+		const count = Number(value);
+		if (!Number.isSafeInteger(count) || count <= 0 || expected !== undefined && count !== expected) {
+			throw new ValidationError('The supplied audio MIME layout conflicts with sourceFormat or inputAudioFormat.');
+		}
+		layout[key] = count;
+	}
+	return layout;
 }
 
 function textAt(bytes: Uint8Array, offset: number, text: string): boolean {
@@ -118,6 +146,28 @@ function ebmlEvidence(bytes: Uint8Array, view: DataView): HeaderEvidence {
 /** Plausible box headers can request more bytes. Padding alone does not identify the source. */
 export function paddedHeaderEvidence(bytes: Uint8Array, view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)): HeaderEvidence {
 	return movieEvidence(bytes, view) ?? ebmlEvidence(bytes, view);
+}
+
+const paddedHeaderLimit = 64 * 1024;
+
+export function nextPaddedPrefix(bytes: Uint8Array) {
+	if (audioContainer(bytes)) return undefined;
+	if (bytes.length < audioPrefixBytes) return audioPrefixBytes;
+	const needed = paddedHeaderEvidence(bytes);
+	if (typeof needed !== 'number' || needed > paddedHeaderLimit) return undefined;
+	// Grow geometrically so a long series of small boxes cannot cause repeated rescans for every box.
+	return Math.min(paddedHeaderLimit, Math.max(needed, bytes.length * 2));
+}
+
+/** A pending container header is not evidence for headerless PCM. Both preparation backends use the same bound. */
+export function preparedContainer(bytes: Uint8Array, mime?: string): string | undefined {
+	const container = audioContainer(bytes);
+	if (container || encodedAudioType(mime) || bytes.length < audioPrefixBytes) return container;
+	const evidence = paddedHeaderEvidence(bytes.subarray(0, paddedHeaderLimit));
+	if (typeof evidence === 'number' && mime === undefined) {
+		throw new ValidationError('Cannot identify audio after checking a plausible container header. Supply a Blob with its encoded media type, remove sourceFormat for a recording, or use an audio/pcm Blob or numeric PCM samples for raw audio.');
+	}
+	return typeof evidence === 'string' ? evidence : undefined;
 }
 
 function transportStream(bytes: Uint8Array, stride: number, offset: number): boolean {

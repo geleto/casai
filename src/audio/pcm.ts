@@ -39,14 +39,14 @@ export function float32ToPcm16(samples: Float32Array, signal?: AbortSignal): Pro
  * @experimental SDK-compatible linear resampling in workers; mono PCM16, without an anti-aliasing filter.
  * Parallel results may use shared backing memory. All workers finish writing before the promise resolves.
  */
-export async function resamplePcm16(audio: AudioBytes, inputRate: number, outputRate: number, signal?: AbortSignal): Promise<Uint8Array> {
+export async function resamplePcm16(audio: AudioBytes, inputRate: number, outputRate: number, signal?: AbortSignal, owned = false): Promise<Uint8Array> {
 	signal?.throwIfAborted();
 	positiveInteger(inputRate, 'inputRate'); positiveInteger(outputRate, 'outputRate');
 	const bytes = bytesOf(audio);
 	if (bytes.byteLength % 2) throw new ValidationError('PCM16 ends with an incomplete sample.');
 	if (inputRate === outputRate) return bytes;
 	const ratio = inputRate / outputRate;
-	return resamplePcm16Auto(bytes, ratio, Math.round(bytes.byteLength / 2 / ratio), signal);
+	return resamplePcm16Auto(bytes, ratio, Math.round(bytes.byteLength / 2 / ratio), signal, owned);
 }
 
 interface PcmStream<T> { audio: ReadableStream<T>; close?: (reason?: unknown) => Promise<void> }

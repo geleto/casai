@@ -51,7 +51,7 @@ describe('Phase 6 audio delivery', () => {
 		const speech = new Experimental_MockStreamingSpeechModelV4({ doStream: async () => ({
 			stream: convertArrayToReadableStream([{ type: 'audio', audio: bytes, audioFormat: format }, { type: 'finish' }]),
 		}) });
-		for (const job of ['allocate', 'toBase64']) {
+		for (const job of ['concatAudio', 'toBase64']) {
 			const abort = new AbortController(), reason = new Error(job);
 			// eslint-disable-next-line @typescript-eslint/unbound-method -- The observer calls the original method with the worker as receiver.
 			const post = Worker.prototype.postMessage;
@@ -60,7 +60,7 @@ describe('Phase 6 audio delivery', () => {
 				post.call(this, message, transfer);
 			});
 			try {
-				const run = job === 'allocate'
+				const run = job === 'concatAudio'
 					? Translator({ model: translation, inputAudioFormat: format, targetLanguage: 'fr' }).run({ audio: Uint8Array.of(0, 0), abortSignal: abort.signal })
 					: SpeechGenerator.asTool({ model: speech, text: 'hello', outputFormat: format, inputSchema: z.object({}) })
 						.execute({}, { toolCallId: 'test', messages: [], context: undefined, abortSignal: abort.signal });
@@ -153,7 +153,7 @@ describe('Phase 6 audio delivery', () => {
 			} finally { release(); }
 		});
 	}
-	it('preserves finite raw bytes in bounded frame-aligned chunks without changing caller streams', async () => {
+	it('bounds finite raw byte chunks and preserves chunks from caller streams', async () => {
 		const captured: Uint8Array[][] = [];
 		const inputs: ReadableStream<Uint8Array | string>[] = [];
 		const sdk = new MockTranscriptionModelV4({ doStream: async ({ audio }) => {
@@ -177,7 +177,9 @@ describe('Phase 6 audio delivery', () => {
 		const callerStream = convertArrayToReadableStream([source]);
 		await transcribe(callerStream);
 		assert.deepEqual(captured[2], [source]);
-		assert.equal(inputs[2], callerStream);
+		assert.equal(captured[2][0], source);
+		assert.equal(callerStream.locked, false);
+		await assert.rejects(transcribe(callerStream), /already been handed off/);
 		const tool = Transcriber.asTool({ model: sdk, audio: new Uint8Array(2), inputAudioFormat: format, inputSchema: z.object({}) });
 		await tool(convertArrayToReadableStream([source]));
 		assert.deepEqual(captured[3], [source]);

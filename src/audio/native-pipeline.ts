@@ -3,7 +3,7 @@ import type { NativeAv, NativeInput, NativeIO, NativeDecoder, NativeEncoder, Nat
 import { ValidationError } from '../errors.js';
 import { sampleFormat } from './pcm-format.js';
 import { readAudioPrefix } from './upload.js';
-import { audioContainer, audioMediaType, checkMimeLayout, encodedAudioType } from './source-evidence.js';
+import { audioMediaType, checkMimeLayout, encodedAudioType, nextPaddedPrefix, preparedContainer } from './source-evidence.js';
 import { type MovieHeader, observeMovieHeader, readMovieHeader, selectedMovieEdit, unverifiableMovie } from './movie-header.js';
 import { isMovieResource, openMovieResource } from './movie-resource.js';
 import { cleanVorbisHeaders, copyPauseMessage, oggOpusPackets, oggVorbisPackets, opusTime, webmOpusPackets } from './native-ogg-webm.js';
@@ -234,8 +234,8 @@ export async function* prepareNativeAudio(av: NativeAv, source: NativeAudioSourc
 			let pending: Uint8Array = new Uint8Array(0), readError: unknown;
 			let remainder: Uint8Array = new Uint8Array(0), eof = false;
 			if (settings.sourceFormat && !format) {
-				({ prefix: pending, remainder, eof } = await readAudioPrefix(reader, settings.abortSignal));
-				if (!audioContainer(pending)) applyRawLayout();
+				({ prefix: pending, remainder, eof } = await readAudioPrefix(reader, settings.abortSignal, nextPaddedPrefix));
+				if (!preparedContainer(pending)) applyRawLayout();
 			}
 			io = av.IOStream.create({
 				async read(size) {
@@ -268,7 +268,7 @@ export async function* prepareNativeAudio(av: NativeAv, source: NativeAudioSourc
 			nativeSource = io;
 		} else {
 			const demuxer = declared === 'audio/pcmu' ? 'mulaw' : declared === 'audio/pcma' ? 'alaw' : declared === 'audio/l16' ? 's16be' : undefined;
-			if (!format && (settings.sourceFormat || demuxer || declared === 'audio/pcm') && !audioContainer(source)) {
+			if (!format && (settings.sourceFormat || demuxer || declared === 'audio/pcm') && !preparedContainer(source, declared)) {
 				if (demuxer) {
 					throw new ValidationError(`For headerless ${declared}, set mediaSettings.format to "${demuxer}" and supply mediaSettings.options.sample_rate and mediaSettings.options.ch_layout for the recording.`);
 				}

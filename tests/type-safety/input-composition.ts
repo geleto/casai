@@ -87,3 +87,17 @@ const workflow = create.Function({ tools: { fixed }, execute: ({ fixed }) => {
 	return fixed();
 } });
 void workflow();
+
+const selectedPart: import('casai').SelectedFilePart = attachment;
+const selectedHistory: readonly import('casai').PromptMessage[] = [message];
+void agent.resume(selectedHistory);
+void Decision({ model: decision, questions: {}, state: [
+	{ type: 'text', text: 'inspect' }, { type: 'file', data: { type: 'data', data: selected }, mediaType: 'image/png' },
+	selectedPart,
+] });
+void Config.asTool({ inputSchema: z.object({ q: z.string() }), execute: ({ q }) => q,
+	needsApproval: input => input.q.length > 0, onInputAvailable: ({ input }) => { expectType<string>(input.q); } });
+void Config.asTool({ execute: () => 1, needsApproval: input => { expectType<Record<string, never>>(input); return false; } });
+
+const descriptorParent = Config.asTool({ inputSchema: z.object({ q: z.string() }) });
+void Config({ needsApproval: input => input.q.length > 0 }, descriptorParent);

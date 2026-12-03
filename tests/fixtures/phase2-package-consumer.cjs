@@ -114,12 +114,12 @@ import { realpathSync } from 'node:fs';
 import { create, z, streamSchema, collectStream, makeSharedIterable, raceLoaders, raceParent, overrideParent } from 'casai';
 import * as casai from 'casai';
 import { Output } from 'ai';
-import { MockLanguageModelV3, MockEmbeddingModelV4, convertArrayToReadableStream } from 'ai/test';
+import { MockLanguageModelV3, MockEmbeddingModelV4, MockTranscriptionModelV4, convertArrayToReadableStream } from 'ai/test';
 import { makeSharedIterable as nativeSharedIterable, raceLoaders as nativeRaceLoaders } from 'cascada-engine';
 import { create as foreignCreate, streamSchema as foreignStreamSchema, textStreamSchema as foreignTextStreamSchema } from './casai-copy/dist/index.js';
 for (const name of ['concatAudio', 'readWav', 'writeWav', 'pcm16ToFloat32', 'float32ToPcm16', 'resamplePcm16', 'resamplePcm16Stream', 'preparePcmStream', 'prepareAudio']) assert.equal(name in casai, false);
 await assert.rejects(import('casai/node-av'), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' });
-await assert.rejects(create.Transcriber.loadsAudio({ model: {}, inputAudioFormat: { type: 'audio/pcm', rate: 24000 } })(new Uint8Array(4)), casai.ConfigError);
+await assert.rejects(create.Transcriber.loadsAudio({ model: new MockTranscriptionModelV4({ doStream: () => assert.fail('Unexpected dispatch') }), inputAudioFormat: { type: 'audio/pcm', rate: 24000 } })(new Uint8Array(4)), casai.ConfigError);
 assert.notEqual(create.Function, foreignCreate.Function);
 assert.equal('VoiceSessionSetup' in casai, false);
 assert.equal('VoiceSessionSetup' in create, false);
@@ -289,18 +289,17 @@ create.LLMAgent({ model: 'test', prompt: 'ready' }, { config: validSelection });
   fs.mkdirSync(missingNative);
   fs.writeFileSync(path.join(missingNative, 'package.json'), JSON.stringify({ name: 'node-av', type: 'module', main: 'index.js' }));
   fs.writeFileSync(path.join(missingNative, 'index.js'), "throw new Error('installed native backend failed');\n");
-  fs.writeFileSync(path.join(temporary, 'broken-native.mjs'), `import assert from 'node:assert/strict';
-import { Transcriber } from 'casai';
-await assert.rejects(Transcriber.loadsAudio({ model: {}, inputAudioFormat: { type: 'audio/pcm', rate: 24000 } })(new Uint8Array(4)), /installed native backend failed/);`);
-  run(process.execPath, ['broken-native.mjs']);
-  console.log(run(process.execPath, [path.join(workspace, 'tests/fixtures/phase6-node-bundles.mjs'), '--dist', '--broken']));
   fs.writeFileSync(path.join(temporary, 'native-load-failure.mjs'), `import assert from 'node:assert/strict';
 import { ConfigError, Transcriber } from 'casai';
+import { MockTranscriptionModelV4 } from 'ai/test';
+const model = new MockTranscriptionModelV4({ doStream: () => assert.fail('Unexpected dispatch') });
 const bytes = new Uint8Array(4), inputAudioFormat = { type: 'audio/pcm', rate: 24000 };
 for (const settings of [{ inputAudioFormat }, { fileAudioTarget: { format: 'wav', codec: 'pcm_s16le' } }]) {
-  const action = () => Transcriber.loadsAudio({ model: {}, ...settings })(bytes);
+  const action = () => Transcriber.loadsAudio({ model, ...settings })(bytes);
   await assert.rejects(action, error => !(error instanceof ConfigError) && new RegExp(process.argv[2]).test(error.message));
 }`);
+  run(process.execPath, ['native-load-failure.mjs', 'installed native backend failed']);
+  console.log(run(process.execPath, [path.join(workspace, 'tests/fixtures/phase6-node-bundles.mjs'), '--dist', '--broken']));
   for (const [name, entry, code, expected] of [
     ['missing entry', 'missing.js', '', 'missing.js'],
     ['missing transitive dependency', 'index.js', "import './missing-dependency.js';", 'missing-dependency.js'],

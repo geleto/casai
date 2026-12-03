@@ -29,6 +29,7 @@ function createEmbedder(config: RuntimeComponentConfig) {
 		if (request.input == null) throw new ValidationError('Embedder requires input.');
 		const { input, ...settings } = request as Settings;
 		if (typeof input !== 'string') {
+			if (!Array.isArray(input) || !input.every(value => typeof value === 'string')) throw new ValidationError('Embedder input must be text or an array of strings.');
 			const result = await embedMany({ ...settings, values: [...input] });
 			return tool ? result.embeddings : result;
 		}

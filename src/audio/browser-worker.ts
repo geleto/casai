@@ -4,7 +4,8 @@ import { isAsyncIterable, isAudioBufferSource, isWebBlob, isWebStream } from '..
 import { createAudioInput, copyAudioPlanes } from './buffer-copy.js';
 import { audioChunks } from './upload.js';
 import type { PcmFormat } from './pcm.js';
-import type { AudioSource, PrepareAudioSettings, PreparedAudio, PreparedAudioFor } from './preparation.js';
+import { checkPcmOutput, type AudioSource, type PrepareAudioSettings, type PreparedAudio, type PreparedAudioFor } from './preparation.js';
+import { pcmFrameSize } from './pcm-format.js';
 
 export type BrowserSource = string | Blob | Uint8Array | Uint8Array[] | ReadableStream<Uint8Array>;
 export type BrowserRequest = { type: 'open'; source: BrowserSource; layout?: PcmFormat | undefined; settings: Omit<PrepareAudioSettings, 'abortSignal'> }
@@ -141,9 +142,19 @@ export async function openBrowserWorker<T extends PrepareAudioSettings>(source: 
 		} else if (isWebBlob(source)) input = source;
 		else if (typeof source === 'string') input = source;
 		else {
+			const planes = isAudioBufferSource(source);
+			if (layout && inputAudioFormat) {
+				const stride = pcmFrameSize(layout);
+				const frames = planes ? source.length : ArrayBuffer.isView(source) ? source.byteLength / stride : undefined;
+				if (frames !== undefined && Number.isSafeInteger(frames) && frames >= 0) {
+					checkPcmOutput(frames * stride, layout, inputAudioFormat, maxPreparedAudioBytes);
+				}
+			}
 			const staging = createAudioInput(size => request({ type: 'allocate', byteLength: size }) as Promise<Uint8Array<ArrayBuffer>>, signal);
-			if (isAudioBufferSource(source)) input = await copyAudioPlanes(source, staging.copy);
-			else if (ArrayBuffer.isView(source)) input = await staging.copy(new Uint8Array(source.buffer, source.byteOffset, source.byteLength));
+			if (planes) {
+				const channels = await copyAudioPlanes(source, staging.copy);
+				input = channels.length === 1 ? channels[0] : channels;
+			} else if (ArrayBuffer.isView(source)) input = await staging.copy(new Uint8Array(source.buffer, source.byteOffset, source.byteLength));
 			else if (isArrayBuffer(source)) input = await staging.copy(new Uint8Array(source));
 			else throw new ValidationError('Unsupported browser audio source.');
 			transfer = staging.transfer;

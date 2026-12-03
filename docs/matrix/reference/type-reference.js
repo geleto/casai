@@ -29,7 +29,7 @@ export const typeReference = {
   },
   ImageInput: { description: 'Image bytes, a base64 or URL string, an HTTP(S) URL object, File/Blob, an SDK generated image or a serialized file with mediaType and base64.' },
   PromptMessage: { description: 'A model message. A tagged inline file in user or assistant content, or in a tool result with content output, also accepts a selected File/Blob, generated file or serialized file.' },
-  AudioFilePayload: { description: 'A serialized file with mediaType and base64. A speech payload can carry its observed audioFormat. Supply sourceFormat for PCM conversion.' },
+  AudioFilePayload: { description: 'A serialized file with mediaType and base64. A speech payload can carry its observed audioFormat. Ordinary calls can forward compatible raw audio directly. On .loadsAudio, headerless PCM requires sourceFormat with sample rate, channel count and encoding.' },
   DecisionState: {
     display: 'string | Readonly<JSONObject> | readonly DecisionStatePart[]',
     description: 'Text, a JSON object, or an ordered array of text, file and JSON parts. For example, `{ type: "text", text: "The delivery arrived late." }` supplies text, and `{ type: "json", value: { rating: 2 } }` supplies JSON.',

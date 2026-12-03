@@ -6,9 +6,9 @@ import type { ConfigForMode } from '../types/factory-config.js';
 import type { CanOmitComponentInput } from '../types/component-input.js';
 import type { CallableComponent, SourceArguments, SourceSettings, SourceComponentConfig, BaseRunSettings, Configured } from '../types/component.js';
 import { generateImage, type GeneratedFile } from 'ai';
-import { isFilePayload } from '../runtime/attachments.js';
+import { fileData, isFilePayload } from '../runtime/attachments.js';
 import { isWebBlob, isWebURL, readBlob } from '../runtime/web-input.js';
-import { encodeBase64 } from '../audio.js';
+import { concatAudio } from '../audio.js';
 import { detectMediaType, isArrayBuffer, isFullMediaType, isUint8Array, type DataContent } from '@ai-sdk/provider-utils';
 import { createComponentFactory, textModifiers, textModes } from './component-factory.js';
 import { createComponentRuntime, sdkRequest } from '../runtime/component-call.js';
@@ -71,10 +71,10 @@ async function imageData(input: SelectedImage, signal?: AbortSignal): Promise<Da
 	const type: unknown = blob ? input.type : input.mediaType;
 	const label = typeof type === 'string' ? type.split(';', 1)[0].trim().toLowerCase() : '';
 	const mediaType = label.startsWith('image/') && isFullMediaType(label) ? label : undefined;
-	if (!blob && !('uint8Array' in input)) return mediaType ? `data:${mediaType};base64,${input.base64}` : input.base64;
-	const bytes = blob ? new Uint8Array(await readBlob(input, signal)) : input.uint8Array;
+	const bytes = blob ? new Uint8Array(await readBlob(input, signal)) : fileData(input);
+	if (typeof bytes === 'string') return mediaType ? `data:${mediaType};base64,${bytes}` : bytes;
 	if (!mediaType || mediaType === (detectMediaType({ data: bytes, topLevelType: 'image' }) ?? 'image/png')) return bytes;
-	return `data:${mediaType};base64,${await encodeBase64(bytes, signal)}`;
+	return `data:${mediaType};base64,${await concatAudio([bytes], signal, { base64: true })}`;
 }
 
 export interface Types<P extends PromptType, T, A extends boolean> {
@@ -103,7 +103,7 @@ function createImageGenerator(config: RuntimeComponentConfig) {
 				if (isSelectedImage(image)) (images ??= prompt.images.slice())[index] = await imageData(image, signal);
 			}
 			const mask = isSelectedImage(prompt.mask) ? await imageData(prompt.mask, signal) : prompt.mask;
-			if (images || mask !== prompt.mask) settings.prompt = { ...prompt, images: images ?? prompt.images, mask };
+			if (images || mask !== prompt.mask) settings.prompt = { ...prompt, images: images ?? prompt.images, ...(mask === undefined ? {} : { mask }) };
 		}
 		signal?.throwIfAborted();
 		const result = await generateImage(settings as NativeSettings);

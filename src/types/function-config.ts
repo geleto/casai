@@ -72,9 +72,9 @@ type AnyConfigExecute<T> = {
 	callback(input: DeclaredInput<T> | DeclaredInput<T, true>): DeclaredOutput<OutputSchemaOf<T>>;
 }['callback'];
 
-export type AnyConfigExecuteContext<T, TActual = EmptyMap,
+export type AnyConfigExecuteContext<T, TActual = EmptyMap, AsTool extends boolean = false,
 	TResolved = MergedConfig<T, Pick<TActual, 'execute' & keyof TActual>>,
-> = 'toolContextSchema' extends keyof T ? ToolExecuteContext<TResolved> : { execute?: AnyConfigExecute<TResolved> } & Pick<configs.ToolProperties<any, any, ToolContextFromConfig<TResolved>>, 'description'>;
+> = AsTool extends true ? ToolExecuteContext<TResolved & EnabledToolMode> : 'toolContextSchema' extends keyof T ? ToolExecuteContext<TResolved> : { execute?: AnyConfigExecute<TResolved> } & Pick<configs.ToolProperties<any, any, ToolContextFromConfig<TResolved>>, 'description'>;
 
 export type FunctionImplementation<
 	InputSchema extends SchemaType<Record<string, any>> | undefined,

@@ -1,0 +1,155 @@
+# AI SDK audio streaming bug reports
+
+The three reports below use the public AI SDK directly. They require no Casai installation, credentials, network requests to a model, or changes to an SDK checkout. The observed versions were `ai@7.0.183`, `@ai-sdk/provider@4.0.39`, and `@ai-sdk/provider-utils@5.0.85` on Windows with Node 24.14.1. The original browser comparison used Chromium 149.0.7827.55. The standalone cancellation example also reproduced on Chrome 158.0.8127.89. All three standalone examples were rerun on Node 24.14.1.
+
+In an empty directory, install the tested dependencies with `npm install --save-exact ai@7.0.183 @ai-sdk/provider@4.0.39 @ai-sdk/provider-utils@5.0.85`. Save each example in its own file.
+
+## 1. Transcription telemetry retains the original audio reader
+
+**Impact.** Enabling a transcription telemetry integration locks an input after EOF. When a provider reads one chunk and finishes, a pending lookahead read can also keep the microphone open and prevent the caller from cancelling it.
+
+Run `node telemetry.mjs`.
+
+```js
+import { experimental_streamTranscribe as transcribe } from 'ai'
+import { MockTranscriptionModelV4, convertArrayToReadableStream } from 'ai/test'
+
+for (const enabled of [false, true]) {
+  for (const finite of [true, false]) {
+    let pulls = 0, cancels = 0, reportedBytes
+    const original = new ReadableStream({
+      pull(c) {
+        if (++pulls === 1) c.enqueue(Uint8Array.of(1, 0))
+        if (finite) c.close()
+      },
+      cancel() { cancels++ }
+    }, { highWaterMark: 0 })
+    const model = new MockTranscriptionModelV4({
+      async doStream({ audio }) {
+        const reader = audio.getReader()
+        try {
+          await reader.read()
+          if (finite) await reader.read()
+        } finally { reader.releaseLock() }
+        return { stream: convertArrayToReadableStream([
+          { type: 'finish', text: 'heard', segments: [], durationInSeconds: 1 }
+        ]) }
+      }
+    })
+    const result = transcribe({
+      model, audio: original, inputAudioFormat: { type: 'audio/pcm', rate: 16000 },
+      telemetry: { integrations: enabled ? [{
+        experimental_onStreamTranscriptionEnd(e) { reportedBytes = e.audio.byteLength }
+      }] : [] }
+    })
+    const text = await result.text
+    const locked = original.locked
+    let cancelError
+    if (!finite) await original.cancel('stop capture').catch(e => { cancelError = e.name })
+    console.log({ enabled, finite, text, reportedBytes, locked, pulls, cancels, cancelError })
+  }
+}
+```
+
+**Expected.** The finite original is unlocked at EOF. Once the provider relinquishes a still-open source, it can be cancelled exactly once. The telemetry callback reports the two received bytes.
+
+**Observed.** Both cases produced `heard`. With telemetry enabled the finite original remained locked after a correct two-byte report. The open original received a second pull, remained locked, and rejected host cancellation with `TypeError` and zero producer cancellations. Disabling telemetry unlocked the finite stream and let the host cancel the open stream. Explicit cancellation by the provider propagated its original reason and waited for an asynchronous producer cleanup.
+
+**Likely owner and regression test.** In the SDK's `src/transcribe/stream-transcribe.ts`, the counting stream takes an original reader in `pull`. Dispose of that reader on EOF, error, cancellation and when the operation finishes while a read is outstanding. Keep one native result consumer. Assert the count, original lock, exact reason and completion of delayed producer cleanup with telemetry both enabled and disabled.
+
+## 2. Cancelling an audio result before the provider responds leaves the Chromium invocation running
+
+**Impact.** Dismissing a pending stream view in Chromium can leave the provider working, the input locked and final result promises pending. The affected APIs are `experimental_streamTranscribe`, `experimental_streamTranslate` and `experimental_streamSpeech`. Speech exposes the issue through both `fullStream` and `audioStream`.
+
+Save this as `cancel.mjs`. Run it with Node for the passing control. To run it in Chromium, install `esbuild@0.28.2`, run `npx esbuild cancel.mjs --bundle --platform=browser --format=esm --outfile=cancel.js`, and serve an HTML file containing `<script type="module" src="./cancel.js"></script>` from the same directory (for example, `python -m http.server 8000 --bind 127.0.0.1`). Open the page and inspect its console.
+
+```js
+import { experimental_streamSpeech as speech } from 'ai'
+
+const app = new AbortController()
+const entered = Promise.withResolvers()
+const stop = new Error('user stopped playback')
+let providerSignal, cancelledWith, final = 'pending'
+const text = new ReadableStream({
+  start(c) { c.enqueue('first') },
+  cancel(reason) { cancelledWith = reason }
+}, { highWaterMark: 0 })
+const model = {
+  provider: 'test', modelId: 'speech', specificationVersion: 'v4',
+  async doStream({ text, abortSignal }) {
+    providerSignal = abortSignal
+    const reader = text.getReader()
+    try {
+      await reader.read()
+      const stopped = new Promise(r => abortSignal.addEventListener('abort', r, { once: true }))
+      entered.resolve()
+      await stopped
+      await reader.cancel(abortSignal.reason)
+      throw abortSignal.reason
+    } finally { reader.releaseLock() }
+  }
+}
+const result = speech({ model, text, abortSignal: app.signal })
+const reader = result.fullStream.getReader()
+const read = reader.read().catch(() => {})
+const metadata = Promise.resolve(result.usage).then(
+  () => { final = 'success' }, e => { final = e === stop ? 'stop' : e.message }
+)
+await entered.promise
+const cancel = reader.cancel(stop).catch(() => {})
+await new Promise(r => setTimeout(r, 300))
+console.log({ providerAborted: providerSignal.aborted, sameReason: cancelledWith === stop,
+  originalLocked: text.locked, final })
+app.abort(stop) // Release any blocked invocation after measurement.
+await Promise.all([read, cancel, metadata])
+reader.releaseLock()
+```
+
+**Expected.** Once the output consumer cancels, the provider's signal aborts with the same reason, the cooperative provider releases the original, and the final result rejects.
+
+**Observed.** Before the provider returned a stream, eight Chromium comparisons across the three APIs and their Casai callers closed the output read. None signalled the provider. All original sources stayed locked and all observed final promises stayed pending. In Node, output cancellation worked. Explicit application abort worked on both hosts with the original reason. Cancelling in Chromium after the provider had emitted its first output also worked.
+
+**Likely owner and regression test.** Exercise cancellation of an already-selected native output view before the provider response is connected to its pipe. The SDK's transform cancellation hook did not reach the invocation controller on the tested Chromium implementation. An isolated SDK trial that connected view cancellation to that controller passed the same Chromium and Node probes. Verify both speech views, the two recording APIs, no extra reads, and the opposite ordering with an established pipe. Applications can pass and abort their own per-call controller on the affected SDK.
+
+## 3. Streaming speech retains one application abort listener per settled call
+
+**Impact.** Reusing a session signal across speech calls retains completed invocations until the application aborts. Aborting later performs work on each settled output.
+
+Run `node speech-listeners.mjs`.
+
+```js
+import { getEventListeners } from 'node:events'
+import { setImmediate as nextTurn } from 'node:timers/promises'
+import { experimental_streamSpeech as speech } from 'ai'
+import { convertArrayToReadableStream } from 'ai/test'
+
+const session = new AbortController()
+let calls = 0
+const model = {
+  provider: 'test', modelId: 'speech', specificationVersion: 'v4',
+  async doStream() {
+    if (++calls % 3 === 0) throw Error('provider failure')
+    return { stream: convertArrayToReadableStream([
+      { type: 'audio', audio: Uint8Array.of(1, 2), audioFormat: { type: 'audio/pcm', rate: 16000 } },
+      { type: 'finish' }
+    ]) }
+  }
+}
+for (let i = 0; i < 12; i++) {
+  const text = new ReadableStream({ start(c) { c.enqueue('hello'); c.close() } })
+  const result = speech({ model, text, abortSignal: session.signal })
+  try { for await (const _ of result.fullStream) {} } catch {}
+  try { await result.usage } catch {}
+  await nextTurn()
+  console.log(getEventListeners(session.signal, 'abort').length)
+}
+session.abort()
+```
+
+**Expected.** After each completed or failed call the listener count returns to the starting value. One active call still observes the session abort.
+
+**Observed.** The counts increased from 1 to 12 across eight successes and four provider failures. In a separate control, the thirteenth active call raised the count to 13. A single abort caused 14 writable abort attempts while preserving the active call's error identity. An isolated SDK trial detached the handler on settlement, producing zero listeners between calls, one while active and two writable abort attempts on session abort.
+
+**Likely owner and regression test.** In `src/generate-speech/stream-speech.ts`, retain the reference to the application abort handler and remove it when the native pipe settles or the result is cancelled. Repeat the loop with successful completion, provider failure and early cancellation, then abort a still-pending provider and check the original error identity.
+
+These results qualify the pinned SDK only. Rerun the direct examples against an upstream candidate before closing these release gates.

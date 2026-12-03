@@ -1,4 +1,4 @@
-import { isRecord } from '@ai-sdk/provider-utils';
+import { isRecord, isUint8Array } from '@ai-sdk/provider-utils';
 import type { GeneratedFile } from 'ai';
 import { type ConfigError, ValidationError } from '../errors.js';
 import type { FilePayload } from '../types/result.js';
@@ -7,6 +7,17 @@ import { isWebBlob, readBlob } from './web-input.js';
 /** Check the public shape without invoking either of a generated file's lazy getters. */
 export function isFilePayload(value: unknown): value is FilePayload | GeneratedFile {
 	return isRecord(value) && 'mediaType' in value && 'base64' in value;
+}
+
+export function fileBase64(file: FilePayload | GeneratedFile): string {
+	const data = file.base64;
+	if (typeof data !== 'string') throw new ValidationError('A file payload requires base64 text.');
+	return data;
+}
+
+export function fileData(file: FilePayload | GeneratedFile): Uint8Array | string {
+	const bytes = 'uint8Array' in file ? file.uint8Array : undefined;
+	return isUint8Array(bytes) ? bytes : fileBase64(file);
 }
 
 function mapChanged(values: unknown[], replace: (value: unknown) => unknown): unknown[] {
@@ -32,8 +43,7 @@ export function attachmentInput(input: unknown, shape: 'messages' | 'parts', Err
 		const data = { ...part.data, data: '' as string | ArrayBuffer };
 		reads.push(async signal => {
 			signal?.throwIfAborted();
-			data.data = blob ? await readBlob(selected, signal) : selected.base64;
-			if (!blob && typeof data.data !== 'string') throw new ValidationError('A file payload requires base64 text.');
+			data.data = blob ? await readBlob(selected, signal) : fileBase64(selected);
 		});
 		return { ...part, data, mediaType, ...(filename === undefined ? {} : { filename }) };
 	}

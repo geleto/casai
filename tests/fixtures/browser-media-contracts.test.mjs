@@ -746,7 +746,8 @@ test('browser native-only settings and invalid URLs fail before source ownership
     let pulls = 0;
     const upload = new ReadableStream({ pull() { pulls++; } }, { highWaterMark: 0 });
     const shared = Config.loadsAudio({ mediaSettings: { track: 0 }, sourceFormat: { sampleRate: 24000, channels: 1 } });
-    const options = { model: {}, inputAudioFormat: { type: 'audio/pcm', rate: 24000 } };
+    const model = { specificationVersion: 'v4', provider: 'fixture', modelId: 'unreached', doStream() { throw Error('Unexpected dispatch'); } };
+    const options = { model, inputAudioFormat: { type: 'audio/pcm', rate: 24000 } };
     const read = Transcriber(options, shared);
     const translate = Translator({ ...options, targetLanguage: 'en', audio: 'https://casai.test/recording' }, Config.loadsAudio({}));
     const outcomes = [];

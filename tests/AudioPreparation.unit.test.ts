@@ -3,6 +3,8 @@ import { sdkPcm } from './pcm-reference.js';
 import { asMonoPcm16, float32ToPcm16, resamplePcm16, preparePcmStream, readWav, writeWav, type PcmFormat } from '../src/audio/pcm.js';
 import { ConfigError, ValidationError } from '../src/index.js';
 import { concatAudio } from '../src/audio.js';
+import { nextPaddedPrefix, preparedContainer } from '../src/audio/source-evidence.js';
+import { createPcmFrames } from '../src/audio/pcm-frames.js';
 
 async function collect(stream: ReadableStream<Uint8Array>) {
 	const chunks: Uint8Array[] = [];
@@ -17,6 +19,36 @@ function chunks(bytes: Uint8Array, size: number) {
 	} }, { highWaterMark: 0 });
 }
 describe('Explicit PCM and WAV preparation', () => {
+	it('distinguishes padded movie evidence from headerless PCM within the shared probe limit', () => {
+		const movie = Buffer.alloc(4096 + 20);
+		movie.writeUInt32BE(4096); movie.write('free', 4);
+		movie.writeUInt32BE(20, 4096); movie.write('ftypisom', 4100);
+		const prefix = movie.subarray(0, 4096);
+		assert.equal(nextPaddedPrefix(prefix), 8192);
+		assert.throws(() => preparedContainer(prefix), /plausible container header/);
+		assert.equal(preparedContainer(prefix, 'audio/pcm'), undefined);
+		assert.equal(preparedContainer(movie), 'audio/mp4');
+		assert.equal(nextPaddedPrefix(movie), undefined);
+		movie.writeUInt32BE(65536);
+		assert.equal(nextPaddedPrefix(prefix), undefined);
+	});
+
+	it('copies the incomplete frame while preserving aligned input ranges', () => {
+		const align = createPcmFrames(), first = Buffer.of(1, 2), rest = Buffer.from([4, 5, 6, 7, 8, 9, 10, 11, 12]);
+		assert.deepEqual([...align(first, 4, 8)], []);
+		first.fill(0);
+		assert.deepEqual([...align(Buffer.alloc(0), 4, 8)], []);
+		assert.deepEqual([...align(Buffer.of(3), 4, 8)], []);
+		const [firstBlock, last] = [...align(rest, 4, 8)];
+		assert(Array.isArray(firstBlock) && last instanceof Uint8Array);
+		assert.deepEqual([...firstBlock[0]], [1, 2, 3, 4]);
+		assert.deepEqual([...firstBlock[1]], [5, 6, 7, 8]);
+		assert.deepEqual([...last], [9, 10, 11, 12]);
+		assert.equal(firstBlock[1].buffer, rest.buffer); assert.equal(last.buffer, rest.buffer);
+		assert.deepEqual([...align(undefined, 4)], []);
+		assert.deepEqual([...align(Buffer.of(1), 4)], []);
+		assert.throws(() => [...align(undefined, 4)], /incomplete audio frame/);
+	});
 	it('checks browser capabilities and effective settings before reading media', async () => {
 		const native = await import('../src/audio/native.js');
 		assert.equal(typeof native.prepareAudio, 'function');

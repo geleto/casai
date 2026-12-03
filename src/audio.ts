@@ -44,20 +44,22 @@ type CheckByteLayout<Input, Config, Layout> = [Exclude<Layout, undefined>] exten
 				: ConfigValue<Config, typeof sourceMode> extends 'audio-resource' ? unknown
 					: 'Headerless bytes require sourceFormat.encoding.';
 
-/** Join byte/base64 chunks into ordinary, transferable bytes in a worker. One chunk copies shared data for fetch, Blob or WebCrypto. */
-export async function concatAudio(chunks: readonly (Uint8Array | string)[], signal?: AbortSignal): Promise<Uint8Array<ArrayBuffer>> {
+type AudioParts = readonly (Uint8Array | string)[];
+
+/** Only collection owns and can transfer its snapshots. Other callers keep their input storage. */
+export function concatAudio(chunks: AudioParts, signal?: AbortSignal, options?: { base64?: false; owned?: boolean }): Promise<Uint8Array<ArrayBuffer>>;
+export function concatAudio(chunks: AudioParts, signal: AbortSignal | undefined, options: { base64: true; owned?: boolean }): Promise<string>;
+export async function concatAudio(chunks: AudioParts, signal?: AbortSignal, { base64 = false, owned = false }: { base64?: boolean; owned?: boolean } = {}) {
 	signal?.throwIfAborted();
-	if (chunks.length === 0) return new Uint8Array(0);
-	return runPcm('concatAudio', async copy => {
+	if (!chunks.length) return base64 ? '' : new Uint8Array(0);
+	return runPcm(base64 ? 'toBase64' : 'concatAudio', async (copy, transfer) => {
 		const inputs: (Uint8Array | string)[] = [];
-		for (const chunk of chunks) inputs.push(await copy(chunk));
+		for (const chunk of chunks) {
+			if (owned && typeof chunk !== 'string' && chunk.buffer instanceof ArrayBuffer) {
+				transfer.push(chunk.buffer);
+				inputs.push(chunk);
+			} else inputs.push(await copy(chunk));
+		}
 		return [inputs];
 	}, signal);
-}
-
-/** Encode selected media off the calling thread. */
-export async function encodeBase64(bytes: Uint8Array, signal?: AbortSignal): Promise<string> {
-	signal?.throwIfAborted();
-	if (bytes.byteLength === 0) return '';
-	return runPcm('toBase64', async copy => [await copy(bytes)], signal);
 }

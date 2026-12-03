@@ -1,7 +1,7 @@
 import { experimental_streamTranslate as streamTranslate } from 'ai';
 import type { Experimental_StreamTranslationResult as StreamTranslationResult } from 'ai';
 import { sourceMode, streamMode } from '../config/modifiers.js';
-import { encodeBase64, concatAudio, type AudioCallFormat, type CheckPcmLayout, type PcmInputSettings, type RawAudio } from '../audio.js';
+import { concatAudio, type AudioCallFormat, type CheckPcmLayout, type PcmInputSettings, type RawAudio } from '../audio.js';
 import { ConfigError, ValidationError } from '../errors.js';
 import { createComponentFactory, audioInputModifiers, audioInputModes, type SourceFactory } from './component-factory.js';
 import { createComponentRuntime, type RuntimeComponentConfig } from '../runtime/component-call.js';
@@ -51,15 +51,16 @@ export interface Types<P extends PromptType, T, A extends boolean, Input = unkno
 	runCheck: CheckPcmLayout<import('../types/component.js').RunInput<'Translator', P, T, Call>, import('../types/config-validation.js').ResolvedRunConfig<T, Call>>
 		& (P extends 'audio-resource' ? CheckLoadedFormat<P, ConfigValue<Call, 'inputAudioFormat'>> : unknown);
 }
-async function collect(result: StreamTranslationResult, signal?: AbortSignal): Promise<TranslationResult> {
+async function collect(result: StreamTranslationResult, signal?: AbortSignal, tool?: ToolInvocation): Promise<TranslationResult | TranslationToolResult> {
 	const chunks: (Uint8Array | string)[] = [];
 	for await (const part of result.fullStream) {
-		if (part.type === 'audio' && part.audio.length > 0) chunks.push(part.audio);
+		if (part.type === 'audio' && part.audio.length > 0) chunks.push(typeof part.audio === 'string' ? part.audio : new Uint8Array(part.audio));
 	}
 	const [sourceText, translationText, durationInSeconds, usage, warnings, response, providerMetadata] = await Promise.all([
 		result.sourceText, result.translationText, result.durationInSeconds, result.usage, result.warnings, result.response, result.providerMetadata,
 	]);
-	return { audio: await concatAudio(chunks, signal), sourceText, translationText, durationInSeconds, usage, warnings, response, providerMetadata };
+	if (tool) return { sourceText, translationText, audio: await concatAudio(chunks, signal, { base64: true, owned: true }), durationInSeconds };
+	return { audio: await concatAudio(chunks, signal, { owned: true }), sourceText, translationText, durationInSeconds, usage, warnings, response, providerMetadata };
 }
 function validate(config: Record<PropertyKey, unknown>) {
 	validateAudioSettings(config, false, ConfigError);
@@ -76,8 +77,7 @@ function create(config: RuntimeComponentConfig) {
 			const stream = streamTranslate(settings as Parameters<typeof streamTranslate>[0]);
 			accepted();
 			if (config[streamMode]) return releaseOnAudioFinish(stream, close);
-			const result = await collect(stream, signal);
-			return tool ? { sourceText: result.sourceText, translationText: result.translationText, audio: await encodeBase64(result.audio, signal), durationInSeconds: result.durationInSeconds } : result;
+			return collect(stream, signal, tool);
 		}, config[streamMode] ? undefined : signal);
 	}
 	return runtime.callable(invoke, args => {

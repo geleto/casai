@@ -2,8 +2,7 @@ import type { AudioBytes } from '../audio.js';
 import type { PcmFormat } from './pcm.js';
 import { ValidationError } from '../errors.js';
 import { pcmFrameSize as frameSize, sampleBytes } from './pcm-format.js';
-import { convertBase64ToUint8Array } from '@ai-sdk/provider-utils';
-export { convertUint8ArrayToBase64 as toBase64 } from '@ai-sdk/provider-utils';
+import { convertBase64ToUint8Array, convertUint8ArrayToBase64 } from '@ai-sdk/provider-utils';
 export { resamplePcm16Range as resample } from './pcm-resample.js';
 
 /** Allocate large input staging in a worker, then transfer it for bounded filling. */
@@ -36,20 +35,27 @@ function encodeSample(sample: number): number {
 }
 
 /** Web Audio exposes one Float32 array per channel. Make one interleaved recording in the worker. */
-export function interleaveChannels(planes: Uint8Array[]): Uint8Array<ArrayBuffer> {
-	const samples = new Float32Array(planes[0].byteLength / 4 * planes.length);
+export function interleaveChannels(planes: Uint8Array[], samples = new Float32Array(planes[0].byteLength / 4 * planes.length)): Uint8Array<ArrayBuffer> {
 	for (const [channel, plane] of planes.entries()) {
 		const values = new Float32Array(plane.buffer, plane.byteOffset, plane.byteLength / 4);
 		for (let i = 0; i < values.length; i++) samples[i * planes.length + channel] = values[i];
 	}
-	return new Uint8Array(samples.buffer);
+	return new Uint8Array(samples.buffer, samples.byteOffset, samples.byteLength);
 }
 
 /** Read interleaved frames in their declared endianness, including unaligned byte views. */
-export function monoPcm16(bytes: Uint8Array, format: PcmFormat): Uint8Array {
+export function monoPcm16(bytes: Uint8Array | Uint8Array[], format: PcmFormat, destination?: Uint8Array): Uint8Array {
+	if (Array.isArray(bytes)) {
+		const planes = bytes.map(plane => new Float32Array(plane.buffer, plane.byteOffset, plane.byteLength / 4));
+		return mixFrames(planes[0].length, planes.length, (frame, channel) => planes[channel][frame], destination);
+	}
 	const frame = frameSize(format);
 	if (bytes.length % frame) throw new ValidationError('PCM ends with an incomplete audio frame.');
-	if (format.encoding === 'pcm_s16le' && format.channels === 1) return bytes;
+	if (format.encoding === 'pcm_s16le' && format.channels === 1) {
+		if (!destination) return bytes;
+		destination.set(bytes);
+		return destination;
+	}
 	const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 	const width = sampleBytes[format.encoding];
 	const read = {
@@ -60,17 +66,24 @@ export function monoPcm16(bytes: Uint8Array, format: PcmFormat): Uint8Array {
 		pcm_f32le: (i: number) => view.getFloat32(i, true),
 		pcm_f64le: (i: number) => view.getFloat64(i, true),
 	}[format.encoding];
-	const result = new Uint8Array(bytes.length / frame * 2), output = new DataView(result.buffer);
-	for (let i = 0, offset = 0; i < bytes.length; i += frame, offset += 2) {
+	return mixFrames(bytes.length / frame, format.channels, (index, channel) => read(index * frame + channel * width), destination);
+}
+
+function mixFrames(frames: number, channels: number, read: (frame: number, channel: number) => number, result: Uint8Array = new Uint8Array(frames * 2)): Uint8Array {
+	const output = new DataView(result.buffer, result.byteOffset, result.byteLength);
+	for (let frame = 0; frame < frames; frame++) {
 		let sum = 0;
-		for (let c = 0; c < format.channels; c++) sum += read(i + c * width);
-		output.setInt16(offset, encodeSample(sum / format.channels), true);
+		for (let channel = 0; channel < channels; channel++) sum += read(frame, channel);
+		output.setInt16(frame * 2, encodeSample(sum / channels), true);
 	}
 	return result;
 }
 
-/** Read bounded RIFF/WAVE chunks without changing PCM samples. Other containers need native preparation. */
-export function readWav(audio: AudioBytes): { audio: Uint8Array; format: PcmFormat } {
+interface WavData { audio: Uint8Array; format: PcmFormat }
+/** A bounded scan returns a single stored range or leaves longer scans and concatenation to the worker. */
+export function readWav(audio: AudioBytes, maxHeaders: number): WavData | undefined;
+export function readWav(audio: AudioBytes): WavData;
+export function readWav(audio: AudioBytes, maxHeaders?: number): WavData | undefined {
 	const bytes = bytesOf(audio);
 	const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 	const tag = (offset: number) => String.fromCharCode(...bytes.subarray(offset, offset + 4));
@@ -83,7 +96,9 @@ export function readWav(audio: AudioBytes): { audio: Uint8Array; format: PcmForm
 	if (end < 12 || end > bytes.length + 1) throw invalid();
 	let format: PcmFormat | undefined;
 	const data: Uint8Array[] = [];
+	let headers = 0;
 	for (let offset = 12; offset < end;) {
+		if (maxHeaders !== undefined && ++headers > maxHeaders) return undefined;
 		if (offset + 8 > available) throw invalid();
 		const kind = tag(offset), declared = view.getUint32(offset + 4, true), start = offset + 8;
 		// Non-seekable WAV writers can leave the terminal data size unknown.
@@ -110,7 +125,10 @@ export function readWav(audio: AudioBytes): { audio: Uint8Array; format: PcmForm
 			format = { sampleRate, channels, encoding };
 			const size = frameSize(format);
 			if (view.getUint16(start + 12, true) !== size) throw invalid();
-		} else if (kind === 'data') data.push(bytes.subarray(start, start + length));
+		} else if (kind === 'data') {
+			if (maxHeaders !== undefined && data.length) return undefined;
+			data.push(bytes.subarray(start, start + length));
+		}
 		offset = next;
 	}
 	if (!format || data.length === 0 || data.some(chunk => chunk.length % frameSize(format))) throw invalid();
@@ -133,19 +151,31 @@ export function wavHeader(byteLength: number, format: PcmFormat): Uint8Array<Arr
 }
 
 /** Wrap known PCM samples in a WAV container. No conversion or inferred format. */
-export function writeWav(audio: AudioBytes, format: PcmFormat): Uint8Array<ArrayBuffer> {
-	const bytes = bytesOf(audio);
-	const header = wavHeader(bytes.length, format);
-	const output = new Uint8Array(44 + bytes.length + (bytes.length & 1));
+export function writeWav(audio: AudioBytes | Uint8Array[], format: PcmFormat): Uint8Array<ArrayBuffer> {
+	const bytes = Array.isArray(audio) ? audio : bytesOf(audio);
+	const size = Array.isArray(bytes) ? bytes[0].byteLength * bytes.length : bytes.byteLength;
+	const header = wavHeader(size, format);
+	const output = new Uint8Array(header.length + size + (size & 1));
 	output.set(header);
-	output.set(bytes, 44);
+	if (Array.isArray(bytes)) interleaveChannels(bytes, new Float32Array(output.buffer, header.length));
+	else output.set(bytes, header.length);
 	return output;
 }
 
 export function concatAudio(chunks: readonly (Uint8Array | string)[]): Uint8Array<ArrayBuffer> {
 	const bytes = chunks.map(chunk => typeof chunk === 'string' ? convertBase64ToUint8Array(chunk) : chunk);
+	if (bytes.length === 1) {
+		const chunk = bytes[0];
+		if (chunk.buffer instanceof ArrayBuffer && chunk.byteOffset === 0 && chunk.byteLength === chunk.buffer.byteLength) {
+			return new Uint8Array(chunk.buffer);
+		}
+	}
 	const output = new Uint8Array(bytes.reduce((length, chunk) => length + chunk.byteLength, 0));
 	let offset = 0;
 	for (const chunk of bytes) { output.set(chunk, offset); offset += chunk.byteLength; }
 	return output;
+}
+
+export function toBase64(parts: readonly (Uint8Array | string)[]): string {
+	return convertUint8ArrayToBase64(concatAudio(parts));
 }

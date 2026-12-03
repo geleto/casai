@@ -174,7 +174,8 @@ const template = create.Template({ template: 'Hello {{ name }}' });
 if (await template({ name: 'browser' }) !== 'Hello browser') throw new Error('Template');
 const script = create.Script({ script: 'return add(2, 3)', context: { add: (a, b) => a + b } });
 if (await script() !== 5) throw new Error('Script');
-const loaded = create.Transcriber.loadsAudio({ model: {}, inputAudioFormat: { type: 'audio/pcm', rate: 24000 } });
+const preflightModel = { specificationVersion: 'v4', provider: 'test', modelId: 'unreached', doStream() { throw Error('Unexpected dispatch'); } };
+const loaded = create.Transcriber.loadsAudio({ model: preflightModel, inputAudioFormat: { type: 'audio/pcm', rate: 24000 } });
 for (const call of [() => loaded(samples), () => loaded(new File([samples], 'audio.wav'))]) {
   let failure;
   try { await call(); } catch (error) { failure = error; }

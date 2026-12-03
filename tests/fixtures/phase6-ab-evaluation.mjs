@@ -999,6 +999,18 @@ test('an ambiguous interior restart stops before the at-risk packet reaches the 
   assert.ok(delivered.equals(first.subarray(0, delivered.length)));
 });
 
+test('an unsupported third playback edit rejects the selected track before delivering its audio', async () => {
+  const { model, requests } = capture();
+  const transcribe = Transcriber.loadsAudio({ model, fileAudioTarget: { format: 'wav', codec: 'pcm_s16le' } });
+  for (const [start, rate] of [[null, 0x10000], [800, 0], [800, 0x20000]]) {
+    const edited = editMovie(movie, [[0, 200], [400, 600], [start, 1000]]);
+    const thirdRate = edited.indexOf('elst') + 12 + 2 * 12 + 8;
+    edited.writeUInt32BE(rate, thirdRate);
+    await assert.rejects(transcribe(edited), /playback edits.*flattened/);
+  }
+  assert.equal(requests.length, 0);
+});
+
 test('an empty edit and a nonempty edit with only discarded packets cannot send removed sound', async () => {
   const { model, requests } = capture();
   for (const [start, end, error] of [[100, 100, /no playable duration/], [1999, 2000, /no playable packets/]]) {
