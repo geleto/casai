@@ -1219,6 +1219,8 @@ The closing pass revisited each C and D plan section against both sets of result
 
 ## 6D implementation and verification
 
+For a fresh audit of these contracts, use the [independent input composition review prompt](input-composition-review-prompt.md).
+
 The receiving component normalizes its selected input before SDK execution. LLMAgent and Decision read tagged inline files before hooks. They copy only the surrounding messages and parts that change. A generated attachment supplies its base64 once, a Blob supplies an owned buffer, and native byte parts keep their original storage. ImageGenerator uses the SDK detector for generated images and preserves concrete labels such as SVG and APNG when the native byte route would lose them. Reranker retains each document object and Embedder accepts readonly batches. [Input composition tests](../tests/InputComposition.unit.test.mjs)
 
 An audio invocation checks its original source before handoff and claims it on first preparation demand or native acceptance. The same lazy reader supplies encoded uploads and worker transfers. Node byte reads are bounded by the available data and a 64 KiB maximum. Worker transfers isolate ordinary backing buffers at this boundary. Completed audio calls wait for normal cleanup and settle immediately on abort or provider failure. The original iterator can finish its cooperative cleanup later. Speech uses the same identity registry. The recording candidate continues to own encoded HTTP uploads. [Browser ownership](../tests/fixtures/browser-media-contracts.test.mjs) · [Native preparation](../tests/NativeAudio.integration.test.ts) · [Recording adapters](../tests/fixtures/transcription-sdk-candidate.mjs)
