@@ -23,11 +23,26 @@ void Embedder({ model: embedding })(labels).then(result => { expectType<number[]
 Embedder.asTool({ model: embedding });
 // @ts-expect-error A zero-argument reranker still needs documents.
 Reranker.asTool({ model: ranking, query: 'q' });
+const schemaRank = Reranker.asTool({ model: ranking, inputSchema: z.object({ query: z.string().transform(query => ({ query, documents })) }) });
+void schemaRank({ query: 'find' });
+void schemaRank.run({ context: { query: 'find' } });
+// @ts-expect-error Replacing the parsed pair with a string requires separate documents.
+void schemaRank('replacement', { query: 'find' });
+void schemaRank.execute({ query: { query: 'find', documents } }, { toolCallId: 'rank', messages: [], context: undefined });
+// @ts-expect-error String queries in a finished tool need configured documents.
+Reranker.asTool({ model: ranking, inputSchema: z.object({ query: z.string() }) });
 
 const images = [file, selected, new URL('https://example.test/image')] as const;
 void ImageGenerator.asTool({ model: image, images });
 void ImageGenerator({ model: image })('edit', images, file);
 void ImageGenerator.withFunction({ model: image, prompt: () => ({ images, mask: selected }) })();
+const edit = ImageGenerator.withFunction({ model: image, inputSchema: z.object({ subject: z.string() }), prompt: ({ subject }) => subject }, Config({ images }));
+const mask = { mediaType: 'image/png', base64: 'AQID' };
+void edit({ subject: 'edit' }, file);
+void edit({ subject: 'edit' }, mask);
+// @ts-expect-error The first record still has to supply the preparer's required context.
+void edit({}, file);
+void ImageGenerator({ model: image, prompt: 'edit', images })(mask);
 const attachment = { type: 'file' as const, data: { type: 'data' as const, data: selected }, filename: undefined };
 const message = { role: 'user' as const, content: [attachment] };
 declare const history: readonly ModelMessage[];

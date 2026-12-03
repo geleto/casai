@@ -5,7 +5,7 @@ import { isArrayBuffer } from '@ai-sdk/provider-utils';
 import { MessageChannel, Worker, type Transferable } from 'node:worker_threads';
 import { ConfigError, ValidationError } from '../errors.js';
 import { audioChunks } from './upload.js';
-import { isAsyncIterable, isAudioBufferSource, isWebBlob, isWebStream, isWebURL, readBlob } from '../runtime/web-input.js';
+import { isAsyncIterable, isAudioBufferSource, isWebBlob, isWebStream, isWebURL, readBlob, withAbort } from '../runtime/web-input.js';
 import { validatePreparationSettings } from './preparation.js';
 import type { AudioSource, PrepareAudioSettings, PreparedAudioFor } from './preparation.js';
 import { copyAudioPlanes, createAudioInput } from './buffer-copy.js';
@@ -136,7 +136,10 @@ export async function openAudio<T extends PrepareAudioSettings>(source: AudioSou
 			await finished;
 		})();
 	}
-	function abort() { void close(); }
+	function abort() {
+		fail(settings.abortSignal?.reason);
+		void close().catch(() => { /* Preserve the abort reason. */ });
+	}
 	async function finish() {
 		expectedClose = true; worker.ref(); port.ref();
 		await finished;
@@ -209,5 +212,8 @@ export async function openAudio<T extends PrepareAudioSettings>(source: AudioSou
 			cancel: close,
 		}, { highWaterMark: 0 });
 		return { ...metadata, audio, close, [Symbol.asyncDispose]: close } as NativePreparedAudio<T>;
-	} catch (error) { await close(error); throw settings.abortSignal?.aborted ? settings.abortSignal.reason : error; }
+	} catch (error) {
+		await withAbort(settings.abortSignal, () => close(error));
+		throw error;
+	}
 }

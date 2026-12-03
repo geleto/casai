@@ -1152,6 +1152,34 @@ describe('Native audio preparation (LGPL integration)', function () {
 		assert.equal((await transcribe(new File([wav], 'upload'))).text, 'heard');
 		assert.equal((await transcribe.run({ audio: samples, sourceFormat })).text, 'heard');
 	});
+	it('aborts native opening while an async generator is still inside next()', async () => {
+		let calls = 0;
+		const unexpected = async () => { calls++; throw Error('unexpected dispatch'); };
+		const transcribe = Transcriber.loadsAudio.asStream({ model: new MockTranscriptionModelV4({ doStream: unexpected }), inputAudioFormat: target });
+		const translate = Translator.loadsAudio.asStream({ model: new Experimental_MockSpeechTranslationModelV4({ doStream: unexpected }), targetLanguage: 'fr', inputAudioFormat: target });
+		for (const open of [
+			(audio: AsyncIterable<Uint8Array>, abortSignal: AbortSignal) => transcribe.run({ audio, abortSignal }),
+			(audio: AsyncIterable<Uint8Array>, abortSignal: AbortSignal) => translate.run({ audio, abortSignal }),
+			(audio: AsyncIterable<Uint8Array>, abortSignal: AbortSignal) => prepareAudio(audio, { inputAudioFormat: target, abortSignal }),
+		]) {
+			let started!: () => void, release!: () => void, finished!: () => void;
+			const entered = new Promise<void>(resolve => { started = resolve; });
+			const held = new Promise<void>(resolve => { release = resolve; });
+			const closed = new Promise<void>(resolve => { finished = resolve; });
+			const audio = (async function* () {
+				try { started(); await held; yield wav; } finally { finished(); }
+			})();
+			const abort = new AbortController(), reason = Error('stop opening');
+			const call = open(audio, abort.signal);
+			try {
+				await entered; abort.abort(reason);
+				await assert.rejects(call, error => error === reason);
+			} finally { release(); }
+			await closed;
+		}
+		assert.equal(calls, 0);
+	});
+
 	it('reads selected files and iterable recordings through the native worker and releases a held Blob on abort', async () => {
 		const captured = captureTranscription();
 		const transcribe = Transcriber.loadsAudio({ model: captured.model, inputAudioFormat: target });

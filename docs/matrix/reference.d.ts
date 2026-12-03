@@ -21,7 +21,7 @@ export interface PropertyReference {
   typeDescription?: string | null;
   /** Documented default, or null when no default is specified. */
   default: string | null;
-  required: { construction: boolean; operation: boolean; description: string };
+  required: { construction: boolean; constructionWhen?: string; operation: boolean; description: string };
   locations: ('construction' | 'run' | 'ordinary')[]; override: string; inheritance: string;
   scope: string; origin: 'casai' | 'cascada' | 'ai-sdk'; adaptation: string | null;
   applicability: { component: string; sourceMode: string | null; operations: string[] | null };

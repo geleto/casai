@@ -500,6 +500,14 @@ createMatrix('compact');
     for (const mode of [[], ['withScript'], ['withFunction'], ['loadScript'], ['loadAudio']]) assert.throws(() => describe(name, [...mode, 'asStream', 'asTool']));
   }
   const loadedTool = describe('Transcriber', ['loadAudio', 'asTool']);
+  assert.match(loadedTool.config.properties.inputAudioFormat.required.constructionWhen, /fileAudioTarget/);
+  assert.match(describe('Transcriber', ['asTool']).config.properties.inputAudioFormat.required.constructionWhen, /raw stream/);
+  for (const mode of ['withTemplate', 'loadText', 'loadTemplate']) {
+    const tool = describe('Reranker', [mode, 'asTool']);
+    assert.equal(tool.config.properties.documents.required.construction, true);
+    assert.equal(tool.config.properties.inputSchema.required.construction, false);
+  }
+  assert.match(describe('Reranker', ['asTool']).config.properties.documents.required.constructionWhen, /query/);
   assert.match(loadedTool.config.properties.audio.description, /URL/);
   assert(!loadedTool.config.properties.includeRawChunks);
   assert.equal(describe('Transcriber', ['asTool']).config.properties.audio.required.construction, false, 'Plain SDK URL tools keep public operation arguments');

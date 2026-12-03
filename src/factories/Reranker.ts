@@ -2,7 +2,7 @@ import type { PromptType } from '../types/prompt.js';
 import type { ConfigValue, RuntimeContextFromConfig } from '../types/config.js';
 import type { OptionalUndefined } from '../types/utils.js';
 import type { ConfigForMode } from '../types/factory-config.js';
-import type { CallableComponent, Source, SourceArguments, SourceSettings, BaseRunSettings, Configured, ConfiguredOutput, RunInput } from '../types/component.js';
+import type { CallableComponent, Source, SourceArguments, SourceSettings, BaseRunSettings, Configured, RunInput, ToolInput } from '../types/component.js';
 import type { PreparedSourceArguments } from '../types/input.js';
 import { rerank } from 'ai';
 import { sourceMode, toolMode } from '../config/modifiers.js';
@@ -43,7 +43,7 @@ type DocumentsArguments<P extends PromptType, T, Input> = OptionalUndefined<Need
 	? [documents: Settings['documents'], topN?: number]
 	: [documents?: Settings['documents'], topN?: number] | [topN?: number]>;
 type Arguments<P extends PromptType, T> = SourceArguments<'Reranker', P, T,
-	DocumentsArguments<P, T, string>, Configured<T, 'query'>, DocumentsArguments<P, T, ConfiguredOutput<'Reranker', P, T>>>
+	DocumentsArguments<P, T, string>, Configured<T, 'query'>, DocumentsArguments<P, T, ToolInput<'Reranker', P, T>>>
 	| (P extends 'function' ? PreparedSourceArguments<T, (...args: Parameters<Source<'Reranker', 'function', T>>) => QueryDocuments | PromiseLike<QueryDocuments>, false, DocumentsArguments<P, T, QueryDocuments>> : never);
 type RunSettings<P extends PromptType, T> = BaseRunSettings<'Reranker', T, SourceSettings<'Reranker', P, T>
 	& { documents?: Settings['documents'] }>;
@@ -53,11 +53,12 @@ export interface Types<P extends PromptType, T, A extends boolean, Input, Call> 
 	definition: typeof definition;
 	settings: Settings<RuntimeContextFromConfig<T>>;
 	preparedInput: string | QueryDocuments;
+	toolInput: string | QueryDocuments;
 	component: CallableComponent<'Reranker', P, T, A, { [M in P]: Calls<M, ConfigForMode<T, M, P>> }>;
 	result: Result<T, Input, Call>;
 	toolResult: Result<T, Input>['ranking'];
 	runCheck: CheckDocuments<P, T, RunInput<'Reranker', P, T, Call>, ConfigValue<Call, 'documents'>>;
-	toolRequired: NeedsDocuments<P, T, ConfiguredOutput<'Reranker', P, T>> extends true ? 'documents' : never;
+	toolRequired: NeedsDocuments<P, T, ToolInput<'Reranker', P, T>> extends true ? 'documents' : never;
 }
 
 function createReranker(config: RuntimeComponentConfig) {
@@ -89,8 +90,9 @@ function createReranker(config: RuntimeComponentConfig) {
 
 type Factory = import('./component-factory.js').SourceFactory<'Reranker'>;
 export const Reranker = createComponentFactory(definition, createReranker, (config: Record<PropertyKey, unknown>) => {
-	if (config[toolMode] && config[sourceMode] === 'text' && config.inputSchema === undefined
-		&& config.documents == null && !(isRecord(config.query) && Array.isArray(config.query.documents))) {
-		throw new ConfigError('Reranker requires documents.');
-	}
+	if (!config[toolMode] || config.documents != null) return;
+	const mode = config[sourceMode];
+	if (mode === 'function' || mode === 'async-script' || mode === 'async-script-name') return;
+	if (mode === 'text' && (config.inputSchema !== undefined || isRecord(config.query) && Array.isArray(config.query.documents))) return;
+	throw new ConfigError('Reranker requires documents.');
 }) as Factory;

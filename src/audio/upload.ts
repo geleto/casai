@@ -1,7 +1,7 @@
 import { isArrayBuffer, isUint8Array } from '@ai-sdk/provider-utils';
 import type { Readable } from 'node:stream';
 import { ValidationError } from '../errors.js';
-import { inputClaim, nodeReadable } from '../runtime/live-input.js';
+import { inputClaim, isNodeReadable } from '../runtime/live-input.js';
 import { isWebStream } from '../runtime/web-input.js';
 import { yieldAudioWork } from './buffer-copy.js';
 import { audioPrefixBytes, audioContainer } from './source-evidence.js';
@@ -43,7 +43,7 @@ export function audioChunks(source: ChunkSource, mode: 'raw' | 'upload'): OwnedC
 export function audioChunks(source: ChunkSource, mode: 'raw' | 'upload' | 'transfer'): OwnedChunks<Uint8Array | string> {
 	const transfer = mode === 'transfer';
 	const web = isWebStream(source);
-	const node = nodeReadable(source);
+	const node = isNodeReadable(source) ? source as Readable : undefined;
 	const stopNode = node ? new AbortController() : undefined;
 	function nodeError(error: Error) {
 		if (!closing) {

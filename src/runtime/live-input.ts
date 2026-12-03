@@ -9,8 +9,12 @@ const consumed = realm[registry] ??= new WeakSet();
 const nodeStream = typeof process !== 'undefined' && typeof process.getBuiltinModule === 'function'
 	? process.getBuiltinModule('node:stream') : undefined;
 
-export function nodeReadable(source: unknown) {
+function nodeReadable(source: unknown) {
 	return nodeStream && source instanceof nodeStream.Readable ? source : undefined;
+}
+
+export function isNodeReadable(source: unknown): boolean {
+	return nodeReadable(source) !== undefined;
 }
 
 /** The caller checks availability just before handoff. A synchronous native rejection keeps the source reusable. */

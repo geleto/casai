@@ -1,6 +1,6 @@
 # AI SDK audio streaming bug reports
 
-The four reports below use the public AI SDK directly. They require no Casai installation, credentials, network requests to a model, or changes to an SDK checkout. The observed versions were `ai@7.0.183`, `@ai-sdk/provider@4.0.39`, and `@ai-sdk/provider-utils@5.0.85` on Windows with Node 24.14.1. The original browser comparison used Chromium 149.0.7827.55. The standalone cancellation example also reproduced on Chrome 158.0.8127.89. The examples below have been run on Node 24.14.1. The fourth example also ran on Chrome 158.0.8127.89.
+These reports use the public AI SDK directly. They require no Casai installation, credentials, network requests to a model, or changes to an SDK checkout. The observed versions were `ai@7.0.183`, `@ai-sdk/provider@4.0.39`, and `@ai-sdk/provider-utils@5.0.85` on Windows with Node 24.14.1. The original browser comparison used Chromium 149.0.7827.55. The standalone cancellation example also reproduced on Chrome 158.0.8127.89. The examples below have been run on Node 24.14.1. The fourth example also ran on Chrome 158.0.8127.89.
 
 In an empty directory, install the tested dependencies with `npm install --save-exact ai@7.0.183 @ai-sdk/provider@4.0.39 @ai-sdk/provider-utils@5.0.85`. Save each example in its own file.
 
@@ -202,5 +202,66 @@ for (const mode of ['early finish', 'provider cancels', 'input EOF']) {
 **Observed.** All three calls returned bytes `1,2` and one output token. Early finish left the original locked with zero cancellations. Explicit provider cancellation unlocked the original and delivered `enough text` once. Natural text EOF unlocked the original with zero cancellations. A separate 24-case test on each host varied Web input or iterator, native SDK or Casai result consumption, and immediate, delayed or rejecting cleanup. All 24 original file descriptors stayed open on Node. All 24 browser producers stayed open.
 
 **Likely owner and regression test.** In `src/generate-speech/stream-speech.ts`, `toTextStream` pipes the original through a normalizing transform. Releasing the provider reader leaves that pipe active. The SDK already cancels the normalized input when the output pipe fails. A private trial also started `textStream.cancel()` when the provider-output `pipeTo` fulfilled, and handled cleanup rejection independently of the completed output. It released every original exactly once on both hosts. Keep a duplex control that emits first audio, consumes later text, then cancels with the provider's own reason. Also check successful output with held and rejecting cleanup.
+
+## 5. Cancelling speech output after read-ahead can skip the provider stream's cancellation
+
+**Impact.** A provider that releases its source in `ReadableStream.cancel()` can leave that source running when the application stops playback. The provider's abort signal does receive the caller's reason. This reproduces on Node 24.14.1 with the versions above.
+
+Run `node speech-read-ahead.mjs`. The source stays open and the second case waits for the third provider pull before cancelling.
+
+```js
+import assert from 'node:assert/strict'
+import { setImmediate as nextTurn } from 'node:timers/promises'
+import { experimental_streamSpeech as speech } from 'ai'
+import { Experimental_MockStreamingSpeechModelV4 } from 'ai/test'
+
+for (const ahead of [false, true]) {
+  const third = Promise.withResolvers()
+  let source, providerSignal, pulls = 0, cancels = 0
+  const model = new Experimental_MockStreamingSpeechModelV4({ doStream: async ({ abortSignal }) => {
+    providerSignal = abortSignal
+    source = new ReadableStream({
+      pull(c) {
+        c.enqueue({ type: 'audio', audio: Uint8Array.of(1, 0), audioFormat: { type: 'audio/pcm', rate: 24000 } })
+        if (++pulls === 3) third.resolve()
+      },
+      cancel() { cancels++ },
+    }, { highWaterMark: 0 })
+    return { stream: source }
+  } })
+  const result = speech({ model, text: 'test', outputFormat: { type: 'audio/pcm', rate: 24000 } })
+  const reader = result.audioStream.getReader()
+  await reader.read()
+  if (ahead) await third.promise
+  const reason = Error('stop')
+  await reader.cancel(reason)
+  reader.releaseLock()
+  await nextTurn()
+  console.log({ ahead, pulls, cancels, locked: source.locked, aborted: providerSignal.reason === reason })
+  assert.equal(providerSignal.reason, reason)
+}
+```
+
+**Observed.** Immediate cancellation produced one pull and one source cancellation. After three pulls the source received zero cancellations. Both cases unlocked the source and aborted the provider signal with the exact reason.
+
+**Expected and upstream check.** Cancelling an unfinished speech view should release the open provider source, including after a buffered write. Keep both cases in an SDK regression test. Inspect the provider-output `pipeTo(transform.writable, { signal })` and the cancellation of the audio view in `src/generate-speech/stream-speech.ts`. Compare a bare Web Streams pipe on the same runtime to determine where cancellation is lost. Providers can use the supplied abort signal to release resources today.
+
+## Browser-only declarations depend on Node types
+
+A browser project importing only `TranscriptionModel` from the pinned AI SDK needs Node ambient declarations to check the installed declaration graph. Casai's emitted stream-ownership declaration passes the same check by itself.
+
+With the packages listed above, install `typescript@7.0.2`. Save `export type { TranscriptionModel } from 'ai'` in `browser.mts` and the following in `tsconfig.json`. Run `npx tsc -p tsconfig.json`.
+
+```json
+{
+  "compilerOptions": {
+    "strict": true, "noEmit": true, "skipLibCheck": false, "types": [],
+    "module": "NodeNext", "target": "ES2022", "lib": ["ES2022", "DOM"]
+  },
+  "files": ["browser.mts"]
+}
+```
+
+TypeScript reports four TS2591 errors. The provider-utils declaration refers to `Buffer` and `node:http`, and the AI SDK declaration imports `http`. A browser entry that can type-check with DOM libraries alone would remove this dependency. An upstream maintainer can also confirm a documented requirement for Node types.
 
 These results qualify the pinned SDK only. Rerun the direct examples against an upstream candidate before closing these release gates.

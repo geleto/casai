@@ -7,6 +7,7 @@ import type { Fields } from '../types/utils.js';
 import type { ExecutionConfig, ToolInvocation } from '../types/execution.js';
 import type { SchemaType } from '../types/schema.js';
 import { ValidationError } from '../errors.js';
+import { isPlainObject } from '../schema.js';
 import { createSourceRenderer } from '../renderers/prompt-renderers.js';
 import { mergeConfigs } from '../config/config-utils.js';
 import { validateConfigBasics } from '../config/validate.js';
@@ -33,7 +34,8 @@ function sourceArguments(args: readonly unknown[], mode: PromptType, { name, mai
 		const first = values[0];
 		const source = mode === 'text' || mode === 'audio-resource'
 			? (forms.literal?.(first) ?? true) && first !== undefined && !isContextArgument(first)
-			: typeof first === 'string' && mode !== 'function' || typeof first === 'function' || forms.prepared?.(values);
+			: typeof first === 'string' && mode !== 'function' || typeof first === 'function'
+				|| (forms.prepared?.(values) ?? (forms.objectSource && isPlainObject(first) && isContextArgument(values[1])));
 		if (source
 			|| first === undefined && values.length > 1) settings[main] = values.shift();
 		if (keywords) settings.context = values.pop();

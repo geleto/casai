@@ -1,6 +1,6 @@
 import { isArrayBuffer } from '@ai-sdk/provider-utils';
 import { ConfigError, ValidationError } from '../errors.js';
-import { isAsyncIterable, isAudioBufferSource, isWebBlob, isWebStream } from '../runtime/web-input.js';
+import { isAsyncIterable, isAudioBufferSource, isWebBlob, isWebStream, withAbort } from '../runtime/web-input.js';
 import { createAudioInput, copyAudioPlanes } from './buffer-copy.js';
 import { audioChunks } from './upload.js';
 import type { PcmFormat } from './pcm.js';
@@ -173,5 +173,8 @@ export async function openBrowserWorker<T extends PrepareAudioSettings>(source: 
 			}, cancel: close,
 		}, { highWaterMark: 0 });
 		return { audio, format: metadata.format, close, [Symbol.asyncDispose]: close } as PreparedAudioFor<T>;
-	} catch (error) { await close(error); throw signal?.aborted ? signal.reason : error; }
+	} catch (error) {
+		await withAbort(signal, () => close(error));
+		throw error;
+	}
 }

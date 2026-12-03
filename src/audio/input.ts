@@ -8,7 +8,7 @@ import { isPlainObject } from '../schema.js';
 import { sdkRequest, type PreparedComponentCall } from '../runtime/component-call.js';
 import type { Fields } from '../types/utils.js';
 import { checkPcmOutput, defaultPreparedAudioBytes, pcmOutputBytes, validatePreparedAudioLimit, validatePreparationSettings, type AudioSource, type PrepareAudioSettings } from './preparation.js';
-import { audioModel, describeBlob, isTranscriptionFile, recordingUpload, type RecordingSdk } from './transcription-file.js';
+import { audioModel, describeBlob, isTranscriptionFile, recordingMediaType, recordingUpload, type RecordingSdk } from './transcription-file.js';
 import { prepareSuppliedAudio, streamAudioBytes } from './supplied.js';
 import { isPcmSamples, type PcmSourceFormat } from './pcm.js';
 import { pcmFrameSize, validatePcmLayout } from './pcm-format.js';
@@ -109,20 +109,22 @@ async function selectedAudio(file: AudioFilePayload | import('ai').GeneratedFile
 	if (observed && mime && audioMediaType(observed.type) !== mime) throw new ValidationError('The supplied audio file MIME conflicts with audioFormat.');
 	const type = mime ?? audioMediaType(observed?.type);
 	const pcm = type === 'audio/pcm';
-	const matching = target && type === audioMediaType(target.type);
-	if (observed) checkAudioCodecs(label, observed.type, matching ? target.type : undefined);
+	const matching = target && type === audioMediaType(target.type) ? target : undefined;
+	if (observed) checkAudioCodecs(label, observed.type, matching?.type);
 	const mono = pcm || type === 'audio/pcma' || type === 'audio/pcmu';
-	const receiving = matching && !(pcm && layout) ? checkMimeLayout(target.type, target.rate, mono ? 1 : undefined) : undefined;
-	const sourceRate = pcm && layout ? layout.sampleRate : receiving?.rate;
-	if (observed?.rate !== undefined && sourceRate !== undefined && observed.rate !== sourceRate) {
-		throw new ValidationError('The observed audio rate conflicts with sourceFormat or inputAudioFormat.');
-	}
-	const metadata = checkMimeLayout(label, observed?.rate ?? sourceRate, pcm && layout ? layout.channels : receiving?.channels);
-	if (observed) checkMimeLayout(observed.type, metadata.rate, metadata.channels);
+	const declared = checkMimeLayout(label, observed?.rate, pcm ? layout?.channels : undefined);
+	const source = observed ? checkMimeLayout(observed.type, declared.rate, declared.channels) : declared;
+	if (pcm && layout && source.rate !== undefined && source.rate !== layout.sampleRate) throw new ValidationError('The observed audio rate conflicts with sourceFormat.');
+	const receiving = matching && checkMimeLayout(matching.type, matching.rate, mono ? 1 : undefined);
+	const differentRate = source.rate !== undefined && receiving?.rate !== undefined && source.rate !== receiving.rate;
+	const differentChannels = source.channels !== undefined && receiving?.channels !== undefined && source.channels !== receiving.channels;
 	const format = pcm && layout?.encoding ? { ...layout, encoding: layout.encoding } : undefined;
-	if (pcm && (loaded || !matching) && !format) {
+	if (pcm && (loaded || !matching || differentRate || differentChannels) && !format) {
 		throw new ValidationError('Preparing a raw audio file requires sourceFormat with sampleRate, channels and encoding.');
 	}
+	if (!pcm && (differentRate || differentChannels)) throw new ValidationError('The supplied audio layout conflicts with inputAudioFormat.');
+	const rate = source.rate ?? receiving?.rate;
+	if (!loaded && mono && matching && matching.rate === undefined && rate !== undefined) target = { ...matching, rate };
 	const data = fileData(file);
 	if (format && (target || !loaded)) {
 		if (typeof data === 'string') {
@@ -143,14 +145,16 @@ async function selectedAudio(file: AudioFilePayload | import('ai').GeneratedFile
 	if (container && type && (mono || container !== 'ftyp' && container !== 'ID3' && audioMediaType(container) !== type)) {
 		throw new ValidationError('The supplied audio file MIME conflicts with its recording format.');
 	}
-	return { bytes, type: mime ? label : observed?.type };
+	// A generic or bare file label may have a more precise observed recording type.
+	const recordingType = !mime || !label.includes(';') && observed?.type.includes(';') ? observed?.type : label;
+	return { bytes, type: recordingType, target };
 }
 
 type Dispatch<R> = (settings: Fields, accepted: () => void, close?: CloseAudio) => Promise<R>;
 
 /** Prepare one native input. A successful completed call owns cleanup through settlement. */
-export function withAudioInput<R>(prepare: () => Promise<PreparedComponentCall>, dispatch: Dispatch<R>, completedSignal?: AbortSignal, transcription?: RecordingSdk): Promise<R> {
-	return withAbort(completedSignal, async () => executeAudio(await prepare(), dispatch, transcription));
+export function withAudioInput<R>(prepare: () => Promise<PreparedComponentCall>, dispatch: Dispatch<R>, signal?: AbortSignal, transcription?: RecordingSdk): Promise<R> {
+	return withAbort(signal, async () => executeAudio(await prepare(), dispatch, transcription));
 }
 
 async function executeAudio<R>(prepared: PreparedComponentCall, dispatch: Dispatch<R>, transcription?: RecordingSdk): Promise<R> {
@@ -161,7 +165,7 @@ async function executeAudio<R>(prepared: PreparedComponentCall, dispatch: Dispat
 	const maxPreparedAudioBytes = prepared.settings.maxPreparedAudioBytes as number | undefined;
 	const sourceFormat = prepared.settings.sourceFormat as PcmSourceFormat | undefined;
 	const resource = prepared.settings[sourceMode] === 'audio-resource';
-	const target = settings.inputAudioFormat as AudioFormat | undefined;
+	let target = settings.inputAudioFormat as AudioFormat | undefined;
 	const streamFile = live && !target;
 	if (settings.audio == null) throw new ValidationError('Audio input is required.');
 	if (resource && target) {
@@ -176,18 +180,23 @@ async function executeAudio<R>(prepared: PreparedComponentCall, dispatch: Dispat
 			functionality: 'streaming ' + operation, message: 'The selected model does not support streaming ' + operation + '.',
 		});
 	}
-	const file = isFilePayload(settings.audio) ? await selectedAudio(settings.audio, target, sourceFormat, resource, maxPreparedAudioBytes, signal) : undefined;
-	if (file) settings.audio = file.bytes;
-	const explicit = transcription && isTranscriptionFile(settings.audio) ? settings.audio : undefined;
+	const selected = isFilePayload(settings.audio) ? settings.audio : undefined;
+	const explicit = !selected && transcription && isTranscriptionFile(settings.audio) ? settings.audio : undefined;
 	const blob = !resource && !target && isWebBlob(settings.audio) ? settings.audio : undefined;
+	if (streamFile && !explicit && transcription?.transcriptionFile && typeof settings.model === 'string') settings.model = audioModel(settings.model, 'transcription');
 	if (blob && !streamFile && typeof settings.model === 'string' && transcription?.transcriptionFile) settings.model = audioModel(settings.model, 'blob') ?? settings.model;
-	const finiteBytes = isUint8Array(settings.audio) || isArrayBuffer(settings.audio);
+	const finiteBytes = !!selected || isUint8Array(settings.audio) || isArrayBuffer(settings.audio);
 	const unnamedBytes = !streamFile && (resource || (explicit ? explicit.filename === undefined && isUint8Array(explicit.data) : finiteBytes));
 	const makeFile = transcription && !target && (typeof settings.model !== 'string' || explicit || streamFile || unnamedBytes)
 		? recordingUpload(transcription, settings.model, streamFile, unnamedBytes) : undefined;
 	if (explicit && (resource || target)) throw new ValidationError('A transcription file supplies its own encoded input. Remove inputAudioFormat or .loadsAudio.');
 	if (streamFile && !explicit && !resource && !blob && !finiteBytes) throw new ValidationError('Transcriber.asStream requires inputAudioFormat for live input or an encoded recording.');
 	if (streamFile && !makeFile) throw new ValidationError('File delivery requires an AI SDK and transcription adapter with native recording upload support. Supply inputAudioFormat for live audio.');
+	const file = selected ? await selectedAudio(selected, target, sourceFormat, resource, maxPreparedAudioBytes, signal) : undefined;
+	if (file) {
+		settings.audio = file.bytes;
+		if (file.target) settings.inputAudioFormat = target = file.target;
+	}
 	const original = explicit?.data ?? settings.audio;
 	const liveInput = isWebStream(original) ? target && original : isAsyncIterable(original) ? original : undefined;
 	const chunks = !resource && liveInput ? audioChunks(liveInput, explicit ? 'upload' : 'raw') : undefined;
@@ -227,7 +236,7 @@ async function executeAudio<R>(prepared: PreparedComponentCall, dispatch: Dispat
 		}
 		signal?.throwIfAborted();
 		if (target) settings.audio = rawStream(settings.audio);
-		else if (makeFile && mediaType && isUint8Array(settings.audio)) settings.audio = makeFile(settings.audio, { mediaType });
+		else if (makeFile && mediaType && isUint8Array(settings.audio)) settings.audio = makeFile(settings.audio, { mediaType: resource ? mediaType : recordingMediaType(mediaType, file?.type) });
 		else if (streamFile && !isTranscriptionFile(settings.audio)) throw new ValidationError('Supply a transcription file with its MIME type or describe live audio with inputAudioFormat.');
 		else if (resource || mediaType) {
 			const bytes = isArrayBuffer(settings.audio) ? new Uint8Array(settings.audio) : settings.audio as Uint8Array;

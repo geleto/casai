@@ -6,7 +6,7 @@ import type { AudioBytes, AudioCallFormat, AudioFormat, CheckPcmLayout, PcmInput
 import { isAudioArgument, isAudioFormatArgument, releaseOnAudioFinish, validateAudioSettings, withAudioInput } from '../audio/input.js';
 import { createComponentRuntime, type RuntimeComponentConfig } from '../runtime/component-call.js';
 import { isTranscriptionFile, recordingSdk } from '../audio/transcription-file.js';
-import { isWebStream } from '../runtime/web-input.js';
+import { isAsyncIterable, isWebStream } from '../runtime/web-input.js';
 import { createComponentFactory, audioInputModifiers, audioInputModes, type SourceFactory } from './component-factory.js';
 import type { PromptType } from '../types/prompt.js';
 import type { ConfigValue } from '../types/config.js';
@@ -97,6 +97,9 @@ export interface Types<P extends PromptType, T, A extends boolean, Input = unkno
 
 function validate(config: Record<PropertyKey, unknown>) {
 	validateAudioSettings(config, true, ConfigError);
+	if (config[toolMode] && config[sourceMode] === 'text' && config.inputAudioFormat === undefined && (isWebStream(config.audio) || isAsyncIterable(config.audio))) {
+		throw new ConfigError('A Transcriber tool with raw audio requires inputAudioFormat.');
+	}
 }
 
 function validateCall(settings: RuntimeComponentConfig) {
@@ -129,7 +132,7 @@ function create(config: RuntimeComponentConfig) {
 			if (!tool) return result;
 			const { text, segments, language, durationInSeconds } = result;
 			return { text, segments, language, durationInSeconds };
-		}, config[streamMode] ? undefined : signal, recordingSdk);
+		}, signal, recordingSdk);
 	}
 	return runtime.callable(invoke, args => {
 		const call = runtime.arguments(args, { literal: first => isAudioArgument(first, config) || !config[toolMode] && isTranscriptionFile(first) });

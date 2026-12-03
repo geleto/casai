@@ -5,7 +5,7 @@ import { concatAudio, type AudioFormat } from '../audio.js';
 import { ConfigError, ValidationError } from '../errors.js';
 import { createComponentFactory, textModifiers, textModes, type SourceFactory } from './component-factory.js';
 import { createComponentRuntime, sdkRequest, type RuntimeComponentConfig } from '../runtime/component-call.js';
-import { inputClaim, nodeReadable } from '../runtime/live-input.js';
+import { inputClaim, isNodeReadable } from '../runtime/live-input.js';
 import { isAsyncIterable, isWebStream } from '../runtime/web-input.js';
 import type { ToolInvocation } from '../types/execution.js';
 import type { Fields, UnionKeys, DistributiveOmit, ExclusiveUnion } from '../types/utils.js';
@@ -111,7 +111,7 @@ function create(config: RuntimeComponentConfig) {
 		}
 		if (config[streamMode] || typeof settings.text !== 'string' || typeof settings.outputFormat === 'object' && settings.outputFormat !== null) {
 			const text = settings.text;
-			const claim = isWebStream(text) || isAsyncIterable(text) && (nodeReadable(text) || 'next' in text && typeof text.next === 'function') ? inputClaim(text) : undefined;
+			const claim = isWebStream(text) || isAsyncIterable(text) && (isNodeReadable(text) || 'next' in text && typeof text.next === 'function') ? inputClaim(text) : undefined;
 			claim?.check();
 			const stream = streamSpeech(settings as StreamSettings);
 			claim?.accept();

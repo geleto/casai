@@ -1295,10 +1295,45 @@ Five further casai-reviewer reports identified eleven findings. The fixes starte
 
 The local suite passed 2,072 tests with 99.32% line coverage, 95.11% branch coverage and 100% function coverage. Full lint, source and emitted-declaration checks passed, including both optional-property modes. The documentation matrix executed 1,506 mock selections. The fourth standalone SDK example reproduced on Node 24.14.1 and Chrome 158.0.8127.89.
 
+## Input composition reviews of b899d793
+
+The Codex, Claude Code and Gemini reviews used the same Casai revision. The following checks cover the changes made after those reviews.
+
+| Public path | Correction and receiver check |
+| --- | --- |
+| Selected speech and recordings | The ElevenLabs loopback adapter receives `pcm_24000` and the original samples when a selected 24 kHz result reaches a rate-less PCM target. The same unlabelled bytes still use its 16 kHz default. PCMA and PCMU also retain a known rate. A PCM rate change without a complete source layout reports the missing fields. An unsupported file-streaming receiver rejects before either payload getter runs, including a registered byte-only model on the recording SDK candidate. |
+| Native file uploads | Completed and streamed multipart uploads retain `audio/ogg;codecs=opus` and identical bytes for File, generated file, serialized file and explicit upload. After conversion to Vorbis the captured Ogg contains a Vorbis header and carries the output MIME. |
+| Image editing and batches | A generated or serialized mask works alone with a configured prompt or after a function/script context. Malformed structured prompts fail before the model. A dense, privately owned embedding batch is validated once. The sparse array is rejected and a changing getter is read once. |
+| Tools and conversation input | Text templates and loaded reranking queries require configured documents. A literal public query can supply documents through a transform, per the user's decision. A configured raw transcription stream requires a format at tool creation. The matrix identifies unconditional and conditional requirements. The template attachment test checks rendered text, exact PDF bytes and one Blob read. Native agent methods use their supplied messages. The guide describes input-array lifetime. |
+| Audio lifetime and packaging | A held async generator can finish cleanup after a streamed transcription or translation has rejected with its abort reason. Private worker opens observe the same boundary. The emitted live-input declaration exposes its Node stream check as a boolean. |
+
+The two template-message validations protect different values. The supplied envelope must pass validation before preparation, and the rendered envelope must pass before dispatch. The attachment regression exercises that distinction. The SDK-only speech read-ahead finding has a standalone [bug report and replay](phase6-ai-sdk-bugs.md#5-cancelling-speech-output-after-read-ahead-can-skip-the-provider-streams-cancellation).
+
+Windows native qualification passed 65 integration tests, 44 recording checks and four Node bundle checks. The browser suite with the recorder candidate and FFmpeg passed 78 checks in Chrome and 77 in Firefox. Each skipped the paid provider test and three planned voice-client cases. A Firefox control now observes call rejection, the source's exact cancellation reason and reader release independently. All 20 recording SDK candidate checks passed, including the Chrome HTTPS/2 upload. The six built SDK package entry hashes matched the frozen audit. A bare browser TypeScript consumer checked Casai's emitted stream-ownership declaration with `types: []` and `skipLibCheck: false`. The [SDK-only declaration reproduction](phase6-ai-sdk-bugs.md#browser-only-declarations-depend-on-node-types) records the remaining ambient type dependency.
+
+`npm run check` passed 2,079 local tests, 1,506 mock matrix executions, full lint, and source and emitted type checks with both optional-property modes. Coverage was 99.33% of lines and 95.11% of branches. `npm run test:package` passed from a clean consumer with registry `ai@7.0.188` and `cascada-engine@0.7.0`, including browser execution and all four source/declaration compiler profiles. An explicit SDK file descriptor still passes an unresolved model ID and untouched upload through to native dispatch. The early capability check applies to inputs that Casai must prepare.
+
+### Cascada script returns and accessor-backed files
+
+On published `cascada-engine@0.7.0`, put this file in a tagged message part (`{ type: 'file', data: { type: 'data', data: file } }`), bind the messages as `authored`, and have the script `return authored`. Its promise-handling walk reads the byte getter while capturing the return argument and again while storing the value. The throwing version fails on the first read, before Casai's hook or model sees the prompt.
+
+```js
+const file = {
+  mediaType: 'application/pdf',
+  get base64() { return 'UERG' },
+  get uint8Array() { throw Error('unused bytes') },
+}
+```
+
+On standalone kernel `06cafdd2`, importing that object in a `ContextChain` and exporting the script return reads zero getters. The managed export contains only `{ mediaType: 'application/pdf' }`. The kernel copies enumerable data properties and skips accessors (`src/language-properties.js`). Feeding its exported messages through the real Casai consumer fails prompt validation with zero hook and model calls. An SDK generated-file instance retained its identity. An explicit kernel `externalState(file)` also worked. Casai then read base64 once, sent `UERG` and never touched the unused bytes.
+
+With the current engine, provide `{ mediaType: file.mediaType, base64: file.base64 }` at the host boundary before the script receives the messages, or use a function preparer to pass the original file. To qualify a Cascada fix, replay the unmarked accessor-backed input through `LLMAgent.withScript` on a compiler integrated with the new kernel and observe the exact PDF bytes, one base64 read and zero byte reads at the provider. The standalone kernel does not implement the compiler boundary.
+
 ## Outstanding release gates
 
 1. Select a released Mediabunny dependency and repeat the recording corpus, clean package installation and device checks on it. The [patched candidate passed the device checks](#patched-6c-worker-on-target-devices), including [memory measurements for all three muxers](audio-processing-benchmark.md#recorder-memory-on-target-browsers). [6C acceptance](streaming-modifiers-plan.md#c-implementation-and-acceptance)
 2. The [November 23 native matrix](#safari-recording-and-native-platform-verification) passed on all eight published OS, CPU and libc targets with both native variants at its recorded commit. Revalidate affected native paths on the release candidate and qualify any additional target before advertising it.
 3. Remaining platform-specific source/build/notice and applicable redistribution/rebuild/relink evidence. The current Casai archive passed the no-native-payload/install-hook check; native registry/signature/build evidence is recorded above. Complete downstream native-distribution evidence is not established by those checks.
+4. Qualify script-returned lazy files on an integrated Cascada release and native recording uploads on released SDK and adapter packages. Rerun the [SDK-only reproductions](phase6-ai-sdk-bugs.md) when those dependencies change. Hosted-provider quality and current Safari and mobile device qualification are due at release.
 
 A/B implementation includes the [post-audit movie input change](#movie-inputs-after-the-audit), the [6B addendum](#6b-addendum-implementation) and its [verified corrections for copying, timing and duration limits](#follow-up-review-of-the-6b-addendum). The browser worker accepts caller-created AudioBuffers. The encoded worker awaits a qualifying decoder release. The 6D implementation is covered above. Downstream distribution qualification remains open. [Agreed preparation contracts](streaming-modifiers-plan.md#contract-decisions-november-25)

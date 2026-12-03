@@ -12,7 +12,6 @@ import { concatAudio } from '../audio.js';
 import { detectMediaType, isArrayBuffer, isFullMediaType, isUint8Array, type DataContent } from '@ai-sdk/provider-utils';
 import { createComponentFactory, textModifiers, textModes } from './component-factory.js';
 import { createComponentRuntime, sdkRequest } from '../runtime/component-call.js';
-import { isContextArgument } from '../runtime/execution.js';
 import type { RuntimeComponentConfig, PreparedComponentCall } from '../runtime/component-call.js';
 import type { ToolInvocation } from '../types/execution.js';
 import type { Fields } from '../types/utils.js';
@@ -44,10 +43,13 @@ export interface Calls<P extends PromptType, T> { arguments: Arguments<P, T>; se
 
 /** Invocation fields override the resolved source; replacing images drops the previous mask. */
 function imageInput({ settings: { prompt: input }, supplied }: PreparedComponentCall, config: RuntimeComponentConfig): Settings['prompt'] {
-	const object = isPlainObject(input);
-	const bundle = object ? input as ImagePrompt : isPlainObject(config.prompt) ? config.prompt as ImagePrompt : undefined;
-	const text = object ? bundle!.text : (input as string | null | undefined) ?? undefined;
-	if (object && supplied.images === undefined && supplied.mask === undefined) return input as ImagePrompt;
+	const prompt = isPlainObject(input) ? input as ImagePrompt : undefined;
+	if (prompt && supplied.images === undefined && supplied.mask === undefined) {
+		if (!Array.isArray(prompt.images)) throw new ValidationError('An image prompt requires an images array.');
+		return prompt;
+	}
+	const bundle = prompt ?? (isPlainObject(config.prompt) ? config.prompt as ImagePrompt : undefined);
+	const text = prompt ? prompt.text : (input as string | null | undefined) ?? undefined;
 	const images = supplied.images ?? bundle?.images ?? config.images;
 	const mask = supplied.mask ?? (supplied.images === undefined ? bundle ? bundle.mask : config.mask : undefined);
 	if (images !== undefined && !Array.isArray(images)) throw new ValidationError('Image generation images must be an array.');
@@ -111,8 +113,7 @@ function createImageGenerator(config: RuntimeComponentConfig) {
 	}
 	return runtime.callable(invoke, args => {
 		const call = runtime.arguments(args, {
-			literal: first => first === undefined || typeof first === 'string' || isPlainObject(first),
-			prepared: values => isPlainObject(values[0]) && isContextArgument(values[1]),
+			literal: first => first === undefined || typeof first === 'string' || isPlainObject(first) && ('images' in first || !isFilePayload(first)),
 			objectSource: config[sourceMode] === 'async-template',
 		});
 		call.take('images', Array.isArray);

@@ -36,7 +36,29 @@ function checkFile(messages, expected) {
 }
 
 describe('Attachment content across model steps', () => {
+  it('renders a supplied message template and sends its Blob once, with the original bytes', async () => {
+    let reads = 0;
+    class CountedBlob extends Blob {
+      arrayBuffer() { reads++; return super.arrayBuffer(); }
+    }
+    const model = modelFor(undefined);
+    const prompt = user({ type: 'text', text: 'Read {{ subject }}' }, tagged(new CountedBlob([first], { type: mediaType }), { filename }));
+    await LLMAgent.withTemplate({ model }).run({ prompt, context: { subject: 'notes' } });
+    const [call] = model.doGenerateCalls;
+    assert.equal(call.prompt[0].content[0].text, 'Read notes');
+    checkFile(call.prompt, first);
+    assert.equal(reads, 1);
+  });
+
   for (const mode of ['generate', 'stream']) {
+    it(`${mode}: native messages are the whole conversation`, async () => {
+      const model = modelFor(undefined);
+      const invalid = user(tagged({ mediaType: '', get base64() { assert.fail('read unused history'); } }));
+      const result = await LLMAgent({ model })[mode]({ messages: user({ type: 'text', text: 'native' }), messageHistory: invalid });
+      assert.equal(await result.text, 'done');
+      const [call] = mode === 'generate' ? model.doGenerateCalls : model.doStreamCalls;
+      assert.deepEqual(call.prompt.map(m => m.content[0].text), ['native']);
+    });
     for (const source of ['inline bytes', 'generated file']) {
       it(`${mode}: reuses ${source} in both model requests and on resume`, async () => {
         const backing = Buffer.concat([Buffer.of(255), first, Buffer.of(254)]);
@@ -148,8 +170,46 @@ describe('Selected media at the native request', () => {
     }
     assert.throws(() => Decision.asTool({ model: {}, questions: {} }), ConfigError);
     assert.throws(() => Reranker.asTool({ model: {}, query: 'rank' }), ConfigError);
+    for (const factory of [Reranker.withTemplate, Reranker.loadsText, Reranker.loadsTemplate]) {
+      const settings = { model: {}, query: 'rank', loader: { load: () => 'rank' } };
+      assert.throws(() => factory.asTool(settings), /Reranker requires documents/);
+      assert.doesNotThrow(() => factory.asTool(settings, Config({ documents: ['one'] })));
+    }
+    for (const audio of [new ReadableStream(), (async function* () { yield first; })()]) {
+      assert.throws(() => Transcriber.asTool({ model: {}, audio }), ConfigError);
+      assert.doesNotThrow(() => Transcriber.asTool({ model: {}, audio, inputAudioFormat: pcm }));
+    }
     assert.throws(() => Translator.asTool({ model: {}, inputAudioFormat: pcm, targetLanguage: 'fr' }), ConfigError);
     assert.doesNotThrow(() => Config.asTool({ model: {} }));
+  });
+
+  it('uses documents produced by a public query schema and rejects a parsed string without documents', async () => {
+    let calls = 0;
+    const model = new MockRerankingModelV4({ doRerank: async () => { calls++; return { ranking: [{ index: 0, relevanceScore: 1 }], warnings: [] }; } });
+    const rank = Reranker.asTool({ model, inputSchema: z.object({ query: z.string().transform(query =>
+      query === 'one' ? { query, documents: ['first'] } : query) }) });
+    assert.equal((await rank({ query: 'one' })).ranking[0].document, 'first');
+    assert.equal((await rank.run({ context: { query: 'one' } })).ranking[0].document, 'first');
+    const agent = LLMAgent({ model: modelFor({ query: 'one' }, 'rank'), tools: { rank }, stopWhen: isStepCount(2) });
+    assert.equal((await agent('rank')).steps[0].toolResults[0].output[0].document, 'first');
+    await assert.rejects(rank({ query: 'empty' }), /requires documents/);
+    assert.equal(calls, 3);
+  });
+
+  it('dispatches only the dense embedding batch it validated', async () => {
+    const model = new MockEmbeddingModelV4({ doEmbed: async ({ values }) => {
+      assert.deepEqual(values, ['first']);
+      values[0] = 'provider mutation';
+      return { embeddings: [[1]], warnings: [] };
+    } });
+    const embed = Embedder({ model });
+    await assert.rejects(embed(Array(1)), ValidationError);
+    let reads = 0;
+    const input = [null];
+    Object.defineProperty(input, 0, { get: () => ++reads === 1 ? 'first' : 'different' });
+    assert.deepEqual((await embed(input)).embeddings, [[1]]);
+    assert.equal(reads, 1);
+    assert.equal(model.doEmbedCalls.length, 1);
   });
 
   it('accepts frozen batches and retains ranked document identity', async () => {
@@ -292,6 +352,24 @@ describe('Selected media at the native request', () => {
     await edit('edit', [image], image);
     const last = calls.at(-1);
     assert.deepEqual(last.files[0].data, png); assert.deepEqual(last.mask.data, png);
+    const parent = Config({ images: [png] });
+    const literal = ImageGenerator({ model, prompt: 'edit' }, parent);
+    const prepared = ImageGenerator.withFunction({ model, prompt: ({ subject }) => subject }, parent);
+    for (const mask of [image, { mediaType: 'image/png', base64: Buffer.from(png).toString('base64') }, selected]) {
+      await literal(mask);
+      await prepared({ subject: 'edit' }, mask);
+      for (const request of calls.slice(-2)) {
+        assert.equal(request.prompt, 'edit');
+        assert.deepEqual(request.mask.data, png);
+      }
+    }
+    const malformed = { mediaType: 'image/png', base64: '' };
+    const count = calls.length;
+    await assert.rejects(edit.run({ prompt: malformed }), ValidationError);
+    await assert.rejects(ImageGenerator.withFunction({ model, prompt: () => malformed })(), ValidationError);
+    assert.equal(calls.length, count);
+    await edit.run({ prompt: { images: [] } });
+    assert.deepEqual(calls.at(-1).files, []);
   });
 });
 
@@ -449,10 +527,41 @@ describe('Audio input handoff and settlement', () => {
       await assert.rejects(raw.run({ audio: { ...file, mediaType: type + ';rate=16000' }, inputAudioFormat: file.audioFormat }), ValidationError);
     }
     const labelled = { mediaType: pcm.type, audioFormat: { type: 'audio/pcm;rate=8000' }, base64: 'AQI=' };
-    await assert.rejects(raw.run({ audio: labelled }), /MIME layout/);
+    await assert.rejects(raw.run({ audio: labelled }), /requires sourceFormat with sampleRate, channels and encoding/);
     await raw.run({ audio: labelled, inputAudioFormat: { type: pcm.type, rate: 8000 } });
     await assert.rejects(raw.run({ audio: { mediaType: pcm.type, base64: 123 } }), ValidationError);
     assert.equal(calls, 4);
+  });
+
+  it('forwards the selected raw rate and bytes while keeping an unlabelled call on the adapter default', async () => {
+    for (const type of ['audio/pcm', 'audio/pcma', 'audio/pcmu']) {
+      const rates = [];
+      const model = new MockTranscriptionModelV4({ doStream: async ({ audio, inputAudioFormat }) => {
+        rates.push(inputAudioFormat.rate);
+        assert.deepEqual([...Buffer.concat(await Array.fromAsync(audio))], [1, 2]);
+        return events(finish);
+      } });
+      const raw = Transcriber({ model, inputAudioFormat: Object.freeze({ type }) });
+      for (const file of [{ mediaType: type, audioFormat: { type, rate: 24000 } },
+        { mediaType: type + ';rate=12000' }, { mediaType: type, audioFormat: { type: type + ';rate=8000' } }]) {
+        await raw.run({ audio: { ...file, base64: 'AQI=' } });
+      }
+      await raw(Uint8Array.of(1, 2));
+      assert.deepEqual(rates, [24000, 12000, 8000, undefined]);
+      if (type === 'audio/pcm') {
+        await raw.run({ audio: { mediaType: type, audioFormat: { type, rate: 24000 }, base64: 'AQI=' },
+          sourceFormat: { sampleRate: 24000, channels: 1, encoding: 'pcm_s16le' } });
+        assert.equal(rates.at(-1), 24000);
+      }
+    }
+  });
+
+  it('rejects unsupported transcript streaming before reading a selected recording', async () => {
+    const noFileStream = new MockTranscriptionModelV4();
+    const audio = { mediaType: 'audio/ogg', get base64() { assert.fail('read a rejected recording'); } };
+    for (const file of [audio, Object.create(audio, { uint8Array: { get() { assert.fail('read rejected bytes'); } } })]) {
+      await assert.rejects(Transcriber.asStream({ model: noFileStream }).run({ audio: file }), /native recording upload support/);
+    }
   });
 
   it('bounds large binary Node reads, yields to timers and rejects disturbed, flowing and text producers', async () => {
@@ -562,7 +671,7 @@ describe('Audio input handoff and settlement', () => {
       await assert.rejects(loaded.run({ audio: file, mediaSettings }), /sourceFormat/);
     }
     await assert.rejects(loaded.run({ audio: file, sourceFormat: layout, maxPreparedAudioBytes: 1 }), /maxPreparedAudioBytes/);
-    await assert.rejects(raw.run({ audio: file, inputAudioFormat: slow }), /sourceFormat/);
+    await assert.rejects(raw.run({ audio: file, inputAudioFormat: slow }), /requires sourceFormat with sampleRate, channels and encoding/);
     await raw.run({ audio: file, inputAudioFormat: slow, sourceFormat: layout }); assert.equal(seen[1].length, 4);
     const upload = Transcriber({ model: new MockTranscriptionModelV4({ doGenerate: async ({ mediaType }) => {
       assert.equal(mediaType, 'audio/wav'); return { text: 'file', segments: [], warnings: [] };

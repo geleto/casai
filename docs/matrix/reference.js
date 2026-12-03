@@ -64,6 +64,7 @@ function describeProperty(property, spec, { definition, mode, selected, runKeys,
   const isMain = name === definition?.main;
   const input = { ...Object.fromEntries(records(definition ? `${spec.types}_inputs` : null).map(property => [property.name, property.type])), ...spec.inputTypes };
   const sourceKind = sourceModes[mode];
+  const toolConstruction = !spec.fragment && selected.includes('asTool') && (local.toolConstruction?.[mode] ?? local.toolConstruction?.default);
   const sourceTypes = {
     direct: input.direct,
     template: input.template,
@@ -72,7 +73,7 @@ function describeProperty(property, spec, { definition, mode, selected, runKeys,
   };
   const requiredAtCreation = !spec.fragment && (definition?.required.includes(name)
     || (mode?.endsWith('-name') ? name === 'loader' : definition?.inlineRequired?.includes(name))
-    || (selected.includes('asTool') && (name === 'inputSchema' || definition?.toolRequired?.includes(name) || (isMain && mode !== 'text'))));
+    || (selected.includes('asTool') && (definition?.toolRequired?.includes(name) || (isMain && mode !== 'text') || toolConstruction === true)));
   const constructor = !['abortSignal', 'messageHistory'].includes(name);
   const positional = definition && ((isMain && !spec.fixedImplementation) || spec.positional?.includes(name)
     || name === 'context' && (spec.coded || spec.contextPositional || mode !== 'text' || selected.includes('asTool')));
@@ -92,7 +93,9 @@ function describeProperty(property, spec, { definition, mode, selected, runKeys,
     description: sourceDescription ?? local.description ?? native?.description ?? property.description ?? '',
     descriptionOrigin: sourceDescription || local.description ? 'casai' : native?.source?.package ?? 'casai',
     default: Object.hasOwn(local, 'default') ? local.default : property.tags?.find(tag => ['default', 'defaultValue'].includes(tag.name))?.text ?? native?.tags?.find(tag => ['default', 'defaultValue'].includes(tag.name))?.text ?? null,
-    required: { construction: Boolean(requiredAtCreation), operation: requiredForOperation, description: local.required ?? (requiredAtCreation ? 'Required when constructing the finished component, possibly inherited.' : isMain ? 'Must resolve from configuration or invocation unless an alternative native input satisfies the operation.' : 'Optional.') },
+    required: { construction: Boolean(requiredAtCreation), operation: requiredForOperation,
+      ...(typeof toolConstruction === 'string' ? { constructionWhen: toolConstruction } : {}),
+      description: local.required ?? (requiredAtCreation ? 'Required when constructing the finished component, possibly inherited.' : isMain ? 'Must resolve from configuration or invocation unless an alternative native input satisfies the operation.' : 'Optional.') },
     locations, override: local.override ?? spec.override ?? (runKeys.includes(name) ? 'Supported through .run(); see the property-specific merge/clearing rule.' : 'Fixed at construction; derive a component to replace it.'),
     inheritance: local.inheritance ?? commonInheritance,
     scope: local.scope ?? 'component', origin, adaptation: local.adaptation ?? null,

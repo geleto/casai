@@ -78,7 +78,7 @@ function create(config: RuntimeComponentConfig) {
 			accepted();
 			if (config[streamMode]) return releaseOnAudioFinish(stream, close);
 			return collect(stream, signal, tool);
-		}, config[streamMode] ? undefined : signal);
+		}, signal);
 	}
 	return runtime.callable(invoke, args => {
 		const call = runtime.arguments(args, { literal: first => isAudioArgument(first, config)

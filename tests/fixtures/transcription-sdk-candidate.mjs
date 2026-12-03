@@ -16,7 +16,7 @@ const packages = new Map(['ai', 'provider', 'provider-utils', 'openai', 'groq', 
   [name === 'ai' ? name : '@ai-sdk/' + name, pathToFileURL(join(root, 'packages', name, 'dist/index.js')).href]));
 registerHooks({ resolve(specifier, context, next) { return next(packages.get(specifier) ?? specifier, context); } });
 const { Script, Transcriber } = await import('casai');
-const { transcriptionFile } = await import('ai');
+const { DefaultGeneratedFile, transcriptionFile } = await import('ai');
 const { createOpenAI } = await import('@ai-sdk/openai');
 const { createGroq } = await import('@ai-sdk/groq');
 const { createDeepgram } = await import('@ai-sdk/deepgram');
@@ -91,11 +91,42 @@ test('registered model IDs keep native File uploads and still work with byte-onl
     await fileFields(forms[0], mp4, 'field.capture', 'audio/mp4');
     assert.equal((await Transcriber({ model: 'test/bytes' })(new Blob([mp4]))).text, 'complete');
     await fileFields(forms[1], mp4, 'audio.m4a', 'audio/mp4');
-    assert.deepEqual(requested, ['test/native', 'test/bytes']);
+    const rejected = { mediaType: 'audio/mp4', get base64() { assert.fail('unsupported registered model read the recording'); } };
+    await assert.rejects(Transcriber.asStream({ model: 'test/bytes' }).run({ audio: rejected }), /native recording upload support/);
+    assert.deepEqual(requested, ['test/native', 'test/bytes', 'test/bytes']);
   } finally {
     if (previous === undefined) delete globalThis.AI_SDK_DEFAULT_PROVIDER;
     else globalThis.AI_SDK_DEFAULT_PROVIDER = previous;
   }
+});
+
+test('completed and streamed uploads retain the original Ogg codec declaration until conversion', { timeout }, async () => {
+  const model = createOpenAI({ apiKey, baseURL }).transcription('gpt-4o-transcribe');
+  const mediaType = 'audio/ogg;codecs=opus';
+  let uploaded, contentType;
+  receive = async (req, res) => {
+    let raw;
+    const form = await readForm(req, bytes => { raw = bytes; });
+    contentType = raw.toString('latin1').match(/filename="[^"]*"\r\nContent-Type: ([^\r\n]+)/i)?.[1];
+    uploaded = Buffer.from(await form.get('file').arrayBuffer());
+    if (form.get('stream') === 'true') {
+      res.writeHead(200, { 'content-type': 'text/event-stream' });
+      sendEvent(res, { type: 'transcript.text.done', text: 'complete' }); res.end();
+    } else { res.writeHead(200, { 'content-type': 'application/json' }); res.end('{"text":"complete"}'); }
+  };
+  const serialized = { mediaType, base64: ogg.toString('base64') };
+  for (const factory of [Transcriber, Transcriber.asStream]) {
+    for (const audio of [new File([ogg], 'field.ogg', { type: mediaType }), new DefaultGeneratedFile({ data: ogg, mediaType }),
+      serialized, { ...serialized, mediaType: 'audio/ogg', audioFormat: { type: mediaType } }, transcriptionFile(ogg, { mediaType })]) {
+      assert.equal(await (await factory({ model }).run({ audio })).text, 'complete');
+      assert.equal(contentType, mediaType);
+      assert.deepEqual(uploaded, ogg);
+    }
+  }
+  await Transcriber.loadsAudio({ model, fileAudioTarget: { format: 'ogg', codec: 'libvorbis' } }).run({ audio: serialized });
+  assert.equal(contentType, 'audio/ogg');
+  assert.ok(uploaded.includes(Buffer.from('\x01vorbis')));
+  assert.ok(!uploaded.includes(Buffer.from('OpusHead')));
 });
 
 test('the same reusable PCM layout still wraps genuine headerless input as a WAV', { timeout }, async () => {

@@ -88,6 +88,7 @@ export function createLLMAgent(config: RuntimeAgentConfig): object {
 		const supplied = definedSettings(raw);
 		if (native) {
 			if (supplied.prompt !== undefined && supplied.messages !== undefined) throw new ValidationError('Supply prompt or messages, not both.');
+			delete supplied.messageHistory;
 			if (supplied.options !== undefined) supplied.context = supplied.options;
 			delete supplied.options;
 			for (const [key, alias] of Object.entries(aliases)) {

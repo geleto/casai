@@ -4,7 +4,7 @@ import { mkdtemp, readFile, rm, rmdir } from 'node:fs/promises';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { buildRecordingWorker } from '../../scripts/build-recording-worker.mjs';
 import { after, before, test } from 'node:test';
 import { build } from 'esbuild';
@@ -912,6 +912,33 @@ test('a pending raw provider read gets the exact local abort or producer error',
     return results;
   });
   assert.deepEqual(results, [[true, true, true, 1, true, false], [true, true, true, 0, true, false]]);
+});
+
+test('aborting a browser recording open settles before a held generator can finish', { timeout: 15000 }, async t => {
+  const workerHost = process.argv.includes('--dist')
+    ? join(dirname(createRequire(resolve('package.json')).resolve('casai')), 'audio/browser.js') : resolve('src/audio/browser.ts');
+  const page = await openPage(t, audioEntry + `export { openAudio } from ${JSON.stringify(workerHost)};`);
+  const outcomes = await page.evaluate(async () => {
+    const outcomes = [];
+    for (const family of ['Transcriber', 'Translator', 'openAudio']) {
+      const stop = new AbortController(), reason = Error('stop before dispatch');
+      const entered = Promise.withResolvers(), release = Promise.withResolvers(), closed = Promise.withResolvers();
+      const audio = (async function* () {
+        try { entered.resolve(); await release.promise; yield new Uint8Array(32); } finally { closed.resolve(); }
+      })();
+      let calls = 0;
+      const model = { specificationVersion: 'v4', provider: 'fixture', modelId: 'fixture', async doStream() { calls++; throw Error('unexpected dispatch'); } };
+      const formats = { inputAudioFormat: { type: 'audio/pcm', rate: 16000 }, sourceFormat: { sampleRate: 16000, channels: 1, encoding: 'pcm_s16le' } };
+      const pending = family === 'openAudio' ? consumer.openAudio(audio, { ...formats, abortSignal: stop.signal })
+        : consumer[family].loadsAudio.asStream({ model, ...formats, ...(family === 'Translator' ? { targetLanguage: 'fr' } : {}) }).run({ audio, abortSignal: stop.signal });
+      const call = pending.then(() => false, error => error === reason);
+      try { await entered.promise; stop.abort(reason); outcomes.push([await call, calls]); }
+      finally { release.resolve(); }
+      await closed.promise;
+    }
+    return outcomes;
+  });
+  assert.deepEqual(outcomes, [[true, 0], [true, 0], [true, 0]]);
 });
 
 test('browser prepared raw input unlocks on incremental finish, view cancellation and abandonment', { timeout: 18000 }, async t => {
@@ -2031,7 +2058,7 @@ recordingTest('bounded movie and EBML headers take precedence over a reusable PC
   assert.deepEqual(uploads.at(-1).subarray(44), raw);
 });
 
-test('plausible movie padding keeps the browser prefix bounded and accepts explicit PCM', async t => {
+test('plausible movie padding keeps the browser prefix bounded and accepts explicit PCM', { timeout: 15000 }, async t => {
   const page = await openPage(t, audioEntry);
   const result = await page.evaluate(async () => {
     const { Transcriber, ValidationError } = consumer;
@@ -2067,17 +2094,20 @@ test('plausible movie padding keeps the browser prefix bounded and accepts expli
     catch (error) { rejected = error instanceof ValidationError; guide = error.message.includes('audio/pcm Blob') && error.message.includes('encoded media type'); }
 
     const abort = new AbortController(), reason = new Error('Stop while reading past the common prefix');
-    let pendingPull, abortReason, pulls = 0;
-    const waiting = new Promise(resolve => { pendingPull = resolve; });
+    let pulls = 0;
+    const waiting = Promise.withResolvers(), cancelled = Promise.withResolvers();
     const pending = new ReadableStream({ pull(controller) {
       if (++pulls === 1) controller.enqueue(short.subarray(0, 4096));
-      else pendingPull();
-    }, cancel(value) { abortReason = value; } }, { highWaterMark: 0 });
+      else waiting.resolve();
+    }, cancel(value) { cancelled.resolve(value); } }, { highWaterMark: 0 });
     const stopped = component.run({ audio: pending, abortSignal: abort.signal }).then(() => false, error => error === reason);
-    await waiting;
+    await waiting.promise;
     abort.abort(reason);
+    const aborted = await stopped, originalReason = await cancelled.promise;
+    // Reader release follows the original source's cancellation, independently of call rejection.
+    await new Promise(resolve => setTimeout(resolve, 0));
     return { files, short: short.toBase64(), long: long.toBase64(), rejected, guide, offset, unlocked: !split.locked, cancelled: !!cancellation,
-      aborted: await stopped && abortReason === reason && !pending.locked };
+      aborted, exactReason: originalReason === reason, released: !pending.locked };
   });
   assert.deepEqual(result.files, [result.short, result.short, result.short, result.long, result.long]);
   assert.equal(result.rejected, true);
@@ -2086,6 +2116,8 @@ test('plausible movie padding keeps the browser prefix bounded and accepts expli
   assert.equal(result.unlocked, true);
   assert.equal(result.cancelled, true);
   assert.equal(result.aborted, true);
+  assert.equal(result.exactReason, true);
+  assert.equal(result.released, true);
 });
 
 recordingTest('browser lookahead recognizes movie and EBML headers after long padding', async t => {

@@ -602,6 +602,8 @@ Use a Script loop when a workflow should revise a result based on structured fee
 
 Keep authored code separate from the data it processes. Choose a template, script or function to prepare the component's main input, and declare public data with `inputSchema`. The [source modes](https://casai.run/documentation/reference/llmagent/?view=sources) and [inputSchema reference](https://casai.run/documentation/reference/llmagent/?view=config#property-inputSchema) describe the exact contracts.
 
+Keep embedding values, reranking documents, image lists and Decision state stable until the call settles. Preparation can read these arrays after the call starts. Casai accepts frozen lists and copies the outer list where the SDK requires a mutable array. Nested document and media objects can still be shared.
+
 <a id="guide-shared-configuration" name="guide-shared-configuration"></a>
 
 ### Shared Configuration
@@ -1994,6 +1996,8 @@ Casai accepts outer `readonly ModelMessage[]` lists in configuration, preparers 
 
 Casai reads a generated attachment's public `.base64` getter once. A byte-backed file pays for one synchronous encode, and an already encoded file can return its cached string. Later mutations of the file's byte view leave the retained string intact. Existing native byte parts borrow their buffers. Keep those bytes unchanged while using the history.
 
+When passing a plain JavaScript file object with lazy getters through a Cascada 0.7.0 script, supply `{ mediaType: file.mediaType, base64: file.base64 }` from the host first. A function preparer can pass the original file directly. A script return can otherwise read an unused getter before the message reaches Casai. [Script return reproduction](../phase6-implementation.md#cascada-script-returns-and-accessor-backed-files)
+
 Files retain their authored order and each message and part keeps its own `providerOptions`. Continue with native response messages or Casai's `messageHistory`. When reconstructing an assistant file manually, carry `providerOptions: part.providerMetadata` from the original content part alongside `part.file`.
 
 Aborting a pending File or Blob read rejects the call promptly with the abort reason. A read already in progress can finish later. Only an active invocation can proceed to hooks, model execution and history publication.
@@ -2003,6 +2007,8 @@ The model and provider determine supported media and formats. Generated files an
 <a id="guide-imagegenerator" name="guide-imagegenerator"></a>
 
 ### ImageGenerator
+
+With a configured prompt and images, `edit(mask)` accepts a generated file or a serialized `{ mediaType, base64 }` mask. With a configured function or script, use `edit(context, mask)`. The named form `edit.run({ mask })` works for both. A structured image prompt supplies its own `images` array.
 
 For a UI that shows an image as it is generated, use a language model with a native image-generation tool. With OpenAI Responses, a preliminary tool result contains the current preview. Replace it on the next update. The completed `toolResults` contains the final image for storage. The SDK stream and provider upload examples here are type-checked. Their request and result behavior is also exercised with local provider responses. [Media handoff tests](../../tests/MediaHandoff.unit.test.mjs)
 
@@ -2490,6 +2496,10 @@ Configure the model's **target** once. For example, `inputAudioFormat: { type: '
 <a id="guide-audio-without-node-av" name="guide-audio-without-node-av"></a>
 
 #### What to pass for each audio source
+
+A speech result can carry its sample rate in `audioFormat` or its MIME parameters. On an ordinary call, a compatible PCM, PCMA or PCMU target with no rate inherits the selected file's rate for that invocation. A different PCM rate requires a complete `sourceFormat` to convert the samples. With `.loadsAudio`, always give a selected headerless PCM file its source rate, channels and encoding. A native recording upload preserves MIME parameters such as `codecs=opus` when forwarding original bytes. Conversion uses the output format.
+
+Aborting while `.loadsAudio.asStream` opens an input rejects the call with your abort reason. If an async generator is waiting inside `next()`, its cleanup finishes when the producer releases that wait.
 
 | Your input | Source format information you supply | How Casai handles it |
 | --- | --- | --- |
@@ -3644,6 +3654,8 @@ To use the vectors in an answer workflow, see [Embedding and RAG integration](#g
 <a id="guide-rank-retrieved-candidates" name="guide-rank-retrieved-candidates"></a>
 
 ### Rank retrieved candidates
+
+Configure documents when creating a reranking tool that uses a text template or a loaded query. A literal tool can instead accept a public `query` whose schema produces `{ query, documents }`. A function or script can also return that pair. Casai checks the prepared documents before dispatch.
 
 `Reranker` orders candidate documents by relevance to a query. Use it after keyword, vector, or hybrid retrieval to select useful context for an LLMAgent or improve search results.
 

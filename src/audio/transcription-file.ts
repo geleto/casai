@@ -46,6 +46,12 @@ export async function taggedAudioType(bytes: Uint8Array, blob?: Blob, signal?: A
 	return detected ?? declared;
 }
 
+/** Parameters describe the forwarded recording only when the detected and declared formats agree. */
+export function recordingMediaType(mediaType: string, label = ''): string {
+	const parameters = label.indexOf(';');
+	return parameters >= 0 && mediaType === audioMediaType(label) ? mediaType + label.slice(parameters) : mediaType;
+}
+
 /** Ordinary Blob inputs use the same bounded header evidence as byte input. Explicit descriptions are authoritative. */
 export async function describeBlob(blob: Blob, create: MakeFile, hasPcmLayout: boolean, signal?: AbortSignal): Promise<TranscriptionFile | undefined> {
 	const bytes = new Uint8Array(await readBlob(blob.slice(0, audioPrefixBytes), signal));
@@ -59,6 +65,5 @@ export async function describeBlob(blob: Blob, create: MakeFile, hasPcmLayout: b
 	if (!mediaType?.includes('/') || mediaType === 'audio/pcm') {
 		throw new ValidationError('Supply the encoded recording MIME using a transcription file, or describe raw samples with inputAudioFormat.');
 	}
-	const parameters = blob.type.indexOf(';');
-	return create(blob, { mediaType: mediaType === declared && parameters >= 0 ? mediaType + blob.type.slice(parameters) : mediaType });
+	return create(blob, { mediaType: recordingMediaType(mediaType, blob.type) });
 }

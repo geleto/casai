@@ -67,7 +67,7 @@ type PlainInput<K extends ComponentKind, T> = T extends unknown
 type LiteralSource<K extends ComponentKind, P, T> = P extends 'audio-resource' ? PlainSource<K, T, import('../audio/preparation.js').AudioSource> : PlainSource<K, T>;
 export type SourceArguments<K extends ComponentKind, P extends PromptType, T, Tail extends unknown[] = [],
 	HasSource extends boolean = Configured<T, Main<K>>, ConfiguredTail extends unknown[] = Tail> = P extends 'text' | 'audio-resource'
-	? [T] extends [{ [toolMode]: true }] ? PreparedSourceArguments<T, LiteralSource<K, P, T>, true, Tail>
+	? [T] extends [{ [toolMode]: true }] ? PreparedSourceArguments<T, LiteralSource<K, P, T>, true, Tail, ConfiguredTail>
 		: CanOmitComponentInput<T> extends true ? [input: LiteralSource<K, P, T>, ...Tail] | (HasSource extends true ? [input?: undefined, ...Tail] | WithoutSource<Tail, LiteralSource<K, P, T>> : never) : never
 	: PreparedSourceArguments<T, Source<K, P, T>, HasSource, Tail, ConfiguredTail>;
 
@@ -100,11 +100,13 @@ type CallInputChecks<K extends ComponentWith<'callCheck'>, P extends PromptType,
 	? (check: CallChecks<P, T, CallInput<K, P, T, Args>, Args>[K]) => void : never;
 type CheckCallInput<K extends ComponentKind, P extends PromptType, T, Args extends unknown[]> =
 	K extends ComponentWith<'callCheck'> ? CallInputChecks<K, P, T, Args> extends (check: infer Check) => void ? Check : never : unknown;
+type CheckContext<T, Args extends unknown[], Keys extends PropertyKey, ObjectSource extends boolean = false> =
+	ValidateComponentInput<T, CallContext<Args, ObjectSource>, CallContextKeys<Args, Keys, ObjectSource>>;
 type CheckCall<P extends PromptType, T, Cases extends CallCases<P>, First, Rest extends unknown[], Keys extends PropertyKey, ObjectSource extends boolean> = number extends Rest['length'] ? unknown : CommonInputs<{
 	[M in P]: false extends ValidCall<M, Cases[M]['arguments'], First, Rest> ? never : M extends 'text' | 'audio-resource'
 		? [ConfigForMode<T, M, P>] extends [{ [toolMode]: true }]
-			? ValidateComponentInput<ConfigForMode<T, M, P>, CallContext<[First, ...Rest]>, CallContextKeys<[First, ...Rest], Keys>> : unknown
-		: ValidateComponentInput<ConfigForMode<T, M, P>, CallContext<[First, ...Rest], ObjectSource>, CallContextKeys<[First, ...Rest], Keys, ObjectSource>>
+			? CheckContext<ConfigForMode<T, M, P>, [First, ...Rest], Keys> : unknown
+		: CheckContext<ConfigForMode<T, M, P>, [First, ...Rest], Keys, M extends 'async-template' ? ObjectSource : false>
 }>;
 type CallSignature<K extends ComponentKind, P extends PromptType, T, Cases extends CallCases<P>, Allowed extends unknown[], ObjectSource extends boolean, Head = Allowed[0]> =
 	([] extends Allowed & CheckCallInput<K, P, T, []> ? () => Promise<CallResult<K, P, T>> : unknown)
