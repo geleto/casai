@@ -1,6 +1,6 @@
 # AI SDK audio streaming bug reports
 
-The three reports below use the public AI SDK directly. They require no Casai installation, credentials, network requests to a model, or changes to an SDK checkout. The observed versions were `ai@7.0.183`, `@ai-sdk/provider@4.0.39`, and `@ai-sdk/provider-utils@5.0.85` on Windows with Node 24.14.1. The original browser comparison used Chromium 149.0.7827.55. The standalone cancellation example also reproduced on Chrome 158.0.8127.89. All three standalone examples were rerun on Node 24.14.1.
+The four reports below use the public AI SDK directly. They require no Casai installation, credentials, network requests to a model, or changes to an SDK checkout. The observed versions were `ai@7.0.183`, `@ai-sdk/provider@4.0.39`, and `@ai-sdk/provider-utils@5.0.85` on Windows with Node 24.14.1. The original browser comparison used Chromium 149.0.7827.55. The standalone cancellation example also reproduced on Chrome 158.0.8127.89. The examples below have been run on Node 24.14.1. The fourth example also ran on Chrome 158.0.8127.89.
 
 In an empty directory, install the tested dependencies with `npm install --save-exact ai@7.0.183 @ai-sdk/provider@4.0.39 @ai-sdk/provider-utils@5.0.85`. Save each example in its own file.
 
@@ -151,5 +151,56 @@ session.abort()
 **Observed.** The counts increased from 1 to 12 across eight successes and four provider failures. In a separate control, the thirteenth active call raised the count to 13. A single abort caused 14 writable abort attempts while preserving the active call's error identity. An isolated SDK trial detached the handler on settlement, producing zero listeners between calls, one while active and two writable abort attempts on session abort.
 
 **Likely owner and regression test.** In `src/generate-speech/stream-speech.ts`, retain the reference to the application abort handler and remove it when the native pipe settles or the result is cancelled. Repeat the loop with successful completion, provider failure and early cancellation, then abort a still-pending provider and check the original error identity.
+
+## 4. Successful streaming speech can leave the original text producer open
+
+**Impact.** A speech provider can read enough text to produce its answer, release its input reader and finish successfully. When the original text stream is still open, the SDK keeps its reader locked. An async iterable supplying text also misses its `return()` call. A producer using that hook to close a file can keep the descriptor open after the caller has consumed all audio.
+
+Save the example as `speech-input.mjs` and run `node speech-input.mjs`. The browser procedure in report 2 also works with this filename.
+
+```js
+import { experimental_streamSpeech as speech } from 'ai'
+
+for (const mode of ['early finish', 'provider cancels', 'input EOF']) {
+  let cancels = 0, owner, reason
+  const input = new ReadableStream({
+    start(c) {
+      owner = c
+      c.enqueue('first')
+      if (mode === 'input EOF') c.close()
+    },
+    cancel(value) { cancels++; reason = value }
+  }, { highWaterMark: 0 })
+  const format = { type: 'audio/pcm', rate: 16000 }
+  const model = {
+    provider: 'test', modelId: 'speech', specificationVersion: 'v4',
+    async doStream({ text }) {
+      const reader = text.getReader()
+      try {
+        await reader.read()
+        if (mode === 'provider cancels') await reader.cancel('enough text')
+      } finally { reader.releaseLock() }
+      return { stream: new ReadableStream({ start(c) {
+        c.enqueue({ type: 'audio', audio: Uint8Array.of(1, 2), audioFormat: format })
+        c.enqueue({ type: 'finish', usage: { outputTokens: 1 } })
+        c.close()
+      } }) }
+    }
+  }
+  const result = speech({ model, text: input, outputFormat: format })
+  const bytes = []
+  for await (const part of result.audioStream) bytes.push(...part)
+  const usage = await result.usage
+  await new Promise(resolve => setTimeout(resolve, 0))
+  console.log({ mode, bytes, outputTokens: usage.outputTokens, locked: input.locked, cancels, reason })
+  if (mode === 'early finish' && input.locked) owner.close() // Release the test source.
+}
+```
+
+**Expected.** Once the provider has released its input and its output pipe has finished, a still-open original receives one cancellation. The caller receives the completed audio even if producer cleanup is delayed or rejects. While output is still live the provider can continue reading text.
+
+**Observed.** All three calls returned bytes `1,2` and one output token. Early finish left the original locked with zero cancellations. Explicit provider cancellation unlocked the original and delivered `enough text` once. Natural text EOF unlocked the original with zero cancellations. A separate 24-case test on each host varied Web input or iterator, native SDK or Casai result consumption, and immediate, delayed or rejecting cleanup. All 24 original file descriptors stayed open on Node. All 24 browser producers stayed open.
+
+**Likely owner and regression test.** In `src/generate-speech/stream-speech.ts`, `toTextStream` pipes the original through a normalizing transform. Releasing the provider reader leaves that pipe active. The SDK already cancels the normalized input when the output pipe fails. A private trial also started `textStream.cancel()` when the provider-output `pipeTo` fulfilled, and handled cleanup rejection independently of the completed output. It released every original exactly once on both hosts. Keep a duplex control that emits first audio, consumes later text, then cancels with the provider's own reason. Also check successful output with held and rejecting cleanup.
 
 These results qualify the pinned SDK only. Rerun the direct examples against an upstream candidate before closing these release gates.

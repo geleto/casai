@@ -261,6 +261,9 @@ describe('Supplied audio through the component', () => {
 		}
 		// A compatible isom brand alone does not identify an unfamiliar major brand as MP4 audio.
 		await assert.rejects(file(header('mif1')), /accurately label/);
+		for (const type of ['audio/wav', 'audio/aac', 'video/avi']) {
+			await assert.rejects(file(new File([header('mif1')], 'recording', { type })), /ISO Base Media/);
+		}
 		assert.equal(requests.length, 6);
 	});
 
@@ -559,6 +562,17 @@ describe('Supplied audio through the component', () => {
 		convert(Uint8Array.of(1), 1, stereo);
 		assert.throws(() => convert(undefined, 1, stereo), /incomplete audio frame/);
 	});
+	it('rejects known WAV output over budget before a whole-file read', async () => {
+		const { model, raw } = capture();
+		const wav = await writeWav(new Uint8Array(8192), { sampleRate: target.rate / 2, channels: 1, encoding: 'pcm_s16le' });
+		const file = new File([wav], 'recording.wav'), readError = Error('whole-file read');
+		file.arrayBuffer = async () => { throw readError; };
+		const transcribe = Transcriber({ model, inputAudioFormat: target });
+		await assert.rejects(transcribe.run({ audio: file, maxPreparedAudioBytes: 16383 }), /maxPreparedAudioBytes/);
+		await assert.rejects(transcribe.run({ audio: file, maxPreparedAudioBytes: 16384 }), error => error === readError);
+		assert.equal(raw.length, 0);
+	});
+
 	it('reads WAV headers on a File, Blob, ArrayBuffer and unaligned bytes for ordinary, prepared and live calls', async () => {
 		const { model, raw, files } = capture();
 		const samples = Float32Array.from([.75, -.25, .5, .5, -1, 0, 0, 1]);

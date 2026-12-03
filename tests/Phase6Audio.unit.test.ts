@@ -43,6 +43,21 @@ describe('Phase 6 audio delivery', () => {
 			assert.equal(node.readableDidRead, false);
 		} finally { node.destroy(); }
 	});
+	it('returns an independent single binary translation even when workers are unavailable', async () => {
+		const bytes = Uint8Array.of(9, 1, 2, 3, 9);
+		const model = new Experimental_MockSpeechTranslationModelV4({ doStream: async () => ({
+			stream: convertArrayToReadableStream([{ type: 'audio', audio: bytes.subarray(1, 4) }, { type: 'finish', sourceText: 'hello', outputText: 'bonjour' }]),
+		}) });
+		const post = mock.method(Worker.prototype, 'postMessage', () => { throw Error('worker unavailable'); });
+		try {
+			const result = await Translator({ model, inputAudioFormat: format, targetLanguage: 'fr' })(Uint8Array.of(0, 0));
+			bytes.fill(0);
+			assert.deepEqual(result.audio, Uint8Array.of(1, 2, 3));
+			assert.equal(result.audio.buffer.byteLength, 3);
+			assert.equal(post.mock.callCount(), 0);
+		} finally { post.mock.restore(); }
+	});
+
 	it('honors cancellation during completed translation assembly and speech tool encoding', async () => {
 		const bytes = new Uint8Array(2 * 1024 * 1024);
 		const translation = new Experimental_MockSpeechTranslationModelV4({ doStream: async () => ({
@@ -356,6 +371,18 @@ describe('Phase 6 audio delivery', () => {
 		assert.deepEqual(await tool.toModelOutput!({ output, input: {}, toolCallId: 'translate' }), { type: 'text', value: '' });
 		assert.equal(calls, 2);
 	});
+	it('preserves complete base64 groups and normalizes the last group in translation tools', async () => {
+		let encoded = 'AQIDBB==';
+		const model = new Experimental_MockSpeechTranslationModelV4({ doStream: async () => ({
+			stream: convertArrayToReadableStream([{ type: 'audio', audio: encoded }, { type: 'finish', sourceText: 'hello', outputText: 'bonjour' }]),
+		}) });
+		const tool = Translator.asTool({ model, inputAudioFormat: format, targetLanguage: 'fr', audio: Uint8Array.of(0, 0), inputSchema: z.object({}) });
+		const execute = async () => tool.execute({}, { toolCallId: 'audio', messages: [], context: undefined });
+		assert.equal((await execute()).audio, 'AQIDBA==');
+		encoded = 'AQID!A==';
+		await assert.rejects(execute, { name: 'InvalidCharacterError' });
+	});
+
 	it('completes text-only translation without audio workers while nonempty assembly still requires them', async () => {
 		let emptyAudioParts = false;
 		const model = new Experimental_MockSpeechTranslationModelV4({ doStream: async ({ audio }) => {

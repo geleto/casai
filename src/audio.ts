@@ -52,6 +52,10 @@ export function concatAudio(chunks: AudioParts, signal: AbortSignal | undefined,
 export async function concatAudio(chunks: AudioParts, signal?: AbortSignal, { base64 = false, owned = false }: { base64?: boolean; owned?: boolean } = {}) {
 	signal?.throwIfAborted();
 	if (!chunks.length) return base64 ? '' : new Uint8Array(0);
+	const single = !signal && owned && !base64 && chunks.length === 1 ? chunks[0] : undefined;
+	if (single instanceof Uint8Array && single.buffer instanceof ArrayBuffer && single.byteLength === single.buffer.byteLength) {
+		return new Uint8Array(single.buffer);
+	}
 	return runPcm(base64 ? 'toBase64' : 'concatAudio', async (copy, transfer) => {
 		const inputs: (Uint8Array | string)[] = [];
 		for (const chunk of chunks) {

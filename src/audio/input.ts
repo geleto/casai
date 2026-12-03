@@ -139,7 +139,7 @@ async function selectedAudio(file: AudioFilePayload | import('ai').GeneratedFile
 	if (format && bytes.byteLength % pcmFrameSize(format)) {
 		throw new ValidationError('PCM ends with an incomplete audio frame.');
 	}
-	const container = audioContainer(bytes);
+	const container = audioContainer(bytes, type);
 	if (container && type && (mono || container !== 'ftyp' && container !== 'ID3' && audioMediaType(container) !== type)) {
 		throw new ValidationError('The supplied audio file MIME conflicts with its recording format.');
 	}

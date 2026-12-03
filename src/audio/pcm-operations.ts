@@ -80,10 +80,12 @@ function mixFrames(frames: number, channels: number, read: (frame: number, chann
 }
 
 interface WavData { audio: Uint8Array; format: PcmFormat }
-/** A bounded scan returns a single stored range or leaves longer scans and concatenation to the worker. */
+interface WavSize { byteLength: number; format: PcmFormat }
+/** A bounded scan returns a stored range, or its verified size when only a file prefix is available. */
+export function readWav(audio: AudioBytes, maxHeaders: number, fileSize: number): WavSize | undefined;
 export function readWav(audio: AudioBytes, maxHeaders: number): WavData | undefined;
 export function readWav(audio: AudioBytes): WavData;
-export function readWav(audio: AudioBytes, maxHeaders?: number): WavData | undefined {
+export function readWav(audio: AudioBytes, maxHeaders?: number, fileSize?: number): WavData | WavSize | undefined {
 	const bytes = bytesOf(audio);
 	const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 	const tag = (offset: number) => String.fromCharCode(...bytes.subarray(offset, offset + 4));
@@ -91,20 +93,30 @@ export function readWav(audio: AudioBytes, maxHeaders?: number): WavData | undef
 	if (bytes.length < 12 || tag(0) !== 'RIFF' || tag(8) !== 'WAVE') throw invalid();
 	const riffSize = view.getUint32(4, true);
 	const openRiff = riffSize === 0 || riffSize === 0xffffffff;
+	if (fileSize !== undefined && (openRiff || riffSize + 8 !== fileSize)) return undefined;
 	const end = openRiff ? bytes.length : riffSize + 8;
 	const available = Math.min(end, bytes.length);
-	if (end < 12 || end > bytes.length + 1) throw invalid();
+	if (end < 12 || end > (fileSize ?? bytes.length) + 1) throw invalid();
 	let format: PcmFormat | undefined;
 	const data: Uint8Array[] = [];
 	let headers = 0;
 	for (let offset = 12; offset < end;) {
 		if (maxHeaders !== undefined && ++headers > maxHeaders) return undefined;
-		if (offset + 8 > available) throw invalid();
+		if (offset + 8 > available) {
+			if (fileSize !== undefined) return undefined;
+			throw invalid();
+		}
 		const kind = tag(offset), declared = view.getUint32(offset + 4, true), start = offset + 8;
 		// Non-seekable WAV writers can leave the terminal data size unknown.
 		const openData = kind === 'data' && (declared === 0xffffffff || (openRiff && declared === 0));
 		const length = openData ? end - start : declared;
 		const next = start + length + (openData ? 0 : length & 1);
+		if (fileSize !== undefined && kind === 'data') {
+			// Only one terminal, frame-aligned data chunk proves the complete output size.
+			if (format && !openData && next === end && length % frameSize(format) === 0) return { byteLength: length, format };
+			return undefined;
+		}
+		if (fileSize !== undefined && next > available) return undefined;
 		// Some writers omit the pad after the last odd data chunk. Every declared sample must exist.
 		if (start + length > available || (next > available && kind !== 'data')) throw invalid();
 		if (kind === 'fmt ') {
@@ -131,6 +143,7 @@ export function readWav(audio: AudioBytes, maxHeaders?: number): WavData | undef
 		}
 		offset = next;
 	}
+	if (fileSize !== undefined) return undefined;
 	if (!format || data.length === 0 || data.some(chunk => chunk.length % frameSize(format))) throw invalid();
 	return { audio: data.length === 1 ? data[0] : concatAudio(data), format };
 }
@@ -177,5 +190,13 @@ export function concatAudio(chunks: readonly (Uint8Array | string)[]): Uint8Arra
 }
 
 export function toBase64(parts: readonly (Uint8Array | string)[]): string {
+	const part = parts[0];
+	if (parts.length === 1 && typeof part === 'string') {
+		// Whole standard-alphabet groups already encode complete bytes. Let the SDK validate the suffix.
+		const prefix = part.slice(0, -(part.length % 4 || 4));
+		if (prefix && !/[^A-Za-z0-9+/]/.test(prefix)) {
+			return prefix + convertUint8ArrayToBase64(convertBase64ToUint8Array(part.slice(prefix.length)));
+		}
+	}
 	return convertUint8ArrayToBase64(concatAudio(parts));
 }

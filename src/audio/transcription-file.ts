@@ -50,8 +50,8 @@ export async function taggedAudioType(bytes: Uint8Array, blob?: Blob, signal?: A
 export async function describeBlob(blob: Blob, create: MakeFile, hasPcmLayout: boolean, signal?: AbortSignal): Promise<TranscriptionFile | undefined> {
 	const bytes = new Uint8Array(await readBlob(blob.slice(0, audioPrefixBytes), signal));
 	signal?.throwIfAborted();
-	const container = audioContainer(bytes);
 	const label = audioMediaType(blob.type);
+	const container = audioContainer(bytes, label);
 	const declared = label?.startsWith('audio/') || label?.startsWith('video/') ? label : undefined;
 	const mediaType = container === 'ID3' ? await taggedAudioType(bytes, blob, signal, declared)
 		: container === 'ftyp' ? declared : container ?? declared ?? detectMediaType({ data: bytes, topLevelType: 'audio' });

@@ -332,6 +332,33 @@ describe('Audio input handoff and settlement', () => {
     assert.ok(pulls <= 1); // The native SDK can request a prefix after accepting a call.
   });
 
+  it('closes an iterator once when the translation provider cancels during handoff', async () => {
+    const providerReason = Error('enough audio'), appReason = Error('capture stopped');
+    const translate = Translator({ inputAudioFormat: pcm, targetLanguage: 'fr', model: new Experimental_MockSpeechTranslationModelV4({
+      async doStream({ audio }) {
+        const reader = audio.getReader();
+        try { await reader.cancel(providerReason); } finally { reader.releaseLock(); }
+        return events({ type: 'finish', sourceText: 'heard', outputText: 'oui' });
+      },
+    }) });
+    for (const abortDuringReturn of [false, true]) {
+      const app = new AbortController(), reasons = [];
+      const source = {
+        [Symbol.asyncIterator]() { return this; },
+        next() { assert.fail('The provider never requested audio'); },
+        async return(reason) {
+          reasons.push(reason);
+          if (abortDuringReturn) app.abort(appReason);
+          return { done: true };
+        },
+      };
+      const call = translate.run({ audio: source, abortSignal: app.signal });
+      if (abortDuringReturn) await assert.rejects(call, error => error === appReason);
+      else assert.equal((await call).translationText, 'oui');
+      assert.deepEqual(reasons, [providerReason]);
+    }
+  });
+
   it('owns a raw Web producer through successful cleanup, even when the SDK retains a reader', async () => {
     for (const pulls of [0, 1]) {
       let cancels = 0, heldReader;
@@ -421,8 +448,11 @@ describe('Audio input handoff and settlement', () => {
       await assert.rejects(raw.run({ audio: file, inputAudioFormat: { type, rate: 16000 } }), ValidationError);
       await assert.rejects(raw.run({ audio: { ...file, mediaType: type + ';rate=16000' }, inputAudioFormat: file.audioFormat }), ValidationError);
     }
+    const labelled = { mediaType: pcm.type, audioFormat: { type: 'audio/pcm;rate=8000' }, base64: 'AQI=' };
+    await assert.rejects(raw.run({ audio: labelled }), /MIME layout/);
+    await raw.run({ audio: labelled, inputAudioFormat: { type: pcm.type, rate: 8000 } });
     await assert.rejects(raw.run({ audio: { mediaType: pcm.type, base64: 123 } }), ValidationError);
-    assert.equal(calls, 3);
+    assert.equal(calls, 4);
   });
 
   it('bounds large binary Node reads, yields to timers and rejects disturbed, flowing and text producers', async () => {

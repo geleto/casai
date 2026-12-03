@@ -120,9 +120,11 @@ try {
       assert(requests.every(args => args[3] <= 262144));
       assert(input.every(value => value === 1), 'Borrowed input stays unchanged');
       // An operation error must not poison the queue or another invocation.
+      const warmCount = created;
       const good = concatAudio([small]), bad = readWav(new Uint8Array(2));
       await assert.rejects(bad, /WAV/); assert.deepEqual(await good, small);
       assert.deepEqual(await concatAudio([small]), small);
+      assert.equal(created, warmCount, 'A malformed WAV leaves its worker available for the next call');
       break;
     }
     case 'transport': {

@@ -264,8 +264,17 @@ function loasAudio(bytes: Uint8Array): boolean {
 	return true;
 }
 
+// An unidentified ISO brand can carry a caller-specific subtype. These labels require different framing.
+const nonIsoFormats = new Set([
+	'audio/wav', 'audio/wavpack', 'audio/flac', 'audio/ogg', 'audio/webm', 'audio/x-matroska', 'audio/aiff', 'audio/mpeg',
+	'audio/aac', 'audio/ac3', 'audio/eac3', 'audio/mp4a-latm', 'audio/pcm', 'audio/l16', 'audio/pcmu', 'audio/pcma', 'audio/basic', 'audio/amr',
+	'audio/amr-wb', 'audio/vnd.dts', 'audio/x-caf', 'audio/x-w64', 'audio/x-sox', 'audio/x-ircam', 'audio/x-tta',
+	'audio/x-nist', 'audio/x-voc', 'video/mp2t', 'video/mpeg', 'video/vnd.avi', 'video/avi', 'video/x-msvideo', 'video/x-ms-asf', 'video/x-flv',
+	'video/x-nut', 'video/x-smjpeg', 'application/mxf', 'application/vnd.apple.mpegurl', 'application/vnd.smaf', 'application/vnd.rn-realmedia',
+]);
+
 /** A container or manifest selects encoded routing. Some signatures establish only the format family. */
-export function audioContainer(bytes: Uint8Array): string | undefined {
+export function audioContainer(bytes: Uint8Array, declared?: string): string | undefined {
 	bytes = bytes.subarray(0, audioPrefixBytes);
 	const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 	if (textAt(bytes, 0, '#!AMR\n') || textAt(bytes, 0, '#!AMR_MC1.0\n')) return 'audio/amr';
@@ -320,6 +329,9 @@ export function audioContainer(bytes: Uint8Array): string | undefined {
 		&& (bytes[5] & (0xff >> (bytes[3] === 2 ? 2 : bytes[3] === 3 ? 3 : 4))) === 0
 		&& bytes.subarray(6, 10).every(value => value < 128)) return 'ID3';
 	const container = paddedHeaderEvidence(bytes, view);
+	if (container === 'ftyp' && declared && nonIsoFormats.has(declared)) {
+		throw new ValidationError('The supplied audio file MIME conflicts with its recording format (ISO Base Media).');
+	}
 	if (typeof container === 'string') return container;
 	// MXF permits a run-in before its header partition. A generic four-byte SMPTE label is insufficient.
 	for (let i = bytes.indexOf(0x06); i >= 0 && i + 16 <= bytes.length; i = bytes.indexOf(0x06, i + 1)) {

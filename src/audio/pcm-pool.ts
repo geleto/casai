@@ -1,4 +1,4 @@
-import { ConfigError } from '../errors.js';
+import { ConfigError, ValidationError } from '../errors.js';
 import { isArrayBuffer } from '@ai-sdk/provider-utils';
 import type { PcmFormat } from './pcm.js';
 import { createAudioInput } from './buffer-copy.js';
@@ -59,7 +59,9 @@ async function schedule<T>(action: (slot: Slot) => Promise<T>): Promise<T> {
 			selected.slot ??= await createSlot(error => { void closeLane(selected, error).catch(() => { /* Preserve the worker failure. */ }); });
 			return await action(selected.slot);
 		} catch (error) {
-			await closeLane(selected, error).catch(() => { /* Preserve the processing failure. */ });
+			// A completed data-validation failure leaves a usable worker with no pending job.
+			const invalidInput = error instanceof ValidationError || error instanceof DOMException && error.name === 'InvalidCharacterError';
+			if (!invalidInput || selected.slot?.pending) await closeLane(selected, error).catch(() => { /* Preserve the processing failure. */ });
 			throw error;
 		}
 	});

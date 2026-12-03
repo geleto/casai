@@ -65,13 +65,13 @@ export function preparePcmStream(audio: ReadableStream<Uint8Array | string>, inp
 	const layout = mono16 && Number.isInteger(ratio) ? undefined : format ?? { sampleRate: inputRate, channels: 1, encoding: 'pcm_s16le' };
 	const worker = streamingPcmWorker();
 	let reader: ReadableStreamDefaultReader<Uint8Array | string> | undefined;
-	let pending: Uint8Array | string = new Uint8Array(0);
+	let pending: Uint8Array | string = '';
 	let closing: Promise<void> | undefined;
 	let output: ReadableStreamDefaultController<Uint8Array>;
 	const abort = () => { void close(signal!.reason).catch(() => { /* Preserve the abort reason. */ }); };
 	const close = (reason?: unknown) => closing ??= (async () => {
 		signal?.removeEventListener('abort', abort);
-		pending = new Uint8Array(0);
+		pending = '';
 		output.error(reason ?? new DOMException('Audio conversion ended.', 'AbortError'));
 		const released = claim.accepted ? (reader ? reader.cancel(reason) : audio.cancel(reason)) : undefined;
 		await Promise.all([worker.close(reason), released?.finally(() => { reader?.releaseLock(); })]);
@@ -92,14 +92,19 @@ export function preparePcmStream(audio: ReadableStream<Uint8Array | string>, inp
 						// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- Cancellation can arrive while awaiting input.
 						if (closing) return;
 						if (!item.done) {
+							if (!item.value.length) { await yieldAudioWork(); continue; }
 							pending = item.value;
-							if (!pending.length) { await yieldAudioWork(); continue; }
 						}
 					}
 					if (pending.length) {
 						// The worker keeps base64 quartets across pieces of the same producer chunk.
-						block = typeof pending === 'string' ? pending.slice(0, 32768) : pending.subarray(0, 32768);
-						pending = typeof pending === 'string' ? pending.slice(block.length) : pending.subarray(block.length);
+						if (pending.length <= 32768) {
+							block = pending;
+							pending = '';
+						} else {
+							block = typeof pending === 'string' ? pending.slice(0, 32768) : pending.subarray(0, 32768);
+							pending = typeof pending === 'string' ? pending.slice(32768) : pending.subarray(32768);
+						}
 					}
 					const result = await worker.resample(block, ratio, layout, typeof pending === 'string' && pending.length > 0);
 					if (!block) await worker.close();

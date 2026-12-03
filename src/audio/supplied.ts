@@ -76,9 +76,9 @@ export async function prepareSuppliedAudio(audio: unknown, target?: AudioFormat,
 	const completeBytes = async () => file && file.size > bytes.length ? new Uint8Array(await readBlob(file, signal)) : bytes;
 	let mediaType: string | undefined;
 	if (!format) {
-		const container = audioContainer(bytes);
 		const type = file?.type ?? declaredType;
 		const declared = audioMediaType(type);
+		const container = audioContainer(bytes, declared);
 		const targetType = audioMediaType(target?.type);
 		if (!container && type && declared === 'audio/pcm') {
 			const layout = !source && target ? checkMimeLayout(target.type, target.rate, 1) : undefined;
@@ -97,6 +97,12 @@ export async function prepareSuppliedAudio(audio: unknown, target?: AudioFormat,
 			return { audio: file ? streamAudioBytes(bytes, file, signal) : bytes };
 		}
 		if (container === 'audio/wav' && (!target || targetType === 'audio/pcm')) {
+			if (file && target && bytes.length < file.size) {
+				let size;
+				try { size = readWav(bytes, 16, file.size); }
+				catch { /* The complete file remains authoritative for malformed or unsupported headers. */ }
+				if (size) checkPcmOutput(size.byteLength, size.format, target, limit);
+			}
 			bytes = await completeBytes();
 			if (!target) return { audio: bytes, mediaType: 'audio/wav' };
 			signal?.throwIfAborted();

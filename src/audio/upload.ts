@@ -68,14 +68,15 @@ export function audioChunks(source: ChunkSource, mode: 'raw' | 'upload' | 'trans
 	check();
 	let iterator: AsyncIterator<unknown> | undefined;
 	let reader: ReadableStreamDefaultReader<unknown> | undefined;
-	let buffer: Uint8Array = new Uint8Array(0);
+	let buffer: Uint8Array | undefined;
 	let output: ReadableStreamDefaultController<Uint8Array | string>;
 	let closing: Promise<void> | undefined, failure: { error: unknown } | undefined;
 	let budget = 0;
 	const isClosing = () => closing !== undefined;
 	function close(reason?: unknown) {
-		return closing ??= (async () => {
-			buffer = new Uint8Array(0);
+		// Publish the close before a producer can reenter, and let synchronous SDK handoff finish.
+		return closing ??= Promise.resolve().then(async () => {
+			buffer = undefined;
 			if (!claim.accepted) return;
 			output.error(reason ?? new DOMException('Audio input closed.', 'AbortError'));
 			if (node) {
@@ -87,7 +88,7 @@ export function audioChunks(source: ChunkSource, mode: 'raw' | 'upload' | 'trans
 				try { await reader.cancel(reason); } finally { reader.releaseLock(); }
 			} else if (iterator || originalIterator) await (iterator ?? originalIterator)?.return?.(reason);
 			else if (web) await source.cancel(reason);
-		})();
+		});
 	}
 	const stream = new ReadableStream<Uint8Array | string>({
 		start(controller) { output = controller; },
@@ -95,7 +96,7 @@ export function audioChunks(source: ChunkSource, mode: 'raw' | 'upload' | 'trans
 			if (isClosing()) { target.close(); return; }
 			try {
 				if (budget >= 1024 * 1024) { await yieldAudioWork(); budget = 0; if (isClosing()) return; }
-				if (!buffer.length) {
+				if (!buffer) {
 					if (!reader && !iterator) {
 						check(); claim.accept();
 						if (web) reader = source.getReader();
@@ -115,7 +116,7 @@ export function audioChunks(source: ChunkSource, mode: 'raw' | 'upload' | 'trans
 					buffer = item.value;
 				}
 				const part = buffer.subarray(0, blockBytes);
-				buffer = buffer.subarray(part.length);
+				buffer = buffer.length > blockBytes ? buffer.subarray(blockBytes) : undefined;
 				target.enqueue(transfer && isArrayBuffer(part.buffer) ? Uint8Array.from(part) : part);
 				budget += Math.max(1024, part.length);
 			} catch (error) {
