@@ -2,7 +2,7 @@
 // Modified by Casai: extracted, deduplicated and grouped for documentation. See THIRD_PARTY.md for notices and licenses.
 export default {
   "packages": {
-    "casai": "0.6.2",
+    "casai": "0.7.0",
     "ai": "7.0.183",
     "@ai-sdk/provider-utils": "5.0.85",
     "@ai-sdk/provider": "4.0.39",
