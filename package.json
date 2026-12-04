@@ -106,6 +106,7 @@
 		"docs:matrix:export": "node scripts/export-matrix.mjs",
 		"test:component-mutations": "node tests/fixtures/component-review-mutations.cjs",
 		"test:file": "node scripts/build-audio-workers.mjs && mocha --no-config --node-option import=tsx/esm --node-option conditions=casai-source --require dotenv/config",
+		"test:sdk:responses": "node --import tsx/esm tests/fixtures/responses-structured-output.ts",
 		"test:coverage": "c8 npm run test:local -- --timeout 10000 --reporter dot && c8 check-coverage --include src/runtime/augment-result.ts --per-file --lines 100 --statements 100 --functions 100 --branches 98",
 		"test:phase2-production": "node tests/fixtures/phase2-factory-cost.cjs && node tests/fixtures/phase2-production-editor.cjs && node tests/fixtures/phase2-production-mutations.cjs && node tests/fixtures/phase2-production-types.cjs",
 		"test:package": "npm run build && node tests/fixtures/phase2-package-consumer.cjs",

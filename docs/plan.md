@@ -57,7 +57,7 @@ The documentation comparison also corrected stale README2 claims that streaming 
 
 Workflow interchange happens at an application's input/value boundary: extract `.output` from an LLMAgent result in an explicit adapter, written as application code rather than provided by Casai, then give a coded implementation the same input and returned value type. Streaming interchange needs an adapter with declared stream capabilities; a plain complete-value function does not gain them implicitly. See [the public composition examples](matrix/documentation.md#guide-interchanging-components-in-workflows).
 
-Keep SDK result fields unchanged and add only lazy `messageHistory`. Native `output` supplies parsed output; native streams supply text, partial data and events. Generation-only tool execution checks completion before returning output. See [the output and result contract](#output-and-result-contract).
+Use SDK result fields and add lazy `messageHistory`. The SDK supplies parsed output, streams and events. Generation-only tool execution checks completion before returning output. The [output and result contract](#output-and-result-contract) includes a temporary compatibility fix for streamed OpenAI Responses JSON.
 
 Keep `generateText` and `streamText` as the execution backend rather than wrapping `ToolLoopAgent`. They already own the tool loop and expose settings such as `onChunk`, `onError`, and `onAbort` that the installed `ToolLoopAgent` public settings type omits. Using that class would require workarounds for the agreed surface. It can run a single step, but step count is independent of backend choice and Agent assignability. The [Agent contract](https://ai-sdk.dev/docs/reference/ai-sdk-core/agent) requires neither that class nor a particular stopping condition.
 
@@ -1261,7 +1261,7 @@ Use supported SDK schema adapters rather than implementing validation/transforma
 
 For streams, parse lazily per element in the existing consumption pass and forward the parsed value, keeping one producer and native cleanup/failure semantics. Do not duplicate a parse already performed by the SDK or Cascada. Type producers/configuration from schema input and consumers/implementation callbacks from output. Native SDK stages may validate independently, including incremental output parsing and tool-context parsing for input hooks, approval, and execution. Casai adds no redundant parse and promises no exactly-once SDK validation.
 
-Explicit SDK `Output`/tool objects retain native behavior and JSON decoding, with no hidden-schema rewriting or revalidation of their parsed results. Result fields remain native. Phase 9 must use schema-produced values at Cascada's native boundary rather than compensate with an extra Casai transform. Custom opaque validators must satisfy the same purity contract. Native parser operations can retain or freeze borrowed references; accepting that behavior does not permit custom callbacks to mutate their inputs or imply universal isolation.
+Explicit SDK `Output`/tool objects own JSON decoding and validation of their parsed results. The [output contract](#output-and-result-contract) specifies the parser input for streamed Responses JSON. Phase 9 must use schema-produced values at Cascada's native boundary rather than compensate with an extra Casai transform. Custom opaque validators must satisfy the same purity contract. Native parser operations can retain or freeze borrowed references; accepting that behavior does not permit custom callbacks to mutate their inputs or imply universal isolation.
 
 ### Output and Result Contract
 
@@ -1271,7 +1271,7 @@ Explicit SDK `Output`/tool objects retain native behavior and JSON decoding, wit
 
 The bare LLMAgent descriptor/injected-tool output below remains unchanged in [Phase 6](streaming-modifiers-plan.md#native-media-tools-and-tool-using-generators). Automatic generated-media fields are deferred. An explicit Function tool can select files from an ordinary native result and map its application-defined output through `toModelOutput`.
 
-Casai returns the native SDK result and adds only `messageHistory`. There is no `value` property. Use native `output` for the final step's parsed output, `textStream` for live text, and `stream` for execution events. These views share one execution and native parsing.
+Casai returns the SDK result with lazy `messageHistory`. Use `output` for the final step's parsed output, `textStream` for live text, and `stream` for execution events. These views share one model execution and the configured SDK Output parser.
 
 | Output configuration | Generation `output` | Streaming `output` |
 | --- | --- | --- |
@@ -1284,7 +1284,11 @@ Native output availability and schema validity do not prove workflow completion.
 
 #### Loop Finality and Buffering
 
-Casai no longer predicts finality or buffers a separate final-answer stream. Native `textStream` can include commentary from every model step; native `output` parses the final SDK-reported step. Use an explicit separate writer phase when a workflow needs a stream consisting only of answer text. Casai adds no synthesis call, tool-choice change, stopping predicate inspection or retry tracker.
+**OpenAI Responses structured streams (2026-12-04).** For a JSON-format Output, an explicitly labeled commentary block contributes no partial snapshot, array element or final value. A known final answer delivers partials and elements while its block is open. A Responses block whose phase is available only at its end waits for classification. Unphased text follows ordinary SDK text selection. The complete value uses the last labeled final answer of the final step, matching non-streaming JSON generation. Live views publish the first eligible block per step or retry attempt. A later final answer can supersede a provisional value. A commentary-only step offers empty parser input. Full text, execution events and conversation history retain the original messages and their metadata.
+
+Accept with a schema-valid draft card followed by a different valid answer, including labels delivered only at message completion. A held-open answer must deliver its first card before its second card or HTTP EOF. Use a cached local capability check for native delegation across SDK versions. The [implementation and removal check](phase3-review.md#openai-responses-structured-streaming) uses the actual Responses adapter.
+
+Plain `textStream` can include commentary from every model step. Completed `output` parses the final SDK-reported step. Use an explicit separate writer phase when a workflow needs a stream consisting only of answer text.
 
 #### Execution Events, Steps, and Conversation State
 

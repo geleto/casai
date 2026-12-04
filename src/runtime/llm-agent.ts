@@ -7,7 +7,8 @@ import type { ExecutionConfig, PreparedExecutionContext, ToolInvocation } from '
 import type { GenerateRequest, StreamRequest, PrepareStepOptions } from '../types/sdk.js';
 import type { Fields } from '../types/utils.js';
 import { isRecord } from '@ai-sdk/provider-utils';
-import { generateTextWithResult, generateToolOutput, streamTextWithResult } from './augment-result.js';
+import { generateTextWithResult, generateToolOutput } from './augment-result.js';
+import { streamAgentText } from './responses-structured-output.js';
 import type { ToolStepApprovals } from './augment-result.js';
 import { mergeConfigs } from '../config/config-utils.js';
 import { createPromptRenderer } from '../renderers/prompt-renderers.js';
@@ -166,7 +167,7 @@ export function createLLMAgent(config: RuntimeAgentConfig): object {
 		if (!streaming) for (const key of streamingSettings) Reflect.deleteProperty(request, key);
 		settings.abortSignal?.throwIfAborted();
 		if (streaming) {
-			return streamTextWithResult<ToolSet, Fields, OutputInterface>(request as StreamRequest & { messages: ModelMessage[] }, conversation);
+			return streamAgentText(request as StreamRequest & { messages: ModelMessage[] }, conversation);
 		}
 		let stoppedByCondition = false;
 		if (tool) {

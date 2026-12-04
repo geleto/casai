@@ -25,6 +25,7 @@
 		"tests/FunctionPrompt.test.ts",
 		"tests/FunctionTool.test.ts",
 		"tests/ResultAugmentation.unit.test.ts",
+		"tests/ResponsesStructuredOutput.unit.test.ts",
 		"tests/LLMCalls.unit.test.ts",
 		"tests/LLMComponents.unit.test.ts",
 		"tests/LLMSurface.unit.test.ts",

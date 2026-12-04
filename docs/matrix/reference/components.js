@@ -86,6 +86,7 @@ export const componentReference = {
         'The stream views and final values share one native execution. Use `textStream` for live text, `stream` for execution events, and `await result.output` for the final step’s parsed value.',
         'The `output` field is promise-like. It resolves to a string for omitted or undefined output and for `Output.text()`, or to the parsed type of the configured Output. An optional specification includes the text fallback. The caller owns any iterable produced by a custom parser.',
         'Use `partialOutputStream` for values still being assembled or `elementStream` for elements when the output specification supports them. Whole-result schema validation occurs on the final output. `steps` and `finalStep` resolve to completed SDK records. `messageHistory` resolves independently of final output parsing.',
+        'For OpenAI and Azure Responses JSON output, the structured views select answer data. The text and event streams include progress messages, and history retains their phase metadata.',
       ].join('\n\n'),
       additionalResults: streamedHistoryResult }],
     methods: [

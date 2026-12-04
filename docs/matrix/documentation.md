@@ -1746,17 +1746,21 @@ Create a streaming LLMAgent when callers need live output or SDK events, such as
 
 #### Consuming a Stream
 
-Use native `output` for completed parsed output. For live text, partial structured data or tool activity, select a native SDK stream:
+Use `output` for the completed value. Choose a stream according to what the consumer needs.
 
 | What you need | Result property | What it delivers |
 | :--- | :--- | :--- |
 | Live model text | `textStream` | Text chunks across model steps, including intermediate commentary. Structured output can appear here as JSON text. |
 | Partial structured output | `partialOutputStream` | Partial parsed snapshots; they can be incomplete and do not establish final schema validity. |
-| Array elements as they become available | `elementStream` | The SDK's element stream, when supported by the output specification. It retains native SDK semantics. |
+| Array elements as they become available | `elementStream` | Elements emitted by the configured Output's element transform, including validated cards from an `Output.array()` answer. |
 | Execution activity for a UI or custom consumer | `stream` | SDK events for text, reasoning, tools, step boundaries, errors, and completion. |
-| The SDK's completed parsed output | `output` | A promise with native SDK semantics, without an additional Casai completion check. |
+| Completed parsed output | `output` | A promise for the final step's value, parsed by the configured Output. |
 
-For example, explicit `Output.text()` lets you display live text and then await the final answer:
+OpenAI and Azure Responses can send a progress message and a JSON answer in the same step. With a JSON-format Output, use `elementStream` for the answer's array elements, `partialOutputStream` for snapshots, and `await result.output` for the final validated value. A block labeled as the answer can stream immediately. If its phase arrives at the end of the block, delivery waits for that label. When a step contains multiple final answers, the first eligible block supplies live updates and the last labeled answer supplies the completed value.
+
+For a dashboard that executes generated SQL, an `Output.object` with a `sql` string field gives the application a validated field to read from `await result.output`. Plain `text` and `textStream` include the model's prose. Use `stream` for progress events and `messageHistory` to carry the complete conversation into the next call.
+
+With explicit `Output.text()`, you can display live text and then await the completed string.
 
 <!-- typecheck: explicit-text -->
 ```typescript
@@ -1802,7 +1806,7 @@ Native SDK streams retain their error behavior. `textStream` omits error event p
 
 Output schemas must be pure and deterministic. The SDK may validate elements repeatedly during partial updates and again for final output; Casai adds no redundant parsing or exactly-once guarantee. Keep validators inexpensive and add stateful enrichment, such as random IDs, after validation.
 
-The native SDK result properties retain their types and behavior. In SDK 7, `stream` is the execution-event stream and `fullStream` is its deprecated alias. SDK methods select their own operation: `writer.stream()` returns a streaming result even when its ordinary call is complete.
+In SDK 7, `stream` is the execution-event stream and `fullStream` is its deprecated alias. Calling `writer.stream()` returns a streaming result even when its ordinary call uses generation.
 
 <a id="guide-final-answer-streaming-in-tool-loops" name="guide-final-answer-streaming-in-tool-loops"></a>
 
