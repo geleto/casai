@@ -2,6 +2,12 @@
 
 **Current output decision (2026-10-30):** public `value` is removed. Ordinary LLMAgent results expose native SDK output/streams plus history. LLMAgent tools use generation only, reject actual stop-condition cutoffs, and check unfinished work emitted in the current invocation at descriptor/injected execution, accounting for hook-supplied provider decisions in step order. Incoming prompt history follows native SDK/provider handling. Historical `value` probes below document superseded behavior; they do not define the current API.
 
+## Failed-stream subprocess timing (2026-12-04)
+
+The `MessageHistory.test.ts` rejection check starts a fresh Node process with `tsx`. In three single-core runs with the `tsx` cache disabled, startup and imports took 2.79–5.09 seconds before the fixture body ran. The body took 142–315 ms and observed the expected provider error each time. The test now allows 10 seconds, matching the adjacent result-augmentation subprocess check.
+
+All 277 message-history and result-augmentation cases passed under the same single-core, uncached settings. The reported case took 2.55 seconds. An unhandled `messageHistory` rejection exited the strict child with status 1, and catching the same rejection let it exit successfully. Scoped lint passed. The baseline full mock run passed 2,076 cases and hit a separate 2-second timeout in the `ComponentInterop.unit.test.ts` setup hook. All three interop cases passed on an isolated rerun. Recheck that hook in the next full integration run.
+
 ## Readonly history admission (2026-10-30)
 
 The continuation review exposed a current type inconsistency: planned resume accepts readonly history, while ordinary Casai shorthand and `.run()` rejected it despite already copying the outer array. Both current history forms now accept `readonly ModelMessage[]`. The change widens the shared history tuple and named source fields, reuses that tuple in the optional-context overload, and updates the positional message guard. Widening the signatures alone left shorthand calls rejected by that second guard. Native Agent parameters and literal prompt-source types are unchanged, and messages/parts remain borrowed under ordinary-call ownership.

@@ -67,8 +67,9 @@ describe('Message history across tool steps', () => {
 		}
 	}
 
-	it('should consume a failed stream without creating unhandled metadata rejections', async () => {
-		// An isolated process makes leaked promises fail the test without affecting Mocha's handlers.
+	it('should consume a failed stream without creating unhandled metadata rejections', async function () {
+		// Allow for cold imports in the isolated process that makes unhandled rejections fatal.
+		this.timeout(5_000);
 		await promisify(execFile)(process.execPath, [
 			'--import=tsx', '--conditions=casai-source', '--unhandled-rejections=strict', '--input-type=module', '--eval', `
 				import assert from 'node:assert/strict';
