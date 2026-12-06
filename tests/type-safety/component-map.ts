@@ -72,7 +72,5 @@ create.VoiceAgentBackend(voiceConfig);
 create.Decision(decisionConfig);
 // @ts-expect-error Ordinary annotations do not select tool mode.
 expectType<ComponentConfig<'Embedder'>>({ model: embedding, [toolMode]: true });
-const embeddingTool = create.Embedder({ model: embedding, [toolMode]: true, inputSchema: z.object({ input: z.string() }) });
-expectType<PromiseLike<number[]>>(embeddingTool.execute({ input: 'text' }, { toolCallId: 'call', messages: [], context: undefined }));
-// @ts-expect-error A factory selecting tool mode still needs its application schema.
-create.Embedder({ model: embedding, [toolMode]: true });
+// @ts-expect-error Even a closed input schema cannot enable Embedder tool mode.
+create.Embedder({ model: embedding, [toolMode]: true, inputSchema: z.object({ input: z.string() }) });

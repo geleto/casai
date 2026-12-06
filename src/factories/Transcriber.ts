@@ -40,9 +40,11 @@ type SelectedSettings<T> = ConfigValue<T, typeof sourceMode> extends 'audio-reso
 		: Exclude<ConfigValue<T, 'fileAudioTarget'>, undefined> extends never ? Omit<LoadedRaw, 'includeRawChunks'> : LoadedFile
 	: NativeSettings<T> & NoMedia;
 // Broad annotations retain the selector that makes each native settings alternative callable.
+type LoadedConfig<P extends PromptType, Raw extends LoadedRaw | Omit<LoadedRaw, 'includeRawChunks'>, File extends LoadedFile | LoadedFileStream> =
+	(SourceComponentConfig<'Transcriber', P, unknown, File> & Pick<File, 'fileAudioTarget'>)
+	| (SourceComponentConfig<'Transcriber', P, unknown, Raw> & Pick<Raw, 'inputAudioFormat'>);
 type CompletedConfig<P extends PromptType> = ExclusiveUnion<P extends 'audio-resource'
-	? (SourceComponentConfig<'Transcriber', P, unknown, LoadedFile> & Pick<LoadedFile, 'fileAudioTarget'>)
-		| (SourceComponentConfig<'Transcriber', P, unknown, Omit<LoadedRaw, 'includeRawChunks'>> & Pick<LoadedRaw, 'inputAudioFormat'>)
+	? LoadedConfig<P, Omit<LoadedRaw, 'includeRawChunks'>, LoadedFile>
 	: SourceComponentConfig<'Transcriber', P, unknown, FileSettings & NoMedia>
 		| (SourceComponentConfig<'Transcriber', P, unknown, Omit<RawSettings, 'includeRawChunks'> & NoMedia> & Pick<RawSettings, 'inputAudioFormat'>)>;
 
@@ -80,7 +82,8 @@ export interface Types<P extends PromptType, T, A extends boolean, Input = unkno
 	definition: typeof definition;
 	settings: Settings;
 	config: true extends ConfigValue<T, typeof streamMode>
-		? SourceComponentConfig<'Transcriber', P, unknown, P extends 'audio-resource' ? RawDelivery<T, LoadedRaw> | LoadedFileStream : (RawDelivery<T> | FileStreamSettings) & NoMedia>
+		? P extends 'audio-resource' ? ExclusiveUnion<LoadedConfig<P, RawDelivery<T, LoadedRaw>, LoadedFileStream>>
+			: SourceComponentConfig<'Transcriber', P, unknown, (RawDelivery<T> | FileStreamSettings) & NoMedia>
 		: CompletedConfig<P>;
 	selectedSettings: SelectedSettings<T>;
 	component: CallableComponent<'Transcriber', P, T, A, { [M in P]: Calls<M, ConfigForMode<T, M, P>> }>;

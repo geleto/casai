@@ -23,5 +23,6 @@ export type AIOutput<OUTPUT = any, PARTIAL = any, ELEMENT = any> = Output.Output
 export type ResolvedOutput<O extends OutputInterface | undefined> = [O] extends [never] ? ReturnType<typeof Output.text>
 	: O extends OutputInterface ? O : ReturnType<typeof Output.text>;
 
+/** @deprecated Use StreamTextEndEvent from ai with its native tools, context and output order. */
 export type StreamTextOnFinishEvent<TOOLS extends ToolSet = Record<string, never>, OUTPUT extends AIOutput = AIOutput<string, string, never>, RUNTIME_CONTEXT extends Record<string, unknown> = Record<string, unknown>> =
 	Parameters<StreamTextOnEndCallback<TOOLS, RUNTIME_CONTEXT, OUTPUT>>[0];

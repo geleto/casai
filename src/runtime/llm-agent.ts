@@ -1,5 +1,5 @@
 import { toolMode, streamMode, sourceMode, modifierSettingsError } from '../config/modifiers.js';
-import type { LanguageModel, ModelMessage, OutputInterface, StopCondition, ToolSet } from 'ai';
+import type { LanguageModel, ModelMessage, OutputInterface, ToolSet } from 'ai';
 import { isStepCount } from 'ai';
 import type { CascadaConfig } from '../types/config.js';
 import type { AnyPromptSource, PromptType } from '../types/prompt.js';
@@ -130,6 +130,7 @@ export function createLLMAgent(config: RuntimeAgentConfig): object {
 			conversation = [...messages(await history.read(signal)), ...messages(await prompt?.read(signal))];
 		}
 		const protectedValues: Fields = {};
+		if (supplied.experimental_steering !== undefined) protectedValues.experimental_steering = supplied.experimental_steering;
 		for (const key of protectedSettings) protectedValues[key] = settings[key];
 		for (const key of observers) {
 			const first = config[key] as ((event: unknown) => unknown) | undefined;
@@ -169,21 +170,8 @@ export function createLLMAgent(config: RuntimeAgentConfig): object {
 		if (streaming) {
 			return streamAgentText(request as StreamRequest & { messages: ModelMessage[] }, conversation);
 		}
-		let stoppedByCondition = false;
-		if (tool) {
-			const { stopWhen = isStepCount(1) } = request as GenerateRequest;
-			// The SDK evaluates these only when another step is otherwise eligible.
-			// Observe that decision once, retaining native array/concurrency behavior.
-			request.stopWhen = (Array.isArray(stopWhen) ? stopWhen : [stopWhen]).map((condition): StopCondition<ToolSet> => options => {
-				const decision = condition(options); // Preserve synchronous throws before later predicates run.
-				return Promise.resolve(decision).then(met => {
-					if (met) stoppedByCondition = true;
-					return met;
-				});
-			});
-		}
 		const result = await generateTextWithResult<ToolSet, Fields, OutputInterface>(request as GenerateRequest & { messages: ModelMessage[] }, conversation);
-		return tool ? generateToolOutput<ToolSet, Fields, OutputInterface>(result, request.tools as GenerateRequest['tools'], stepApprovals, stoppedByCondition) as unknown : result;
+		return tool ? generateToolOutput<ToolSet, Fields, OutputInterface>(result, request.tools as GenerateRequest['tools'], stepApprovals) as unknown : result;
 	}
 
 	const call = async (...args: unknown[]) => invoke(callSettings(args), config[streamMode] === true);

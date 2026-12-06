@@ -58,7 +58,7 @@ export function runSettings(args: readonly unknown[], allowed?: readonly string[
 	const { values: normalized } = namedArguments(args);
 	if (normalized.length > 1) throw new ValidationError('A component run accepts one settings object.');
 	const settings = { ...requireContextObject(normalized[0] === undefined ? {} : normalized[0]) };
-	const unknown = allowed ? Object.keys(settings).filter(key => !allowed.includes(key)) : [];
+	const unknown = allowed ? ownKeys(settings).filter(key => typeof key !== 'string' || !allowed.includes(key)).map(String) : [];
 	if (unknown.length) throw new ValidationError(`Unknown run settings: ${unknown.join(', ')}. Put application data in context.`);
 	return settings;
 }

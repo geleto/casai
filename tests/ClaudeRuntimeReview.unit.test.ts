@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createOpenAI } from '@ai-sdk/openai';
 import type { StandardJSONSchemaV1, StandardSchemaV1 } from '@standard-schema/spec';
-import { MockEmbeddingModelV4, MockImageModelV4, MockRerankingModelV4, MockTranscriptionModelV4, convertArrayToReadableStream } from 'ai/test';
+import { MockEmbeddingModelV4, MockSpeechModelV4, MockImageModelV4, MockRerankingModelV4, MockTranscriptionModelV4, convertArrayToReadableStream } from 'ai/test';
 import { create, z, ConfigError, NotFoundError, ValidationError } from './cascada';
 import { runtimeRun } from './fixtures/runtime-call.js';
 
@@ -90,15 +90,15 @@ describe('component runtime review corrections', () => {
 
 	it('reuses input declarations selected during preparation instead of rediscovering them at dispatch', async () => {
 		let declarations = 0;
-		const inputSchema: StandardSchemaV1<{ input: string }, { input: string }> & StandardJSONSchemaV1 = { '~standard': {
-			version: 1, vendor: 'fixture', validate: value => ({ value: value as { input: string } }),
-			jsonSchema: { input: () => { declarations++; return { type: 'object', properties: { input: { type: 'string' } }, required: ['input'], additionalProperties: false }; }, output: () => ({}) },
+		const inputSchema: StandardSchemaV1<{ text: string }, { text: string }> & StandardJSONSchemaV1 = { '~standard': {
+			version: 1, vendor: 'fixture', validate: value => ({ value: value as { text: string } }),
+			jsonSchema: { input: () => { declarations++; return { type: 'object', properties: { text: { type: 'string' } }, required: ['text'], additionalProperties: false }; }, output: () => ({}) },
 		} };
-		const model = new MockEmbeddingModelV4({ doEmbed: async () => ({ embeddings: [[1]], warnings: [] }) });
-		const embed = create.Embedder.asTool({ model, inputSchema });
-		assert.deepEqual(await embed.execute({ input: 'value' }, { toolCallId: 'embed', messages: [], context: undefined }), [1]);
+		const model = new MockSpeechModelV4({ doGenerate: async () => ({ audio: 'AQ==', warnings: [], response: { timestamp: new Date(0), modelId: 'speech' } }) });
+		const speak = create.SpeechGenerator.asTool({ model, inputSchema });
+		assert.equal((await speak.execute({ text: 'value' }, { toolCallId: 'speech', messages: [], context: undefined })).base64, 'AQ==');
 		assert.equal(declarations, 1);
-		const invalid = Reflect.apply(create.Embedder.asTool as unknown as (...args: unknown[]) => unknown, undefined, [{ model, inputSchema: z.object({ custom: z.string() }) }]) as typeof embed;
-		await assert.rejects(async () => { await invalid.execute({ input: 'value' }, { toolCallId: 'invalid', messages: [], context: undefined }); }, ConfigError);
+		const invalid = Reflect.apply(create.SpeechGenerator.asTool as unknown as (...args: unknown[]) => unknown, undefined, [{ model, inputSchema: z.object({ custom: z.string() }) }]) as typeof speak;
+		await assert.rejects(async () => { await invalid.execute({ text: 'value' }, { toolCallId: 'invalid', messages: [], context: undefined }); }, ConfigError);
 	});
 });

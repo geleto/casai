@@ -128,9 +128,10 @@ function methodReference(method, properties) {
 
 function invocationMethods(component, spec, definition, properties, options, tool) {
   const callable = Boolean(definition);
+  const source = { withTemplate: 'template', withScript: 'script', withFunction: 'prepare', loadText: 'fileName', loadTemplate: 'fileName', loadScript: 'fileName' }[sourceMode(options)];
   return [
     ...(callable ? [
-      { name: 'call', signature: spec.call, description: spec.callDescription ?? 'Shorthand invocation: pass the main arguments directly in the order shown. `component(input)` and the corresponding `component.run({ ... })` call execute the same component and return the same kind of result. You can omit configured arguments when the remaining argument types are unambiguous.' },
+      { name: 'call', signature: typeof spec.call === 'function' ? spec.call(source, tool) : spec.call, description: spec.sourceCallDescriptions?.[sourceMode(options)] ?? spec.callDescription ?? 'Shorthand invocation: pass the main arguments directly in the order shown. `component(input)` and the corresponding `component.run({ ... })` call execute the same component and return the same kind of result. You can omit configured arguments when the remaining argument types are unambiguous.' },
       { name: 'run', signature: spec.runSignature ?? 'component.run({ context?, ...supportedInputsAndOverrides })', description: spec.runDescription ?? 'Pass the component\'s input properties by name, such as `prompt`, `input`, `text` or `audio`. Pass structured application data under `context`. You can also include supported per-call settings, such as `abortSignal`, without changing the reusable configuration. Supply required values that are not already configured.', propertyIds: Object.values(properties).filter(property => property.locations.includes('run')).map(property => property.id) },
       { name: 'config', signature: 'component.config', description: 'The resolved configuration. Treat it as immutable; construct a new component to replace captured dependencies.' },
     ] : []),

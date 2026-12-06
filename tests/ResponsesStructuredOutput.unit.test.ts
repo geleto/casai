@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { isStepCount, NoObjectGeneratedError, Output, streamText, tool, UnsupportedFunctionalityError, wrapLanguageModel } from 'ai';
+import { customProvider, experimental_streamTextLowMemory, isStepCount, NoObjectGeneratedError, Output, streamText, tool, UnsupportedFunctionalityError, wrapLanguageModel } from 'ai';
 import type { LanguageModelV4StreamPart } from '@ai-sdk/provider';
 import { convertArrayToReadableStream, MockLanguageModelV4 } from 'ai/test';
 import { z } from 'zod';
@@ -8,6 +8,7 @@ import { cards, collect, draft, responsesFixture, verifyResponsesStream } from '
 import { probeResponsesStream } from '../src/runtime/responses-structured-output.js';
 
 describe('Responses structured streams', () => {
+	const usage = { inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 }, outputTokens: { total: 1, text: 1, reasoning: 0 } };
 	it('rejects generation and detects a parser that holds all elements until EOF in the offline check', async () => {
 		await assert.rejects(probeResponsesStream('openai', 'early', async options => {
 			await options.model.doGenerate({ prompt: [] });
@@ -42,12 +43,108 @@ describe('Responses structured streams', () => {
 		});
 	}
 
-	it('uses the Responses metadata when middleware renames the provider', async () => {
+	it('uses Responses phases when middleware preserves the provider', async () => {
 		await verifyResponsesStream(({ model, ...settings }) => create.LLMAgent.asStream({ ...settings,
-			model: wrapLanguageModel({ model, providerId: 'company.proxy', middleware: { specificationVersion: 'v4' } }),
+			model: wrapLanguageModel({ model, providerId: 'openai.responses', middleware: { specificationVersion: 'v4' } }),
 		})(), false);
 	});
 
+	for (const provider of ['openai.chat', 'openai.responses', 'company.proxy']) for (const hook of [false, true]) {
+		it('matches native partial errors and array validation work for ' + provider + ', prepareStep=' + String(hook), async () => {
+			for (const n of [12, 24]) for (const casai of [false, true]) {
+				const chunks = Array.from({ length: n }, (_, i) => (i === 0 ? '{"elements":[' : ',') + String(i) + (i === n - 1 ? ']}' : ''));
+				const fixture = responsesFixture([{ phase: 'final_answer', chunks }]);
+				const model = wrapLanguageModel({ model: fixture.model, providerId: provider, middleware: { specificationVersion: 'v4' } });
+				let validations = 0;
+				const output = Output.array({ element: z.number().refine(() => { validations++; return true; }) });
+				const settings = { model, output, prompt: '.', ...hook && { prepareStep: () => ({}) } };
+				const result = casai ? await create.LLMAgent.asStream(settings)() : streamText(settings);
+				await result.finalStep;
+				assert.equal(validations, n);
+				assert.equal((await result.output).length, n);
+				assert.equal(fixture.calls(), 1);
+			}
+			for (const casai of [false, true]) {
+				const fixture = responsesFixture([{ phase: 'final_answer', chunks: ['{"count":1}'] }]);
+				const model = wrapLanguageModel({ model: fixture.model, providerId: provider, middleware: { specificationVersion: 'v4' } });
+				const failure = new Error('partial parser');
+				const output = { ...Output.object({ schema: z.object({ count: z.number() }) }), parsePartialOutput() { throw failure; } };
+				const settings = { model, output, prompt: '.', ...hook && { prepareStep: () => ({}) } };
+				const result = casai ? await create.LLMAgent.asStream(settings)() : streamText(settings);
+				await assert.rejects(async () => result.output, error => error === failure);
+				assert.equal(fixture.calls(), 1);
+			}
+		});
+	}
+	it('leaves draft selection to the SDK on an opaque provider', async () => {
+		for (const native of [true, false]) {
+			const fixture = responsesFixture([{ phase: 'commentary', chunks: [draft] }, { phase: 'final_answer', chunks: ['{"elements":[]}'] }]);
+			const model = wrapLanguageModel({ model: fixture.model, providerId: 'company.proxy', middleware: { specificationVersion: 'v4' } });
+			const settings = { model, prompt: '.', output: cards };
+			const result = native ? streamText(settings) : await create.LLMAgent.asStream(settings)();
+			assert.deepEqual(await collect(result.elementStream), [{ title: 'draft' }]);
+			await assert.rejects(async () => result.output, NoObjectGeneratedError);
+			assert.equal(fixture.calls(), 1);
+		}
+	});
+	for (const hook of [false, true]) it('returns a live Chat result before responseFormat settles, hook=' + String(hook), async () => {
+		const fixture = responsesFixture([{ chunks: ['{"elements":[]}'] }]);
+		const model = wrapLanguageModel({ model: fixture.model, providerId: 'openai.chat', middleware: { specificationVersion: 'v4' } });
+		let release!: () => void;
+		const gate = new Promise<void>(resolve => { release = resolve; });
+		const result = await create.LLMAgent.asStream({ model, output: { ...cards, responseFormat: gate.then(() => cards.responseFormat) },
+			...hook && { prepareStep: () => ({}) } })('cards');
+		assert.equal(fixture.calls(), 0);
+		release();
+		assert.deepEqual(await result.output, []);
+	});
+	it('uses the resolved Responses provider of a registered ID', async () => {
+		const previous = globalThis.AI_SDK_DEFAULT_PROVIDER;
+		try {
+			await verifyResponsesStream(({ model, ...settings }) => {
+				globalThis.AI_SDK_DEFAULT_PROVIDER = customProvider({ languageModels: { 'test/registered': model } });
+				return create.LLMAgent.asStream({ ...settings, model: 'test/registered' })();
+			}, false);
+		} finally { if (previous) globalThis.AI_SDK_DEFAULT_PROVIDER = previous; else delete globalThis.AI_SDK_DEFAULT_PROVIDER; }
+	});
+	for (const responsesFirst of [false, true]) it('selects the effective provider after a tool step, Responses first=' + String(responsesFirst), async () => {
+		const model = new MockLanguageModelV4({ provider: responsesFirst ? 'openai.responses' : 'openai.chat', doStream: async () => ({
+			stream: convertArrayToReadableStream([{ type: 'stream-start', warnings: [] },
+				{ type: 'tool-call', toolName: 'lookup', toolCallId: 'id', input: '{}' },
+				{ type: 'finish', finishReason: { unified: 'tool-calls', raw: 'tool_calls' }, usage: { inputTokens: {}, outputTokens: {} } },
+			] as LanguageModelV4StreamPart[]),
+		}) });
+		const second = responsesFixture([{ phase: 'commentary', chunks: [draft] }, { phase: 'final_answer', chunks: ['{"elements":[]}'] }]);
+		const model2 = responsesFirst ? wrapLanguageModel({ model: second.model, providerId: 'openai.chat', middleware: { specificationVersion: 'v4' } }) : second.model;
+		const failure = new Error('Chat partial');
+		const output = responsesFirst ? { ...cards, parsePartialOutput: () => { throw failure; } } : cards;
+		let hooks = 0;
+		const result = await create.LLMAgent.asStream({ model, output, stopWhen: isStepCount(2),
+			tools: { lookup: tool({ inputSchema: z.object({}), execute: () => 1 }) },
+			prepareStep: ({ stepNumber }) => { hooks++; return stepNumber === 1 ? { model: model2 } : {}; },
+		})('cards');
+		if (responsesFirst) await assert.rejects(async () => result.output, error => error === failure);
+		else {
+			assert.deepEqual(await collect(result.elementStream), []);
+			assert.deepEqual(await result.output, []);
+		}
+		assert.deepEqual([hooks, model.doStreamCalls.length, second.calls()], [2, 1, 1]);
+	});
+	it('preserves native replay when a structured view is requested and left unread', async () => {
+		for (const run of ['casai', 'native', 'single'] as const) {
+			const fixture = responsesFixture([{ phase: 'final_answer', chunks: [draft] }]);
+			const settings = { model: fixture.model, output: cards, prompt: '.' };
+			const result = run === 'casai' ? await create.LLMAgent.asStream(settings)() : run === 'native' ? streamText(settings) : experimental_streamTextLowMemory(settings);
+			const first = result.elementStream;
+			if (run === 'single') assert.throws(() => result.partialOutputStream, /one stream consumer/);
+			else {
+				assert.deepEqual(await collect(result.elementStream), [{ title: 'draft' }]);
+				assert.deepEqual((await collect(result.partialOutputStream)).at(-1), [{ title: 'draft' }]);
+			}
+			assert.deepEqual(await collect(first), [{ title: 'draft' }]);
+			assert.equal(fixture.calls(), 1);
+		}
+	});
 	it('rejects invalid or absent answers even when commentary is a valid card', async () => {
 		for (const invalid of [true, false]) {
 			const fixture = responsesFixture([{ phase: 'commentary', chunks: [draft] },
@@ -127,7 +224,6 @@ describe('Responses structured streams', () => {
 	});
 
 	for (const retry of [false, true]) it(`resets answer selection on a new ${retry ? 'attempt' : 'tool step'}`, async () => {
-		const usage = { inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 }, outputTokens: { total: 1, text: 1, reasoning: 0 } };
 		const text = (phase: string, value: string): LanguageModelV4StreamPart[] => {
 			const providerMetadata = { openai: { phase, itemId: phase } };
 			return [{ type: 'text-start', id: phase, providerMetadata }, { type: 'text-delta', id: phase, delta: value },
@@ -139,7 +235,7 @@ describe('Responses structured streams', () => {
 		const stream = (parts: LanguageModelV4StreamPart[]) => ({ stream: convertArrayToReadableStream([
 			{ type: 'stream-start' as const, warnings: [] }, ...parts,
 		]) });
-		const model = new MockLanguageModelV4({ provider: 'custom.responses', doStream: [
+		const model = new MockLanguageModelV4({ provider: 'openai.responses', doStream: [
 			stream([...text('final_answer', '{"count":1}'), ...(retry ? [{ type: 'error' as const, error: new Error('retry this attempt') }] :
 				[{ type: 'tool-call' as const, toolCallId: 'call', toolName: 'lookup', input: '{}' }, finish('tool-calls')])]),
 			stream([...text('commentary', '{"count":99}'), ...text('final_answer', '{"count":2}'), finish('stop')]),
@@ -156,6 +252,41 @@ describe('Responses structured streams', () => {
 		assert.equal((await result.steps).length, retry ? 1 : 2);
 	});
 
+	it('keeps one array element reader across tool steps', async () => {
+		for (const casai of [false, true]) {
+			let transforms = 0;
+			const output = Output.array({ element: z.string() });
+			const elements = output.createElementStreamTransform.bind(output);
+			output.createElementStreamTransform = () => { transforms++; return elements(); };
+			const model = new MockLanguageModelV4({ provider: 'openai.responses', doStream: [true, false].map(first => ({
+				stream: convertArrayToReadableStream<LanguageModelV4StreamPart>([
+					{ type: 'text-start', id: 'answer', providerMetadata: { openai: { phase: 'final_answer' } } },
+					{ type: 'text-delta', id: 'answer', delta: JSON.stringify({ elements: first ? ['one'] : ['revised', 'two'] }) },
+					{ type: 'text-end', id: 'answer' },
+					...first ? [{ type: 'tool-call' as const, toolCallId: 'id', toolName: 'lookup', input: '{}' }] : [],
+					{ type: 'finish', finishReason: { unified: first ? 'tool-calls' : 'stop', raw: undefined },
+						usage },
+				]),
+			})) });
+			const settings = { model, output, prompt: '.', stopWhen: isStepCount(2),
+				tools: { lookup: tool({ inputSchema: z.object({}), execute: () => 1 }) } };
+			const result = casai ? await create.LLMAgent.asStream(settings)() : streamText(settings);
+			assert.deepEqual(await collect(result.elementStream), ['one', 'two']);
+			assert.deepEqual(await result.output, ['revised', 'two']);
+			assert.equal(transforms, 1);
+			assert.equal(model.doStreamCalls.length, 2);
+		}
+	});
+
+	it('leaves a rejected response format to the SDK', async () => {
+		const fixture = responsesFixture([]);
+		const failure = new Error('unavailable format');
+		const output = { ...cards, responseFormat: Promise.reject(failure) };
+		const result = await create.LLMAgent.asStream({ model: fixture.model, output, onError: () => undefined })('cards');
+		const errors = (await collect(result.stream)).filter(part => part.type === 'error');
+		assert.equal(errors[0]?.error, failure);
+		assert.equal(fixture.calls(), 0);
+	});
 	it('honors cancellation while an asynchronous response format is pending', async () => {
 		const fixture = responsesFixture([]);
 		let started!: () => void;

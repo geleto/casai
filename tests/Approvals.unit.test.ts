@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import type { ModelMessage, ToolContent } from 'ai';
-import { generateText, streamText, tool } from 'ai';
-import { denyPendingApprovals, ValidationError, z } from './cascada';
+import { experimental_createSteering as createSteering, generateText, streamText, tool } from 'ai';
+import { create, denyPendingApprovals, ValidationError, z } from './cascada';
 import { applyApprovalSelection } from '../src/runtime/approvals.js';
 import { pendingHistory, decision, recordedResult, parts, callDefinition } from './fixtures/approval-history.js';
 import { modelFor } from './fixtures/phase2-security-sdk.js';
@@ -22,6 +22,21 @@ describe('Approval history construction', () => {
 
 	for (const approve of [0, 'true', {}, [1], ['missing']]) it(`rejects invalid selection ${JSON.stringify(approve)}`, () => {
 		assert.throws(() => applyApprovalSelection(pendingHistory('a'), approve), ValidationError);
+	});
+
+	for (const streamed of [false, true]) it('saves initial approval results with a steered resume, streamed=' + String(streamed), async () => {
+		let executions = 0;
+		const handle = createSteering();
+		void handle.steer('correction');
+		const model = modelFor(undefined);
+		const factory = streamed ? create.LLMAgent.asStream : create.LLMAgent;
+		const agent = factory({ model, tools: { lookup: tool({ inputSchema: z.object({ key: z.string() }), execute: () => ++executions }) } });
+		const result = await agent.resume(pendingHistory('active'), { approve: true, experimental_steering: handle });
+		const history = await result.messageHistory;
+		assert.deepEqual(history.map(m => m.role), ['user', 'assistant', 'tool', 'tool', 'user', 'assistant']);
+		assert.equal(parts(history).filter(p => p.type === 'tool-result').length, 1);
+		await agent.resume(history);
+		assert.equal(executions, 1);
 	});
 
 	it('extends a frozen final tool message without mutating or losing metadata', () => {
@@ -86,9 +101,21 @@ describe('Approval history construction', () => {
 		]);
 		const crossTurn: ModelMessage[] = [...history, { role: 'user', content: 'Next.' },
 			{ role: 'assistant', content: [{ type: 'tool-approval-request', approvalId: 'fresh', toolCallId: 'b' }] }];
-		assert.deepEqual(parts(applyApprovalSelection(crossTurn, true)).at(-1), { type: 'tool-approval-response', approvalId: 'fresh', approved: true, providerExecuted: true });
+		for (const approve of [true, false, ['fresh']]) assert.throws(() => applyApprovalSelection(crossTurn, approve), /tool call 'b' is missing/);
+		assert.throws(() => denyPendingApprovals(crossTurn), /tool call 'b' is missing/);
 	});
 
+	for (const role of ['user', 'system'] as const) it('rejects an orphan decision before executing an earlier tool: ' + role, async () => {
+		let calls = 0;
+		const model = modelFor(undefined);
+		const agent = create.LLMAgent({ model, tools: { lookup: tool({ inputSchema: z.object({ key: z.string() }), execute: () => ++calls }) } });
+		const history: ModelMessage[] = [...pendingHistory('old'), { role, content: 'next' },
+			{ role: 'assistant', content: [{ type: 'tool-approval-request', approvalId: 'new', toolCallId: 'old' }] }];
+		for (const approve of [true, false]) await assert.rejects(agent.resume(history, { approve }), ValidationError);
+		assert.throws(() => denyPendingApprovals(history), ValidationError);
+		assert.equal(calls, 0);
+		assert.equal(model.doGenerateCalls.length, 0);
+	});
 	for (const reuse of ['call', 'approval', 'both'] as const) {
 		for (const oldDecision of [false, true]) it(`selects fresh work after settled ${reuse} ID reuse, old decision=${oldDecision}`, async () => {
 			const callId = reuse === 'approval' ? 'new' : 'old';
@@ -128,9 +155,10 @@ describe('Approval history construction', () => {
 		assert.throws(() => applyApprovalSelection([], ['toString']), ValidationError);
 	});
 
-	it('leaves missing calls to native resume handling but rejects helper construction', () => {
+	it('requires a matching call for a new decision and delegates already-recorded decisions', () => {
 		const history: ModelMessage[] = [{ role: 'assistant', content: [{ type: 'tool-approval-request', approvalId: 'orphan', toolCallId: 'missing' }] }];
-		assert.deepEqual(parts(applyApprovalSelection(history, true)).at(-1), { type: 'tool-approval-response', approvalId: 'orphan', approved: true });
+		assert.throws(() => applyApprovalSelection(history, true), /tool call 'missing' is missing/);
+		assert.deepEqual(applyApprovalSelection(history, undefined), history);
 		assert.throws(() => denyPendingApprovals(history), /tool call 'missing' is missing/);
 		assert.throws(() => denyPendingApprovals([...history, { role: 'tool', content: [{ type: 'tool-approval-response', approvalId: 'orphan', approved: false }] }]), /tool call 'missing' is missing/);
 	});

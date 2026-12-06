@@ -171,22 +171,22 @@ declare const narrowedmodes: Extract<typeof modes, SourceMode<'text'>>;
 void create.Embedder(narrowedmodes)('replacement');
 
 // Plain tools need a parsed native input or a configured fallback.
-// @ts-expect-error Empty application input supplies no native embedding input.
-create.Embedder.asTool({ model: embedding, inputSchema: z.object({}) });
-// @ts-expect-error A schema-valid omission cannot supply required native input.
-create.Embedder.asTool({ model: embedding, inputSchema: z.object({ input: z.string().optional() }) });
-// @ts-expect-error A root transform may remove the native input field.
-create.Embedder.asTool({ model: embedding, inputSchema: z.object({ input: z.string() }).transform(() => ({})) });
-// @ts-expect-error Only a declared public input field selects the plain tool's operation input.
-create.Embedder.asTool({ model: embedding, inputSchema: z.object({}).transform(() => ({ input: 'undeclared' })) });
-create.Embedder.asTool({ model: embedding, input: 'fallback', inputSchema: z.object({ input: z.string().optional() }) });
-const fixedTool = create.Embedder.asTool({ model: embedding, input: 'fallback', inputSchema: z.object({}) });
+// @ts-expect-error Empty application text supplies no native speech text.
+create.SpeechGenerator.asTool({ model: speech, inputSchema: z.object({}) });
+// @ts-expect-error A schema-valid omission cannot supply required native text.
+create.SpeechGenerator.asTool({ model: speech, inputSchema: z.object({ text: z.string().optional() }) });
+// @ts-expect-error A root transform may remove the native text field.
+create.SpeechGenerator.asTool({ model: speech, inputSchema: z.object({ text: z.string() }).transform(() => ({})) });
+// @ts-expect-error Only a declared public text field selects the plain tool's operation text.
+create.SpeechGenerator.asTool({ model: speech, inputSchema: z.object({}).transform(() => ({ text: 'undeclared' })) });
+create.SpeechGenerator.asTool({ model: speech, text: 'fallback', inputSchema: z.object({ text: z.string().optional() }) });
+const fixedTool = create.SpeechGenerator.asTool({ model: speech, text: 'fallback', inputSchema: z.object({}) });
 const _fixedResult = fixedTool.execute({}, { toolCallId: 'fixed', messages: [], context: undefined });
-expectEqual<Awaited<typeof _fixedResult>, number[]>();
-create.Embedder.asTool({ model: embedding, inputSchema: z.object({ input: z.string().default('fallback') }) });
-create.Embedder.asTool({ model: embedding, context: { input: 'default' }, inputSchema: z.object({ input: z.string() }) });
-// @ts-expect-error A fallback does not make a defined incompatible output native input.
-create.Embedder.asTool({ model: embedding, input: 'fallback', inputSchema: z.object({ input: z.number().optional() }) });
+expectEqual<Awaited<typeof _fixedResult>, import('casai').SpeechToolResult>();
+create.SpeechGenerator.asTool({ model: speech, inputSchema: z.object({ text: z.string().default('fallback') }) });
+create.SpeechGenerator.asTool({ model: speech, context: { text: 'default' }, inputSchema: z.object({ text: z.string() }) });
+// @ts-expect-error A fallback does not make a defined incompatible output native text.
+create.SpeechGenerator.asTool({ model: speech, text: 'fallback', inputSchema: z.object({ text: z.number().optional() }) });
 declare const imageModel: ImageModel;
 create.ImageGenerator.asTool({ model: imageModel, images: [new Uint8Array([1])], inputSchema: z.object({}) });
 // @ts-expect-error An image tool without images or prompt has no source.
@@ -267,6 +267,8 @@ const toolSession = create.VoiceAgentBackend.withTemplate({ model: realtime, ins
 const toolCall = { toolCallId: 'call', toolName: 'dependency' as const, args: {} };
 void toolSession.executeTool(toolCall);
 void toolSession.executeTool(toolCall, undefined);
+// @ts-expect-error Tool execution only accepts toolsContext and abortSignal.
+void toolSession.executeTool(toolCall, { context: {} });
 void toolSession.executeTool(toolCall, { abortSignal: new AbortController().signal });
 void toolSession.executeTool(toolCall, { toolsContext: { dependency: { db: () => 'replacement' } } });
 // @ts-expect-error A binding must preserve the tool's implementation dependencies.
@@ -302,4 +304,4 @@ void clearedPreparer();
 // @ts-expect-error Defined sources must retain their native type.
 create.Embedder({ model: embedding, input: 42 });
 // @ts-expect-error Prepared tools still require a configured preparer.
-create.Embedder.withFunction.asTool({ model: embedding, inputSchema: z.object({}), input: undefined });
+create.SpeechGenerator.withFunction.asTool({ model: speech, inputSchema: z.object({}), text: undefined });

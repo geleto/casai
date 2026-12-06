@@ -1,12 +1,17 @@
-import type { AsyncIterableStream, LanguageModel, ModelMessage, OutputInterface, ProviderMetadata, StepResult, StreamTextResult, StreamTextTransform, TextStreamPart, ToolSet } from 'ai';
-import { NoObjectGeneratedError, NoOutputGeneratedError, Output, UnsupportedFunctionalityError, jsonSchema, streamText } from 'ai';
+import type { LanguageModel, ModelMessage, OutputInterface, ProviderMetadata, StepResult, StreamTextResult, StreamTextTransform, TextStreamPart, ToolSet } from 'ai';
+import { NoObjectGeneratedError, NoOutputGeneratedError, Output, jsonSchema, streamText } from 'ai';
 import type { StreamRequest } from '../types/sdk.js';
 import { streamTextWithResult } from './augment-result.js';
 import { readableIterator, withAbort } from './web-input.js';
+import { toReadableStream } from '../streams.js';
 
 // The first eligible call can use the fallback while this module checks the SDK.
 // The in-memory model cannot contact a provider or invoke application callbacks.
 let nativePhaseSupport: boolean | undefined;
+const offline = { maxRetries: 0, telemetry: { isEnabled: false as const, integrations: [] }, onError: () => undefined };
+function streamingOnly(): never { throw new Error('Streaming probe'); }
+const finished = { type: 'finish', finishReason: { unified: 'stop', raw: 'stop' },
+	usage: { inputTokens: { total: 0, noCache: 0, cacheRead: 0, cacheWrite: 0 }, outputTokens: { total: 0, text: 0, reasoning: 0 } } } as const;
 type Namespace = 'openai' | 'azure';
 type ProbeCase = 'early' | 'late' | 'only-commentary';
 type ProbeOutput = OutputInterface<string[], string[], string>;
@@ -28,7 +33,7 @@ export async function probeResponsesStream(namespace: Namespace, kind: ProbeCase
 	const phases = kind === 'only-commentary' ? ['commentary'] : ['commentary', 'final_answer', 'final_answer'];
 	const model: Extract<LanguageModel, { specificationVersion: 'v4' }> = {
 		specificationVersion: 'v4', provider: `${namespace}.responses`, modelId: 'casai-phase-check', supportedUrls: {},
-		doGenerate() { throw new Error('Streaming probe'); },
+		doGenerate: streamingOnly,
 		doStream: () => Promise.resolve({ stream: new ReadableStream({ async start(controller) {
 			controller.enqueue({ type: 'stream-start', warnings: [] });
 			for (const [index, phase] of phases.entries()) {
@@ -40,13 +45,11 @@ export async function probeResponsesStream(namespace: Namespace, kind: ProbeCase
 				controller.enqueue({ type: 'text-end', id, providerMetadata });
 				if (kind === 'late' && index === 1) await gate;
 			}
-			controller.enqueue({ type: 'finish', finishReason: { unified: 'stop', raw: 'stop' },
-				usage: { inputTokens: { total: 0, noCache: 0, cacheRead: 0, cacheWrite: 0 },
-					outputTokens: { total: 0, text: 0, reasoning: 0 } } });
+			controller.enqueue(finished);
 			controller.close();
 		} }) }),
 	};
-	const result = await run({ model, prompt: '.', maxRetries: 0, telemetry: { isEnabled: false }, onError: () => undefined,
+	const result = await run({ ...offline, model, prompt: '.',
 		output: Output.array({ element: jsonSchema<string>({ type: 'string' }) }) });
 	if (kind === 'only-commentary') {
 		for await (const _element of result.elementStream) return false;
@@ -95,10 +98,9 @@ function needsWorkaround() {
 	return !nativePhaseSupport;
 }
 
-// These SDK transports do not produce Responses message phases. A gateway,
-// renamed middleware model or prepareStep override can forward the wire metadata.
-const otherTransports = new Set(['anthropic.messages', 'google.generative-ai', 'google.generative-ai.interactions',
-	'openai.chat', 'azure.chat', 'openai.completion', 'azure.completion']);
+function isResponses(provider: string) {
+	return provider === 'openai.responses' || provider === 'azure.responses';
+}
 
 function responsesMetadata(metadata: Partial<ProviderMetadata> | undefined) {
 	return metadata?.azure?.phase != null ? metadata.azure : metadata?.openai ?? metadata?.azure;
@@ -115,128 +117,147 @@ function selectedText(parts: Content, original: string) {
 }
 
 type Part = TextStreamPart<ToolSet>;
-interface Snapshot { part: Part; partialOutput: unknown }
+type TextPart = Extract<Part, { type: 'text-start' | 'text-delta' | 'text-end' }>;
+type V4Model = Extract<LanguageModel, { specificationVersion: 'v4' }>;
+type ModelPart = Awaited<ReturnType<V4Model['doStream']>>['stream'] extends ReadableStream<infer P> ? P : never;
 
-function parsedParts(output: OutputInterface, firstInAttempt: WeakSet<object>, responsesModel: boolean) {
-	let selected: string | undefined, text = '', previous: string | undefined;
-	const pending = new Map<string, { start: Extract<Part, { type: 'text-start' }>; text: string }>();
-	async function delta(part: Extract<Part, { type: 'text-delta' }>, controller: TransformStreamDefaultController<Snapshot>) {
-		text += part.text;
-		const parsed = await output.parsePartialOutput({ text });
-		let partialOutput: unknown;
-		if (parsed !== undefined) {
-			const serialized = JSON.stringify(parsed.partial);
-			if (serialized !== previous) partialOutput = parsed.partial;
-			previous = serialized;
-		}
-		controller.enqueue({ part, partialOutput });
-	}
-	return new TransformStream<Part, Snapshot>({
-		async transform(part, controller) {
-			if (part.type === 'text-start') {
-				if (firstInAttempt.has(part)) {
-					selected = undefined;
-					text = '';
-					previous = undefined;
-					pending.clear();
-				}
-				if (selected !== undefined) return;
-				const metadata = responsesMetadata(part.providerMetadata);
-				if (metadata?.phase === 'commentary') return;
-				// Responses can supply the phase only on output_item.done.
-				if ((metadata?.itemId != null || responsesModel) && metadata?.phase == null) pending.set(part.id, { start: part, text: '' });
-				else {
-					selected = part.id;
-					controller.enqueue({ part, partialOutput: undefined });
-				}
-				return;
+// Late labels require holding a block until its text-end. An early final label streams immediately.
+function answerSelector() {
+	let selected: string | undefined;
+	const pending = new Map<string, { start: Extract<TextPart, { type: 'text-start' }>; text: string }>();
+	return (part: TextPart): TextPart[] => {
+		if (selected !== undefined) return part.id === selected ? [part] : [];
+		if (part.type === 'text-start') {
+			const phase = responsesMetadata(part.providerMetadata)?.phase;
+			if (phase === 'final_answer') {
+				selected = part.id;
+				pending.clear();
+				return [part];
 			}
-			if (part.type === 'text-delta') {
-				const block = pending.get(part.id);
-				if (block) block.text += part.text;
-				else if (selected === part.id) await delta(part, controller);
-				return;
-			}
-			if (part.type === 'text-end') {
-				const block = pending.get(part.id);
+			if (phase !== 'commentary') pending.set(part.id, { start: part, text: '' });
+		} else {
+			const block = pending.get(part.id);
+			if (!block) return [];
+			if (part.type === 'text-delta') block.text += part.text;
+			else {
 				pending.delete(part.id);
-				if (block && selected === undefined && responsesMetadata(part.providerMetadata)?.phase !== 'commentary') {
+				if (responsesMetadata(part.providerMetadata)?.phase !== 'commentary') {
 					selected = part.id;
-					controller.enqueue({ part: block.start, partialOutput: undefined });
-					if (block.text.length) await delta({ type: 'text-delta', id: part.id, text: block.text }, controller);
+					pending.clear();
+					return [block.start, { type: 'text-delta', id: part.id, text: block.text }, part];
 				}
-				if (part.id !== selected) return;
 			}
-			controller.enqueue({ part, partialOutput: undefined });
-		},
-	});
+		}
+		return [];
+	};
 }
 
-function iterable<T>(stream: ReadableStream<T>): AsyncIterableStream<T> {
-	return Object.assign(stream, { [Symbol.asyncIterator]: () => readableIterator(stream) });
+// The SDK associates its incremental array parser with the exact Output object.
+// Feed selected text to that parser locally. Only the original stream calls a provider.
+function parseStream(output: OutputInterface, abortSignal: AbortSignal | undefined, fail: (error: unknown) => void) {
+	let input!: ReadableStreamDefaultController<ModelPart>, closed = false;
+	const stream = new ReadableStream<ModelPart>({ start(controller) { input = controller; }, cancel() { closed = true; } });
+	const nextStep: Extract<Part, { type: 'start-step' }> = { type: 'start-step', request: {}, warnings: [] };
+	let acknowledge: (() => void) | undefined;
+	const result = streamText({
+		...offline, prompt: '.', output, ...(abortSignal && { abortSignal }), includeRawChunks: true,
+		model: {
+			specificationVersion: 'v4', provider: 'casai.output', modelId: 'output', supportedUrls: {},
+			doStream: () => Promise.resolve({ stream }), doGenerate: streamingOnly,
+		},
+		// New steps reset partial parsing. The element reader spans the whole invocation.
+		experimental_transform: () => new TransformStream<Part, Part>({ transform(part, controller) {
+			controller.enqueue(part.type === 'raw' ? nextStep : part);
+		} }),
+		onChunk({ chunk }) { if (chunk === nextStep) acknowledge?.(); },
+	});
+	const done = Promise.resolve(result.finalStep);
+	void done.catch(fail);
+	return { result, write(part: TextPart) {
+		if (!closed) input.enqueue(part.type === 'text-delta' ? { type: 'text-delta', id: part.id, delta: part.text } : part);
+	}, async reset() {
+		if (closed) { await done; return; }
+		const reset = new Promise<void>(resolve => { acknowledge = resolve; });
+		input.enqueue({ type: 'raw', rawValue: null });
+		await Promise.race([reset, done]);
+	}, finish: () => {
+		if (!closed) { closed = true; input.enqueue(finished); input.close(); }
+		return done;
+	}, error: (error: unknown) => {
+		if (!closed) { closed = true; input.error(error); }
+	} };
 }
 
 /** Compatibility for OpenAI/Azure Responses JSON streams. See vercel/ai#23895. */
 export async function streamAgentText(request: StreamRequest & { messages: ModelMessage[] }, prefix: ModelMessage[]) {
 	const { model, output } = request;
-	if (!output) return streamTextWithResult(request, prefix);
-	if (request.prepareStep == null && typeof model !== 'string' && otherTransports.has(model.provider)) {
+	const fixedModel = !request.prepareStep && typeof model !== 'string' ? model : undefined;
+	if (!output || (fixedModel && !isResponses(fixedModel.provider)) || !needsWorkaround()) {
 		return streamTextWithResult(request, prefix);
 	}
-	const format = await withAbort(request.abortSignal, () => Promise.resolve(output.responseFormat).catch(() => undefined));
-	if (format?.type !== 'json' || !needsWorkaround()) {
+	const format = Promise.resolve(output.responseFormat);
+	if (fixedModel && (await withAbort(request.abortSignal, () => format.catch(() => undefined)))?.type !== 'json') {
 		return streamTextWithResult(request, prefix);
 	}
-	request.abortSignal?.throwIfAborted();
-	// The SDK starts a new transform on a stream retry, including retries that
-	// don't emit a second public start-step. The text-start part survives replay.
-	const firstInAttempt = new WeakSet();
-	const markStep: StreamTextTransform<ToolSet> = () => {
-		let first = true;
-		return new TransformStream({ transform(part, controller) {
-			if (part.type === 'start-step') first = true;
-			if (first && part.type === 'text-start') { firstInAttempt.add(part); first = false; }
-			controller.enqueue(part);
-		} });
+	let responses = false, lastContent: Content = [], marker = 0;
+	let parser: ReturnType<typeof parseStream> | undefined;
+	let fail: ((error: unknown) => void) | undefined;
+	const getParser = () => parser ??= parseStream(output, request.abortSignal, error => { fail?.(error); });
+	const select: StreamTextTransform<ToolSet> = () => {
+		let selectAnswer = answerSelector(), hasText = false;
+		async function reset() {
+			if (hasText) await parser!.reset();
+			hasText = false;
+			selectAnswer = answerSelector();
+		}
+		return new TransformStream({
+			start(controller) { fail = error => { controller.error(error); }; },
+			async transform(part, controller) {
+				if (part.type === 'text-start' || part.type === 'text-end' || part.type === 'text-delta') {
+					for (const text of responses ? selectAnswer(part) : [part]) {
+						hasText = true;
+						getParser().write(text);
+					}
+				} else if (part.type === 'finish-step') await reset();
+				else if (part.type === 'finish') await parser?.finish();
+				else if ((part.type === 'error' || part.type === 'abort') && parser) drive(parser);
+				controller.enqueue(part);
+			}, flush: reset,
+		});
 	};
 	const transforms = request.experimental_transform ?? [];
-	let lastContent: Content = [];
-	let deltaNumber = 0;
 	const result = streamTextWithResult<ToolSet, Record<string, unknown>, OutputInterface>({ ...request,
-		experimental_transform: [...(Array.isArray(transforms) ? transforms : [transforms]), markStep],
+		experimental_transform: [...(Array.isArray(transforms) ? transforms : [transforms]), select],
 		...(request.onStart && { onStart: event => request.onStart!({ ...event, output }) }),
-		...(request.onStepStart && { onStepStart: event => request.onStepStart!({ ...event, output }) }),
-		...(request.onStepError && { onStepError: event => request.onStepError!({ ...event, output }) }),
-		onStepEnd(step) {
-			lastContent = step.content;
-			return request.onStepEnd?.(step);
+		async onStepStart(event) {
+			responses = isResponses(event.provider) && (await format)?.type === 'json';
+			await request.onStepStart?.({ ...event, output });
 		},
-		output: {
-			name: output.name, responseFormat: Promise.resolve(format),
-			// Each changed marker releases the SDK's pending raw delta without caching
-			// growing strings or invoking a JSON validator on commentary.
-			parsePartialOutput: () => Promise.resolve({ partial: ++deltaNumber }),
-			parseCompleteOutput: (input, context) => output.parseCompleteOutput({ text: selectedText(lastContent, input.text) }, context),
+		...(request.onStepError && { onStepError: event => request.onStepError!({ ...event, output }) }),
+		onStepEnd(step) { lastContent = step.content; return request.onStepEnd?.(step); },
+		output: { name: output.name, responseFormat: format,
+			parsePartialOutput: () => Promise.resolve({ partial: ++marker }),
+			parseCompleteOutput: (input, context) => output.parseCompleteOutput(responses ? { text: selectedText(lastContent, input.text) } : input, context),
 			createElementStreamTransform: () => output.createElementStreamTransform(),
 		},
 	}, prefix);
-	const responsesModel = request.prepareStep == null && typeof model !== 'string' && model.provider.endsWith('.responses');
-	let snapshots: ReadableStream<Snapshot> | undefined;
-	function branch() {
-		snapshots ??= result.stream.pipeThrough(parsedParts(output!, firstInAttempt, responsesModel));
-		const [reader, replay] = snapshots.tee();
-		snapshots = replay;
-		return reader;
+	let draining: Promise<unknown> | undefined;
+	function drive(active: ReturnType<typeof parseStream>) {
+		draining ??= Promise.resolve(result.finalStep).then(active.finish, active.error).catch(active.error);
+	}
+	function view(name: 'partialOutputStream' | 'elementStream') {
+		const active = getParser(), values = active.result[name];
+		async function* read() {
+			// Drive the real transport when a structured reader starts pulling.
+			drive(active);
+			yield* values;
+		}
+		const stream = toReadableStream(read());
+		return Object.assign(stream, { [Symbol.asyncIterator]: () => readableIterator(stream) });
 	}
 	Object.defineProperties(result, {
-		partialOutputStream: { get: () => iterable(branch().pipeThrough(new TransformStream<Snapshot, unknown>({
-			transform({ partialOutput }, controller) { if (partialOutput !== undefined) controller.enqueue(partialOutput); },
-		}))) },
-		elementStream: { get() {
-			const elements = output.createElementStreamTransform();
-			if (!elements) throw new UnsupportedFunctionalityError({ functionality: `element streams in ${output.name} mode` });
-			return iterable(branch().pipeThrough(elements));
-		} },
+		partialOutputStream: { get: () => view('partialOutputStream') },
+		elementStream: { get: () => view('elementStream') },
 	});
 	return result;
 }

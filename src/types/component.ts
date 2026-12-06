@@ -59,7 +59,7 @@ export type AudioFormatArguments<T, Format> = OptionalUndefined<Configured<T, 'i
 type PositionalToolSource<Input> = Input extends import('../audio.js').AudioBufferSource ? AudioBuffer
 	: Input extends readonly unknown[] | URL | Blob | ArrayBuffer | ArrayBufferView | AsyncIterable<unknown> | ReadableStream<unknown> ? Input : Exclude<Input, object>;
 type PlainSource<K extends ComponentKind, T, Input = NativeInput<K, T>> = true extends ConfigValue<T, typeof toolMode> ? PositionalToolSource<Input>
-	: K extends 'Translator' | 'Transcriber' ? Exclude<Input, import('./result.js').FilePayload> | Extract<Input, import('ai').GeneratedFile> : Input;
+	: Input;
 type PlainInput<K extends ComponentKind, T> = T extends unknown
 	? (true extends ConfigValue<T, typeof toolMode> ? PlainToolInput<K, T> : never)
 		| (undefined extends ConfigValue<T, typeof toolMode> ? ConfiguredOutput<K, 'text', T> : never) : never;

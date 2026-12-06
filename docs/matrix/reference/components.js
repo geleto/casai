@@ -4,9 +4,14 @@ import sdkDocs from './sdk-docs.js';
 import { configSourceForms } from './sources.js';
 export { sourceModes } from './sources.js';
 const native = (operation, result, details = {}) => ({ operation, result, ...details });
+const operationCall = (name, input, ...secondary) => (source, tool) => {
+  const call = args => name + '(' + [...args, ...secondary].join(', ') + ')';
+  if (!source && !tool) return call([input]);
+  return call([source ?? input, 'context?']) + ' or ' + call(['context?']);
+};
 const nativeContext = { options: { description: 'Application input for Casai context validation. Required exactly when configured public defaults do not satisfy inputSchema.' } };
-const historyResult = [{ name: 'messageHistory', type: 'ModelMessage[]', description: 'The original conversation followed by the SDK response messages. Changes a hook makes to the provider request do not rewrite this history. Casai adds this field to the SDK result.' }];
-const streamedHistoryResult = [{ name: 'messageHistory', type: 'Promise<ModelMessage[]>', description: 'Resolves to the original conversation followed by the SDK response messages from the same execution. History can still be available when parsing the final output fails.' }];
+const historyResult = [{ name: 'messageHistory', type: 'ModelMessage[]', description: 'The original conversation, initial approval results, then each step’s delivered steering messages and responses. Changes a hook makes to the provider request do not rewrite this history. Casai adds this field to the SDK result.' }];
+const streamedHistoryResult = [{ name: 'messageHistory', type: 'Promise<ModelMessage[]>', description: 'Resolves to the original conversation, initial approval results and each step’s delivered steering messages and responses. History can still be available when parsing the final output fails.' }];
 const recordedAudio = 'Uint8Array | ArrayBuffer | Blob | File | AudioBuffer | Int16Array | Int32Array | Float32Array | Float64Array | ReadableStream<string | Uint8Array>';
 export const componentReference = {
   Config: {
@@ -15,13 +20,13 @@ export const componentReference = {
     concepts: ['inheritance', 'configuration', 'schemas'],
     propertyShapes: ['Template_config', 'AudioPreparation_config'], omit: ['template'],
     fragment: true, streamModifier: true, sourceForms: configSourceForms,
-    selectionNote: 'The inheriting component must support every selected modifier and setting. Streaming and tool mode cannot be combined.',
-    exampleNote: 'The example completes the fragment with a compatible LLMAgent or Transcriber. The receiving component must support all inherited modifiers and settings.',
+    selectionNote: 'The inheriting component checks the resolved source mode and delivery settings. Select one delivery mode.',
+    exampleNote: 'The example completes the fragment with a compatible LLMAgent or Transcriber. The receiving component must support the resolved source and delivery modes. Casai validates its controls and forwards native options to the SDK.',
     methods: [
       { name: 'Config', signature: 'Config(settings, parent?)', description: 'Creates a reusable fragment. Missing required settings are checked on the eventual component; the merged settings must fit one compatible component shape.' },
-      ...['withText', 'withTemplate', 'withScript', 'withFunction', 'loadsText', 'loadsTemplate', 'loadsScript', 'loadsAudio'].map(modifier => ({
+      ...['withAudio', 'withText', 'withTemplate', 'withScript', 'withFunction', 'loadsText', 'loadsTemplate', 'loadsScript', 'loadsAudio'].map(modifier => ({
         name: modifier, signature: `Config.${modifier}(settings, parent?)`,
-        description: `Selects the same source interpretation as the component's .${modifier} modifier. The explicit selection replaces an inherited source mode. ${modifier === 'loadsAudio' ? 'A fragment may leave the media location and input settings for its consuming component; no loader setting is needed.' : 'A fragment may leave the source or required text loader for its consuming component.'}`,
+        description: `Selects the same source interpretation as the component's .${modifier} modifier. The explicit selection replaces an inherited source mode. ${modifier === 'withAudio' ? 'Use the supplied audio directly.' : modifier === 'loadsAudio' ? 'A fragment may leave the media location and input settings for its consuming component; no loader setting is needed.' : 'A fragment may leave the source or required text loader for its consuming component.'}`,
       })),
       { name: 'asTool', signature: 'Config[.sourceModifier].asTool(settings, parent?)', description: 'Enables tool mode on the consuming component. For example, Config.withTemplate.asTool combines template preparation with tool adaptation. The completed component uses its effective inputSchema or accepts zero public arguments. It still requires the inputs needed for its operation.', requires: { stream: [null] } },
       { name: 'asStream', signature: 'Config[.sourceModifier].asStream(settings, parent?)', description: 'Enables streaming output on a compatible consuming component. For example, Config.withFunction.asStream prepares input for a streaming component with a function. Streaming and tool modifiers cannot be combined. Select the source first, then .asTool or .asStream; reverse chains are not provided.', requires: { tool: [null] } },
@@ -43,14 +48,14 @@ export const componentReference = {
     sourceDescriptions: { 'async-template': 'The template text.', 'async-template-name': 'The template file name.' },
     resultDescription: 'Renders variables, loops, conditions and macros in a Cascada Template. Independent expressions may run at the same time. Returns one completed string.',
     toolResult: 'The rendered string.', concepts: ['sources', 'context', 'effects', 'inheritance', 'tools', 'multimodal-tools', 'media-tool-compatibility'],
-    call: 'template(context?) or template(source, context?)', coded: true,
+    call: source => 'template(context?) or template(' + (source ?? 'template') + ', context?)', coded: true,
   },
   Script: {
     input: 'Cascada Script code and a context object whose fields become script variables.', resultSummary: 'The returned value, validated by schema when supplied.',
     sourceDescriptions: { 'async-script': 'The script source code.', 'async-script-name': 'The script file name.' },
     resultDescription: 'Script implements workflow logic. Independent operations run concurrently. A returned JavaScript iterable can use streamSchema or textStreamSchema; native Cascada stream channels are not exposed here.',
     toolResult: 'The validated return value. If its schema declares a stream, the tool collects it into a string or array; the stream must end.',
-    concepts: ['sources', 'context', 'effects', 'streams', 'inheritance', 'tools', 'multimodal-tools', 'media-tool-compatibility'], call: 'script(context?) or script(source, context?)', coded: true,
+    concepts: ['sources', 'context', 'effects', 'streams', 'inheritance', 'tools', 'multimodal-tools', 'media-tool-compatibility'], call: source => 'script(context?) or script(' + (source ?? 'script') + ', context?)', coded: true,
   },
   Function: {
     input: 'Parsed application input plus configured private dependencies.', resultSummary: 'The JavaScript return value, awaited and parsed by schema when supplied.',
@@ -75,7 +80,11 @@ export const componentReference = {
       'Native output and parsing errors propagate to the parent tool loop. The SDK rejects a `tool-calls` ending or empty non-stop output. Empty text on a completed `stop` is valid, and nonempty truncated output still follows the output parser. A failed inner tool call supplies no resumable history. To return selected files as a tool result, call an ordinary agent from a Function tool and format its result with `toModelOutput`.',
     ].join('\n\n'),
     concepts: ['context', 'sources', 'history', 'hooks', 'steps', 'tools', 'multimodal-tools', 'media-tool-compatibility', 'inheritance', 'errors'],
-    call: 'agent(prompt?, context?, messageHistory?)', contextPositional: true, positional: ['messageHistory'],
+    call: source => 'agent(' + (source ?? 'prompt') + ', context?, messageHistory?) or agent(context?, messageHistory?) or agent(messageHistory)', contextPositional: true, positional: ['messageHistory'],
+    sourceCallDescriptions: {
+      withTemplate: 'Pass only trusted Cascada Template source positionally. In `agent(userText)`, that text can read private context bindings. To render the configured template with user input, call `agent({ text: userText })` when it reads a `text` field.',
+      withScript: 'Pass only trusted Cascada Script source positionally. In `agent(userText)`, that code can use private context bindings. To run the configured script with user input, call `agent({ text: userText })` when it reads a `text` field.',
+    },
     runShape: 'AgentRun', nativeDocs: 'StreamSettings',
     additionalResults: historyResult,
     variants: [{ requires: { stream: ['asStream'] }, operation: 'streamText', summaryOperation: 'streamText', result: 'LLMAgentStream', streamModifier: true,
@@ -104,20 +113,20 @@ export const componentReference = {
     templateNotes: 'In an array of parts, only objects with type "text" contain templates. File and JSON parts are passed through unchanged.',
     resultSummary: 'Typed answers and native decision metadata.',
     resultDescription: 'Question definitions select classification, boolean, score or spatial answers. The actual question types and supported state parts belong to the selected model.',
-    toolResult: 'The answers object.', concepts: ['sources', 'context', 'tools', 'multimodal-tools', 'media-tool-compatibility', 'inheritance'], call: 'decide(state) or decide(context)',
+    toolResult: 'The answers object.', concepts: ['sources', 'context', 'tools', 'multimodal-tools', 'media-tool-compatibility', 'inheritance'], call: operationCall('decide', 'state'),
   },
   Embedder: {
     ...native('embed / embedMany', 'Embedder'), input: 'One text or an array of texts.', resultSummary: 'One embedding or a list of embeddings, plus native metadata.',
     sourceDescriptions: { text: 'The text or array of texts to embed.', 'text-name': 'A file containing the text to embed as one vector.' },
     resultDescription: 'A string returns one vector in `embedding`. An array, even with one item, returns `embeddings` in input order. Each result also includes the SDK’s usage and metadata.',
-    resultShapes: ['Embedder', 'EmbedderBatch'], toolResult: 'The vector or array of vectors.',
-    concepts: ['sources', 'context', 'tools', 'multimodal-tools', 'media-tool-compatibility', 'inheritance'], call: 'embed(input) or embed(context)',
+    resultShapes: ['Embedder', 'EmbedderBatch'],
+    concepts: ['sources', 'context', 'tools', 'multimodal-tools', 'media-tool-compatibility', 'inheritance'], call: operationCall('embed', 'input?'), callDescription: 'A plain Embedder accepts a text or text array. For call context with configured input, use embed.run({ context }). A prepared Embedder accepts context or a one-off source followed by context.',
   },
   Reranker: {
     ...native('rerank', 'Reranker'), input: 'A query, candidate documents and optional result limit.', resultSummary: 'Native ranking entries with original indexes, documents and relevance scores.',
     sourceDescriptions: { text: 'The search text used to rank the candidate documents.', 'text-name': 'A file containing the search query used to rank the candidate documents.' },
     toolResult: 'The `ranking` entries. Each carries the original candidate index, document and relevance score in `{ originalIndex, document, score }`.', concepts: ['sources', 'context', 'tools', 'multimodal-tools', 'media-tool-compatibility', 'inheritance'],
-    call: 'rank(query, documents?, topN?) or rank(context, documents?, topN?)', positional: ['documents', 'topN'],
+    call: operationCall('rank', 'query', 'documents?', 'topN?'), positional: ['documents', 'topN'],
   },
   ImageGenerator: {
     ...native('generateImage', 'ImageGenerator'), input: 'Text or a native image prompt, with optional reference images, mask and count.',
@@ -125,7 +134,7 @@ export const componentReference = {
     templateNotes: 'For an object prompt, the text field contains the template. Images and the mask are passed through unchanged.',
     resultSummary: 'Generated images and the native generation metadata.', toolResult: 'Files as { mediaType, base64 }[]. Native file-content projection delivers images where the receiving adapter/model supports them. Native errors and adapter limitations remain native; Casai adds no capability or repair layer. Use toModelOutput to customize what the model sees.',
     concepts: ['sources', 'context', 'image-media', 'tools', 'multimodal-tools', 'media-tool-compatibility', 'inheritance'],
-    call: 'draw(text?, images?, mask?, n?) or draw(context, images?, mask?, n?)', positional: ['images', 'mask', 'n'],
+    call: operationCall('draw', 'text?', 'images?', 'mask?', 'n?'), positional: ['images', 'mask', 'n'],
   },
   VideoGenerator: {
     ...native('experimental_generateVideo', 'VideoGenerator'),
@@ -136,7 +145,7 @@ export const componentReference = {
     resultDescription: 'The SDK owns direct generation or asynchronous start/status completion, including supported polling and webhook handling. The callable component stores no job state. Returned files expose bytes, base64 and mediaType. Provider support determines media and generation capabilities; there is no incremental video result or .asStream modifier.',
     toolResult: 'Files as { mediaType, base64 }[]. The default model output uses native file content parts. Receiving video support depends on the adapter/model; Casai preserves native errors and limitations without automatic repair. Use toModelOutput to deliberately choose an application-specific representation.',
     concepts: ['sources', 'context', 'video-generation', 'tools', 'multimodal-tools', 'media-tool-compatibility', 'inheritance'],
-    call: 'generate(prompt?, n?) or generate(context, n?)', positional: ['n'],
+    call: operationCall('generate', 'prompt?', 'n?'), positional: ['n'],
   },
   Transcriber: {
     ...native('transcribe / experimental_streamTranscribe', 'Transcriber'), input: 'Pass an encoded file, bytes, base64 or a native URL for file transcription. For a raw-input model, Casai reads the source format from a WAV or AudioBuffer. For headerless sample arrays, supply the sample rate and channel count. A live adapter can receive a matching recording or ordered byte stream in its original format. Use .loadsAudio to decode a path, URL or upload with FFmpeg.', resultSummary: 'Completed transcript text, segments, language, duration and native metadata.',
@@ -150,7 +159,7 @@ export const componentReference = {
       { operation: 'experimental_streamTranscribe', when: 'Live audio with inputAudioFormat, including an accepted recording or prepared PCM.', shape: 'TranscriberRaw_settings' },
     ],
     toolResult: 'Return text, segments, language and durationInSeconds; the model receives transcript text. Plain public audio arguments can be parsed to native URLs. Tool execution downloads URLs locally by default. Set a custom download for an application-specific transport and byte limit. .loadsAudio.asTool requires configured audio and model arguments cannot replace it. Configured media stays private. Explicit Function/Script workflows handle dynamic native resources; source preparers retain application-defined payloads and native audio results.',
-    concepts: ['sources', 'context', 'audio', 'media', 'audio-conversion', 'tools', 'multimodal-tools', 'media-tool-compatibility', 'inheritance'], call: 'transcribe(audio, inputAudioFormat?) or transcribe(context, inputAudioFormat?)', positional: ['inputAudioFormat'],
+    concepts: ['sources', 'context', 'audio', 'media', 'audio-conversion', 'tools', 'multimodal-tools', 'media-tool-compatibility', 'inheritance'], call: operationCall('transcribe', 'audio', 'inputAudioFormat?'), positional: ['inputAudioFormat'],
     variants: [{ requires: { stream: ['asStream'] }, types: 'TranscriberStream', streamModifier: true, activeOptions: ['asStream'],
       propertyShapes: ['TranscriberStream_config', 'RawAudioPreparation_config'], settingsShapes: ['TranscriberStream_settings'], resultShapes: ['TranscriberStream'],
       descriptionSources: [sdkDocs.experimental_streamTranscribe.source],
@@ -162,7 +171,7 @@ export const componentReference = {
       operationForms: [{ operation: 'experimental_streamTranscribe', when: 'Every .asStream call; the model must support streaming.', shape: 'TranscriberStream_settings' }],
       resultSummary: 'Native transcription events and final transcript promises.',
       resultDescription: 'Use `fullStream` for transcript deltas, partial transcripts and final events. If you also need final fields such as `text`, consume the stream before accessing those promises. Reading a final-result promise first lets the SDK consume the stream.\n\nA transport or iteration failure can deliver a prefix and then reject the pending results. An `error` event followed by a valid finish can still yield a final transcript. All views use the same SDK execution.',
-      call: 'transcribe(audio, inputAudioFormat?) or transcribe(context, inputAudioFormat?)', positional: ['inputAudioFormat'],
+      call: operationCall('transcribe', 'audio', 'inputAudioFormat?'), positional: ['inputAudioFormat'],
     }],
   },
   SpeechGenerator: {
@@ -176,7 +185,7 @@ export const componentReference = {
       { operation: 'experimental_streamSpeech', when: 'Object outputFormat, or native non-string text with absent/object outputFormat. String outputFormat with non-string text is rejected; maxRetries and telemetry are excluded.', shape: 'SpeechGeneratorCollected_settings' },
     ],
     toolResult: 'A file as { mediaType, base64 }, with actual audioFormat for collected streaming. The default uses native file content with the SDK media information; the receiving adapter/model owns format acceptance. Optional toModelOutput can package known PCM as WAV or choose another representation. Missing raw metadata adds no Casai requirement or guessed conversion. No canned confirmation.',
-    concepts: ['sources', 'context', 'audio', 'tools', 'multimodal-tools', 'media-tool-compatibility', 'inheritance'], call: 'speak(text, voice?) or speak(context, voice?)', positional: ['voice'],
+    concepts: ['sources', 'context', 'audio', 'tools', 'multimodal-tools', 'media-tool-compatibility', 'inheritance'], call: operationCall('speak', 'text', 'voice?'), positional: ['voice'],
     variants: [{ requires: { stream: ['asStream'] }, types: 'SpeechGeneratorStream', streamModifier: true, activeOptions: ['asStream'],
       propertyShapes: ['SpeechGeneratorStream_config'], settingsShapes: ['SpeechGeneratorStream_settings'], resultShapes: ['SpeechGeneratorStream'],
       operationForms: [{ operation: 'experimental_streamSpeech', when: 'Every .asStream call; outputFormat is an optional native object.', shape: 'SpeechGeneratorStream_settings' }],
@@ -197,7 +206,7 @@ export const componentReference = {
     resultDescription: 'Returns `audio` as a Uint8Array together with final source text, translated text and native metadata. Use the provider’s actual output format to interpret the bytes. A provider may return empty audio for text-only output or empty translated text for audio-only output.\n\nThe call waits for audio collection. A stream failure rejects the call even if final-text promises have resolved. A nonfatal `error` event followed by a successful finish can still yield a completed result. Use `Translator.asStream` to inspect individual events in `fullStream`.',
     toolResult: 'Completed source/translated text, base64 audio and optional duration from one execution. The default model output contains only translationText; audio remains in the execution result and is available to optional toModelOutput. Ten seconds of 24 kHz mono PCM16 is 640,000 base64 characters. Audio-only output can give empty model text without a new Casai error or confirmation; supply a formatter when that needs useful media content.',
     concepts: ['sources', 'context', 'audio', 'media', 'audio-conversion', 'translation', 'tools', 'multimodal-tools', 'media-tool-compatibility', 'inheritance'],
-    call: 'translate(audio, inputAudioFormat?, targetLanguage?) or translate(context, inputAudioFormat?, targetLanguage?)', positional: ['inputAudioFormat', 'targetLanguage'],
+    call: operationCall('translate', 'audio', 'inputAudioFormat?', 'targetLanguage?'), positional: ['inputAudioFormat', 'targetLanguage'],
     inputTypes: { direct: recordedAudio, prepared: recordedAudio },
     variants: [{ requires: { stream: ['asStream'] }, types: 'TranslatorStream', streamModifier: true, activeOptions: ['asStream'],
       propertyShapes: ['TranslatorStream_config', 'RawAudioPreparation_config'],
@@ -224,7 +233,7 @@ export const componentReference = {
     sourceDescriptions: { text: 'Instructions defining how the voice assistant should respond.', 'text-name': 'A file containing instructions for the voice assistant.' },
     resultSummary: 'Client-secret information plus prepared tool definitions.',
     resultDescription: 'Ordinary calls and run return a short-lived client secret and prepared tool definitions where the model supports this setup. Pass that setup data to the browser for its provider connection; the provider API key stays on the server. Token, WebRTC and Live capabilities differ by provider. The application server authenticates users, authorizes session creation and tool calls, and supplies matching trusted context; the application owns transport.',
-    concepts: ['sources', 'context', 'voice-session', 'tools', 'multimodal-tools', 'media-tool-compatibility', 'inheritance'], call: 'setup(instructions?) or setup(context)', preparedSourceRequired: true,
+    concepts: ['sources', 'context', 'voice-session', 'tools', 'multimodal-tools', 'media-tool-compatibility', 'inheritance'], call: operationCall('setup', 'instructions?'), preparedSourceRequired: true,
     variants: [
       { requires: { invocation: ['prepareSession'] }, operation: 'prepareSessionConfig', result: 'VoiceSessionConfig',
         resultSummary: 'Prepared native session configuration, including instructions and tool definitions.',

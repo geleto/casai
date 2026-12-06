@@ -19,8 +19,8 @@ void Reranker.withFunction({ model: ranking, query: () => ({ query: 'find', docu
 void rank.run({ documents: ['text', ...documents] as const });
 const labels = ['one', 'two'] as const;
 void Embedder({ model: embedding })(labels).then(result => { expectType<number[][]>(result.embeddings); });
-// @ts-expect-error A zero-argument tool still needs its embedding input.
-Embedder.asTool({ model: embedding });
+expectEqual<Extract<keyof typeof Embedder, 'asTool'>, never>();
+expectEqual<Extract<keyof typeof Embedder.withFunction, 'asTool'>, never>();
 // @ts-expect-error A zero-argument reranker still needs documents.
 Reranker.asTool({ model: ranking, query: 'q' });
 const schemaRank = Reranker.asTool({ model: ranking, inputSchema: z.object({ query: z.string().transform(query => ({ query, documents })) }) });
@@ -67,7 +67,6 @@ for (const source of [bytes, node]) {
 void Transcriber({ model: transcription })(bytes);
 // @ts-expect-error Preparing headerless streamed bytes with a supplied layout requires its encoding.
 void Transcriber({ model: transcription, inputAudioFormat: format, sourceFormat: { channels: 1, sampleRate: 48000 } })(bytes);
-// @ts-expect-error A serialized audio record uses the named input.
 void Transcriber({ model: transcription, inputAudioFormat: format })({ mediaType: 'audio/pcm', base64: 'AAA=' });
 declare const tokens: AsyncIterable<string>;
 void SpeechGenerator.asTool({ model: speech, text: 'configured' })(tokens);

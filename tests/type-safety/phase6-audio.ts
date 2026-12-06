@@ -4,12 +4,7 @@ import type { StreamTranscriptionResult, TranscriptionResult, TranscriptionModel
 declare const model: TranscriptionModel;
 declare const embeddingModel: EmbeddingModel;
 declare const rerankingModel: import('ai').RerankingModel, imageModel: import('ai').ImageModel;
-// Explicit empty schemas still require the operation's known inputs; D's default is separate.
-// @ts-expect-error No configured or schema-provided embedding input.
-Embedder.asTool({ model: embeddingModel, inputSchema: z.object({}) });
-// @ts-expect-error Optional public input cannot satisfy a required native value without a fallback.
-Embedder.asTool({ model: embeddingModel, inputSchema: z.object({ input: z.string().optional() }) });
-Embedder.asTool({ model: embeddingModel, inputSchema: z.object({ input: z.string().default('fallback') }) });
+// @ts-expect-error Inheriting a tool fragment cannot enable this form.
 Embedder({}, Config.asTool({ model: embeddingModel, inputSchema: z.object({}), input: 'configured' }));
 // @ts-expect-error No effective documents for the query.
 Reranker.asTool({ model: rerankingModel, query: 'query', inputSchema: z.object({}) });

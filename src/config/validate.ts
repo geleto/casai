@@ -32,6 +32,11 @@ export function validateConfigBasics(config?: unknown, ErrorClass: typeof Config
 	if (!isRecord(config)) {
 		throw new ErrorClass('Config must be an object.');
 	}
+	if (ErrorClass === ConfigError) {
+		for (const key of ['messageHistory', 'experimental_steering']) {
+			if (key in config) throw new ConfigError(`Supply '${key}' on the invocation.`);
+		}
+	}
 	const sourceError = modifierSettingsError(config);
 	if (sourceError) throw new ErrorClass(sourceError);
 	if ('contextSchema' in config) throw new ErrorClass("Use 'toolContextSchema' in Casai configuration; 'contextSchema' belongs to native SDK tools.");

@@ -122,3 +122,14 @@ void fixedSpeech('hello');
 void fixedSpeech.run({ text: ['hello'], outputFormat: format });
 // @ts-expect-error The fixed streaming operation accepts only an object format.
 void fixedSpeech.run({ text: 'hello', outputFormat: 'mp3' });
+
+export function annotatedStreamingPreparation(config: ComponentConfig<'Transcriber', 'audio-resource', 'stream'>, audio: Uint8Array) {
+	const component = Transcriber.loadsAudio.asStream(config);
+	void component(audio);
+	void component.run({ audio });
+	// @ts-expect-error A file-targeted branch cannot replace its configured target with raw PCM.
+	void component(audio, { type: 'audio/pcm', rate: 24000 });
+	if (config.inputAudioFormat) {
+		void Transcriber.loadsAudio.asStream(config)(audio, config.inputAudioFormat);
+	}
+}

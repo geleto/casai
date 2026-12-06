@@ -547,10 +547,17 @@ createMatrix('compact');
       assert(method.result.length);
     }
   }
+  const methodsOf = ref => ref.config.sections.flatMap(section => section.methods ?? []);
+  const shorthand = (name, options = []) => methodsOf(describe(name, options)).find(method => method.name === 'call').signature;
+  assert.equal(shorthand('Embedder'), 'embed(input?)');
+  assert.equal(shorthand('Embedder', ['withTemplate']), 'embed(template, context?) or embed(context?)');
+  assert.equal(shorthand('Embedder', ['loadScript']), 'embed(fileName, context?) or embed(context?)');
+  assert.match(shorthand('LLMAgent', ['withScript']), /agent\(script, context\?, messageHistory\?\).*agent\(messageHistory\)/);
+  assert(methodsOf(describe('Config')).some(method => method.name === 'withAudio'));
   const fragments = describe('Config');
   assert.equal(fragments.form.factory, 'Config');
   assert.equal(fragments.form.sourceMode, null);
-  assert.match(fragments.info.selectionNote, /inheriting component must support every selected modifier and setting/);
+  assert.match(fragments.info.selectionNote, /resolved source mode and delivery settings/);
   assert.deepEqual(getSourceControl('Config').choices.map(choice => choice.id), ['audio', 'text', 'template', 'script', 'function']);
   assert.equal(getSourceControl('Config').kind, null);
   assert.equal(getSourceControl('Config').loads.available, false);

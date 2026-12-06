@@ -19,7 +19,7 @@ import { audioChunks } from './upload.js';
 
 /** Structural audio buffers and generated files are positional on ordinary calls. Tool records supply context. */
 export function isAudioArgument(value: unknown, config: { [toolMode]?: boolean | undefined }) {
-	return isAsyncIterable(value) || !isPlainObject(value) || !config[toolMode] && (isAudioBufferSource(value) || isFilePayload(value) && 'uint8Array' in value);
+	return isAsyncIterable(value) || !isPlainObject(value) || !config[toolMode] && (isAudioBufferSource(value) || isFilePayload(value));
 }
 
 export function isAudioFormatArgument(value: unknown) {
@@ -168,7 +168,8 @@ async function executeAudio<R>(prepared: PreparedComponentCall, dispatch: Dispat
 	let target = settings.inputAudioFormat as AudioFormat | undefined;
 	const streamFile = live && !target;
 	if (settings.audio == null) throw new ValidationError('Audio input is required.');
-	if (resource && target) {
+	const selected = isFilePayload(settings.audio) ? settings.audio : undefined;
+	if ((resource || selected) && target) {
 		const operation = transcription ? 'transcription' : 'translation';
 		if (typeof settings.model === 'string') settings.model = audioModel(settings.model, operation);
 		const model = settings.model as { specificationVersion: string; provider: string; modelId: string; doStream?: unknown } | undefined;
@@ -180,7 +181,6 @@ async function executeAudio<R>(prepared: PreparedComponentCall, dispatch: Dispat
 			functionality: 'streaming ' + operation, message: 'The selected model does not support streaming ' + operation + '.',
 		});
 	}
-	const selected = isFilePayload(settings.audio) ? settings.audio : undefined;
 	const explicit = !selected && transcription && isTranscriptionFile(settings.audio) ? settings.audio : undefined;
 	const blob = !resource && !target && isWebBlob(settings.audio) ? settings.audio : undefined;
 	if (streamFile && !explicit && transcription?.transcriptionFile && typeof settings.model === 'string') settings.model = audioModel(settings.model, 'transcription');

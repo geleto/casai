@@ -165,7 +165,7 @@ describe('Audio iterable ownership', () => {
 
 describe('Selected media at the native request', () => {
   it('rejects unusable schema-less tools when their configuration is complete', () => {
-    for (const factory of [Transcriber, Embedder, SpeechGenerator, ImageGenerator]) {
+    for (const factory of [Transcriber, SpeechGenerator, ImageGenerator]) {
       assert.throws(() => factory.asTool({ model: {} }), ConfigError);
     }
     assert.throws(() => Decision.asTool({ model: {}, questions: {} }), ConfigError);
@@ -651,14 +651,48 @@ describe('Audio input handoff and settlement', () => {
     });
   }
 
+  it('checks raw capability before opening selected speech bytes, including registered models', async () => {
+    const previous = globalThis.AI_SDK_DEFAULT_PROVIDER;
+    try {
+      for (const factory of [Transcriber, Transcriber.asStream]) for (const registered of [false, true]) for (const generated of [false, true]) {
+        let reads = 0;
+        const bytes = Uint8Array.of(1, 0);
+        const file = { mediaType: 'audio/pcm', audioFormat: pcm, get base64() { reads++; return Buffer.from(bytes).toString('base64'); } };
+        if (generated) Object.defineProperty(file, 'uint8Array', { get() { reads++; return bytes; } });
+        const fileOnly = { specificationVersion: 'v4', provider: 'fixture', modelId: 'file-only' };
+        const seen = [];
+        const capable = transcript(async stream => { seen.push(Buffer.concat(await Array.fromAsync(stream))); });
+        for (const model of [fileOnly, capable]) {
+          globalThis.AI_SDK_DEFAULT_PROVIDER = { specificationVersion: 'v4', transcriptionModel: () => model };
+          const receiver = factory({ model: registered ? 'fixture/transcribe' : model, inputAudioFormat: pcm });
+          if (model === fileOnly) {
+            await assert.rejects(receiver(file), /does not support streaming transcription/);
+            assert.equal(reads, 0);
+          } else {
+            const result = await receiver(file);
+            await result.text;
+            assert.deepEqual(seen, [Buffer.from(bytes)]);
+            assert.equal(reads, 1);
+          }
+        }
+      }
+    } finally { if (previous === undefined) delete globalThis.AI_SDK_DEFAULT_PROVIDER; else globalThis.AI_SDK_DEFAULT_PROVIDER = previous; }
+  });
+  it('reports null PCM layouts at the construction or invocation boundary', async () => {
+    const model = transcript(async () => {});
+    assert.throws(() => Transcriber.loadsAudio({ model, inputAudioFormat: pcm, sourceFormat: null }), ConfigError);
+    const receive = Transcriber.loadsAudio({ model, inputAudioFormat: pcm });
+    await assert.rejects(receive.run({ audio: new Int16Array([1]), sourceFormat: null }), ValidationError);
+  });
   it('uses observed speech format for passthrough and requires complete layout for PCM conversion', async () => {
     const bytes = Uint8Array.of(1, 0, 2, 0, 3, 0, 4, 0);
     const file = { mediaType: 'audio/pcm', base64: Buffer.from(bytes).toString('base64'), audioFormat: pcm };
     const seen = [];
     const native = transcript(async stream => { seen.push(Buffer.concat(await Array.fromAsync(stream))); });
     const raw = Transcriber({ model: native, inputAudioFormat: pcm });
-    await assert.rejects(raw(file), /named settings/);
-    await raw.run({ audio: file }); assert.deepEqual(seen[0], Buffer.from(bytes));
+    await raw(file);
+    await raw.run({ audio: file });
+    assert.deepEqual(seen, [Buffer.from(bytes), Buffer.from(bytes)]);
     await assert.rejects(raw.run({ audio: { ...file, mediaType: 'audio/mp3' } }), ValidationError);
     await assert.rejects(raw.run({ audio: file, sourceFormat: stereo }), ValidationError);
     const compressed = { mediaType: 'audio/ogg', base64: 'AA==', audioFormat: { type: 'audio/ogg;codecs=opus' } };
@@ -672,7 +706,7 @@ describe('Audio input handoff and settlement', () => {
     }
     await assert.rejects(loaded.run({ audio: file, sourceFormat: layout, maxPreparedAudioBytes: 1 }), /maxPreparedAudioBytes/);
     await assert.rejects(raw.run({ audio: file, inputAudioFormat: slow }), /requires sourceFormat with sampleRate, channels and encoding/);
-    await raw.run({ audio: file, inputAudioFormat: slow, sourceFormat: layout }); assert.equal(seen[1].length, 4);
+    await raw.run({ audio: file, inputAudioFormat: slow, sourceFormat: layout }); assert.equal(seen.at(-1).length, 4);
     const upload = Transcriber({ model: new MockTranscriptionModelV4({ doGenerate: async ({ mediaType }) => {
       assert.equal(mediaType, 'audio/wav'); return { text: 'file', segments: [], warnings: [] };
     } }) });
@@ -689,6 +723,23 @@ describe('Audio input handoff and settlement', () => {
     assert.equal(seen.length, count);
   });
 
+  it('hands a real serialized speech-tool file to both ordinary audio receivers', async () => {
+    const bytes = Uint8Array.of(1, 0, 2, 0), seen = [];
+    const voice = new Experimental_MockStreamingSpeechModelV4({ doStream: async () =>
+      events({ type: 'audio', audio: bytes, audioFormat: pcm }, { type: 'finish' }) });
+    const speak = SpeechGenerator.asTool({ model: voice, text: 'hello', outputFormat: pcm });
+    const file = await speak.execute({}, { toolCallId: 'speak', messages: [] });
+    const read = async audio => { seen.push(Buffer.concat(await Array.fromAsync(audio))); };
+    const translation = new Experimental_MockSpeechTranslationModelV4({ doStream: async ({ audio }) => {
+      await read(audio); return events({ type: 'finish', sourceText: 'hello', outputText: 'salut' });
+    } });
+    for (const receiver of [Transcriber({ model: transcript(read), inputAudioFormat: pcm }),
+      Translator({ model: translation, targetLanguage: 'fr', inputAudioFormat: pcm })]) {
+      await receiver(file);
+      await receiver.run({ audio: file });
+    }
+    assert.deepEqual(seen, Array(4).fill(Buffer.from(bytes)));
+  });
   it('feeds a completed speech result into transcription and translation', async () => {
     const samples = Uint8Array.of(1, 0, 2, 0);
     const voice = new Experimental_MockStreamingSpeechModelV4({ doStream: async () =>
@@ -711,7 +762,7 @@ describe('Audio input handoff and settlement', () => {
       return events({ type: 'audio', audio: Uint8Array.of(1, 0), audioFormat: pcm }, { type: 'finish' });
     } });
     for (const factory of [SpeechGenerator, SpeechGenerator.asStream, SpeechGenerator.asTool]) for (const source of [
-      Readable.from(['selected']), (async function* () { yield 'selected'; })(),
+      Readable.from(['selected']), (async function* () { yield 'selected'; })(), (function* () { yield 'selected'; })(),
     ]) {
       const bad = factory({ model: { specificationVersion: 'v4', modelId: 'no-stream', provider: 'local' }, text: 'configured' });
       await assert.rejects(bad(source), /support|stream/i);
@@ -720,10 +771,17 @@ describe('Audio input handoff and settlement', () => {
       if (factory === SpeechGenerator.asStream) await Array.fromAsync(result.fullStream);
       await assert.rejects(say.run({ text: source }), /handed off/);
     }
+    for (const text of [['repeat'], { *[Symbol.iterator]() { yield 'repeat'; } }]) {
+      const speak = SpeechGenerator({ model });
+      await speak(text);
+      await speak(text);
+    }
+    const prepared = SpeechGenerator.withFunction({ model, text: ({ message }) => [message] });
+    await prepared({ message: 'context', *[Symbol.iterator]() { yield 'unused'; } });
     const exhausted = Readable.from(['used']);
     await Array.fromAsync(exhausted);
     await assert.rejects(SpeechGenerator({ model }).run({ text: exhausted }), ValidationError);
-    assert.deepEqual(seen, Array(6).fill('selected'));
+    assert.deepEqual(seen, [...Array(9).fill('selected'), ...Array(4).fill('repeat'), 'context']);
   });
 });
 
@@ -794,7 +852,7 @@ describe('Tools without declared arguments', () => {
     }
     const model = { specificationVersion: 'v4', provider: 'fixture', modelId: 'private input' };
     for (const [factory, settings] of [[LLMAgent, { prompt: 'hello' }], [Decision, { state: 'ready', questions: {} }],
-      [Embedder, { input: 'label' }], [Reranker, { query: 'find', documents: ['label'] }],
+      [Reranker, { query: 'find', documents: ['label'] }],
       [ImageGenerator, { images: [first] }], [SpeechGenerator, { text: 'hello' }], [Transcriber, { audio: first }],
       [Translator, { audio: first, inputAudioFormat: pcm, targetLanguage: 'fr' }]]) {
       const component = factory.asTool({ model, ...settings });

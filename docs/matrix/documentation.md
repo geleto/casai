@@ -96,6 +96,10 @@ Each component has a **main property**, the input its operation works on, such a
 
 The ordinary call, `component(...)`, takes the main input first, including object or array inputs, followed by the operation's common parameters. A plain LLMAgent takes `(prompt, context?, messageHistory?)`, with context omitted before history when no call data is required; positional prompt overrides are strings, while message arrays always supply history. New message arrays use the named `prompt` field. Prepared/loaded forms take source, context, and secondary parameters in that order, omitting source to use the configured one. Image media follow context, just like reranker documents. Every callable component has `.run({ ... })` for the same named inputs and additional execution settings. Native SDK abort/timeout controls and explicit cooperative signals on coded-component `.run()` remain available. See [cancellation and timeouts](#guide-errors).
 
+Standalone inline Template and Script components require a source at construction. Their ordinary calls accept a one-off source and a context object, as in `render(template, context)` or `job(script, context)`. Pass only the object to use the configured source. Omit context when the required data is already available. The named call `job.run({ context, abortSignal })` uses the configured script. Add `script` to that object to supply a replacement for one call. With `.loadsScript` or `.loadsTemplate`, you can pass a filename positionally, even when you configured a default filename.
+
+**Pass only trusted source in the first string slot of a Cascada Template or Script call.** This includes switching a plain LLMAgent to `.withTemplate` or `.withScript`. On the plain agent, `summarize(userText)` sends a literal prompt. On the prepared agent, that string runs as one-off source with access to private context bindings. If the configured source reads a `text` field, pass user or model text as `summarize({ text: userText })` in JavaScript or `summarize(text=userText)` in Cascada.
+
 See each component's [call signature and supported inputs](https://casai.run/documentation/reference/#component-factories) in the reference.
 
 A Function's callback can't be replaced per call, so a Function is called with its context alone. VoiceAgentBackend's main property is its session `instructions`; an LLMAgent's `instructions` setting is separate and never rendered.
@@ -137,7 +141,7 @@ Ordinary calls and `.run()` return promises. After `await`, Template, Script and
 
 | Component | Output configuration | What `await component(...)` returns |
 | :--- | :--- | :--- |
-| Template | Implicit text; no output schema | A rendered string, or a text stream with `.asStream` |
+| Template | Implicit text | A rendered string. `Template.asStream` is planned for Phase 9. |
 | Script / Function | Optional `schema` | The schema's parsed output; without a schema, the program/callback's returned value |
 | LLMAgent | SDK `output`, defaulting to text | The full SDK result, with `.output`, history and native SDK fields; see [LLMAgent results](#guide-llmagent-results) |
 | Other model components | The operation's native output contract | Its native result, such as embeddings, images or transcription data; see the [component overview](https://casai.run/documentation/reference/#component-factories) |
@@ -158,7 +162,7 @@ Anything required that the shorthand cannot supply must be satisfied by resolved
 
 Transcriber accepts `(audio, inputAudioFormat)` for raw audio in either delivery mode; without `inputAudioFormat`, an ordinary call uses encoded-file transcription. Both Translator modes accept `(audio, inputAudioFormat, targetLanguage)`. Configured values permit the existing unambiguous omissions; if only a raw format is missing, `(undefined, inputAudioFormat)` retains configured audio. In `.loadsAudio`, audio becomes the file/URL resource and `inputAudioFormat` remains the model target. Source demuxer and track selection belong in `mediaSettings`, with no positional slots.
 
-Template accepts `.run({ template, context, toolsContext, abortSignal, timeout })`, Script accepts `.run({ script, context, toolsContext, abortSignal, timeout })`, and Function accepts `.run({ context, toolsContext, abortSignal, timeout })`. Omit a source to use its configured value. `toolsContext` supplies invocation-specific data to registered tools; it merges by tool name, replacing each supplied entry as a whole. Function's `execute` callback and schemas remain fixed. Signals are forwarded to cooperative operations. A timeout can stop waiting without forcibly interrupting arbitrary JavaScript or rendering; see [cancellation and timeouts](#guide-errors).
+Template accepts `.run({ template, context, toolsContext, abortSignal })`, Script accepts `.run({ script, context, toolsContext, abortSignal })`, and Function accepts `.run({ context, toolsContext, abortSignal })`. Omit the source to use its configured value. `toolsContext` merges by tool name and replaces each supplied entry as a whole. Function uses its configured `execute` callback and schemas. Pass `abortSignal` for cooperative cancellation. Support for `timeout` on these three components is planned for Phase 10. [Cancellation and timeouts](#guide-errors)
 
 <!-- typecheck: run-overrides -->
 ```typescript
@@ -660,7 +664,7 @@ Modifiers are properties of the factory, applied before creating the component: 
 - [`.loadsTemplate`](#guide-text-and-template-modifiers): Load a named Cascada template through the configured loader, then render it with context.
 - [`.loadsScript`](#guide-script-and-function-modifiers): Load a named Cascada script through the configured loader, then execute it to prepare input.
 - [`.loadsAudio`](#guide-recorded-audio-and-optional-codecs): Prepare audio using the runtime's audio backend. Node.js can open media paths and URLs. Browser preparation accepts decoded `AudioBuffer` values and described PCM, with encoded recordings under qualification.
-- [`.asStream`](#guide-streaming): Make an LLMAgent, Template, Transcriber, SpeechGenerator or Translator stream: its calls return a live stream result.
+- [`.asStream`](#guide-streaming) returns a live result on LLMAgent, Transcriber, SpeechGenerator and Translator. Template streaming is planned for Phase 9.
 - [`.asTool`](#guide-tools): Expose the component as a tool a language model can invoke, while keeping it directly callable.
 
 A modifier changes the type of the [main property](#guide-creating-and-calling-components), not its name, so an LLMAgent's input is always `prompt`. With `.loadsText`, `.loadsTemplate` or `.loadsScript`, that value is a resource name resolved by the configured [loader](#guide-loader). With `.loadsAudio`, `audio` supplies the recording or media reference directly to the runtime's audio backend.
@@ -749,7 +753,7 @@ The same `context._toolOptions` property is available to specialized function pr
 Use modifiers in this order:
 
 1. At most one input modifier (`.with...` or `.loads...`).
-2. Optional `.asStream` on LLMAgent, Template, Transcriber, SpeechGenerator or Translator, or `.asTool` where a completed tool result is available. Never combine the two.
+2. Optionally select one delivery modifier. Use `.asStream` on LLMAgent, Transcriber, SpeechGenerator or Translator, or `.asTool` where a completed tool result is available.
 
 For example, `create.LLMAgent.withTemplate.asStream(...)` streams an ordinary agent; `create.LLMAgent.withTemplate.asTool(...)` exposes a generation-only tool. `.asStream` and `.asTool` cannot be combined on any component, including through inheritance or Config.
 
@@ -903,7 +907,7 @@ A `Config` can be partial. Children supply fixed configuration requirements; the
 | :--- | :--- |
 | `context`, `filters`, `tools`, `toolsContext` | Merge by key; a child entry replaces the same parent entry |
 | `loader` | Try child loaders first; `raceParent(...)` tries both together and `overrideParent(...)` uses only the child. See [combining loaders](#guide-combining-loaders). |
-| Streaming mode on LLMAgent, Template and audio components | Inherit from the parent; `.asStream` enables it and no modifier disables it |
+| Streaming mode on LLMAgent and audio components | Use `.asStream` to enable it. Every child of a streaming parent keeps streaming mode. |
 | Other properties, including `model`, `prompt`, schemas, `output`, `renderOptions`, and `providerOptions` | Replace the whole value |
 
 Key merging is shallow. A child `context: { settings: { language: 'French' } }` replaces the entire inherited `settings` value. A `toolsContext` entry similarly replaces that tool's whole context value.
@@ -939,7 +943,7 @@ console.log(shortSummarizer.config.context);         // { language: 'English' }
 - **Effects:** Schema callbacks stay pure. Component bodies may operate on authorized application state or perform external effects; sequence effectful Cascada calls with `!`. Independent invocations need application-level coordination for shared state.
 - **Modifier inheritance:** Every component inherits its parent's modifiers, including through `Config`: source mode, `.asStream` and `.asTool` where supported. `Config` also exposes `.withText`, `.withTemplate`, `.withScript`, `.withFunction` and the three `.loads…` selectors, plus `.loadsAudio` for audio owners, followed by compatible streaming/tool modifiers. For example, `Config.withTemplate.asTool(...)` prepares a reusable tool fragment. An explicit source modifier replaces the inherited source mode; plain `Config(...)` preserves it without choosing a default. Select every mode through modifiers: `promptType`, `streaming` and `asTool` are not configuration properties, even when assigned undefined. Internal metadata retains the selection through inheritance and configuration spreads. Same-named fields inside application schemas/context remain data. Streaming and tool mode stay enabled; no reverse modifiers are provided. Unsupported inherited settings are rejected, not silently discarded. A fragment cannot enable both streaming and tool mode.
 - **Configuration unions:** A call must work in every possible source mode. An Embedder with configured text/function alternatives supports `embedder()` and `.run({ headers })`; text/template alternatives also accept shared string replacements. You do not need to narrow the configuration before constructing the component.
-- **Streaming:** LLMAgent, Template, Transcriber, SpeechGenerator and Translator inherit streaming mode, and `.asStream` enables it. Script/Function declare stream output through `schema`; independently invoked components keep their own modes. See [streaming](#guide-streaming).
+- **Streaming.** LLMAgent, Transcriber, SpeechGenerator and Translator inherit streaming mode, and `.asStream` enables it. Script and Function declare stream output through `schema`. Independently invoked components keep their own modes. [Streaming](#guide-streaming)
 - **Tool adaptation:** `.asTool` exposes completed application output to a model, collecting declared finite streams where necessary. Direct calls retain their normal result and mode. See [using components as tools](#guide-tools).
 
 Template, Script and Function keep these native value contracts. LLMAgent's non-tool forms additionally implement the [SDK Agent and chat UI protocol](#guide-interfaces).
@@ -1014,10 +1018,9 @@ In a specialized tool's plain literal form, including explicit `.withText`, its 
 | :--- | :--- | :--- | :--- |
 | LLMAgent | Declared application input | Completed text/JSON | Completed text or parsed structured application value |
 | Decision | `{ state }` | Decision answers | Decision answers |
-| Embedder | `{ input }`, a string or string array | Vectors | Vectors |
 | Reranker | `{ query }`; candidates come from `documents` or a preparer | Native `{ originalIndex, document, score }` ranking entries | The same entries |
 | ImageGenerator | `{ prompt }` | The generated images, as image content | Images as `{ mediaType, base64 }` |
-| VideoGenerator | `{ prompt }` | Video file content where the calling model supports it | Files as `{ mediaType, base64 }` |
+| VideoGenerator (planned for Phase 8) | `{ prompt }` | Video file content where the calling model supports it | Files as `{ mediaType, base64 }` |
 | Transcriber | Plain tools: `{ audio }` containing a URL parsed to native `URL`; `.loadsAudio.asTool`: declared context with configured audio | Transcript text | Transcript text, segments, language, and duration |
 | SpeechGenerator | `{ text }` | Native audio file content using SDK media information, subject to receiving adapter/model support; optional formatting | Serialized audio; the collected-stream path also retains its emitted format/rate |
 | Translator | Configured recording with an empty schema, or an explicit preparer/resource input | Translated text by default; optional `toModelOutput` packages known-format audio | Completed source/translated text, serialized audio and optional duration |
@@ -1340,6 +1343,8 @@ const agent = new ToolLoopAgent({
 
 `bindToolContext(rawContext)` returns a fresh readonly `{ tool, context }` pair and leaves the component unchanged; another pair can bind a different value concurrently. Register both values together and keep the pair fixed for the whole run, including in `prepareStep`. Here `factor` is private because it is absent from `inputSchema`, so a bare descriptor can also accept it through native context. Binding is required when incoming context supplies public defaults; a bare descriptor cannot use incoming context to revise already validated public arguments. `context` keeps the raw input type. When `toolContextSchema` transforms its input, the SDK's `toolsContext` type expects the parsed type, as it does for native transforming tools, so that registration needs a type assertion. A Casai owner receiving the bound descriptor in `tools` reuses its existing binding and requires the matching pair's `context` as its `toolsContext` entry. Use the component itself, not its bound descriptor, as a configuration parent.
 
+When a tool registry contains the component itself, each Casai invocation binds it afresh. With the native SDK, bind request-specific context once per request and keep the pair together for that run. If bound-context validation fails transiently, call `bindToolContext(rawContext)` again and register the fresh pair. The SDK caches the schema promise on each descriptor, including descriptors retained from `agent.tools`.
+
 **Testing tools:** to test configured defaults, incoming tool context and validation together, call the tool through an owning Casai component or a mock-model `ToolLoopAgent` using the matching pair above. Calling `tool.execute(input, options)` directly follows native SDK executor semantics: it expects already parsed arguments/context and skips argument preparation. Ordinary component calls test ordinary semantics; they do not exercise incoming tool context. No separate public execution helper is needed.
 
 **Execution metadata:** Function, Script, Template, and `.withFunction` all read an always-present reserved `_toolOptions` property from their prepared context. This replaces the separate Casai callback options argument and the old `_toolCallOptions` variable. Native `options.context` is flattened into application context and omitted from `_toolOptions`; the other native execution fields retain their SDK names/types, including optional `experimental_sandbox`. Ordinary calls have `{}` or their explicit `abortSignal`; SDK calls add native `toolCallId` and triggering `messages`; injected calls inherit the caller's native options (including signal and sandbox), replacing the ID and using `messages: []`. Each injected tool selects its own trusted `toolsContext` entry. These messages are not the result's assembled `messageHistory`, and SDK `runtimeContext` is not implicitly forwarded.
@@ -1444,6 +1449,8 @@ To continue the **same paused turn**, retain its raw application `context` and a
 Retain or deliberately reconstruct policy-dependent per-call settings too, such as `runtimeContext`, `toolApproval` and tool overrides. For local execution, the SDK re-evaluates policy using the continuation's inputs and messages; its last message may be a tool approval response. Current policy can deny a person's approval and skip local execution while the model still answers. Reconstruct current trusted authorization deliberately; do not treat an old runtime context as proof of continuing permission. Provider decisions need application authorization before forwarding.
 
 Omitting `approve`, or explicitly passing `undefined` or `null`, supplies no new decisions and leaves approval handling to the SDK. Unanswered local approvals normally fail natively; a provider approval can be ignored without sending a decision. Cascada `none` and an unset decision variable produce null, so an unset variable does not catch a forgotten provider decision. Null never means denial or approval. IDs are `approvalId` values, not message or tool-call IDs. Repeated selector entries count once; unknown and already-resolved selections reject. These checks interpret the shorthand; they do not validate existing history or guarantee SDK execution. Supplying context or history with results never implicitly approves unrelated work. Per-request reasons can use native SDK messages.
+
+When you supply `approve` or call `denyPendingApprovals(history)`, each new decision requires a matching tool call after the latest user or system message. A request that refers only to a previous turn's call raises `ValidationError` before tool execution. You can resume a history containing recorded decisions by omitting `approve` and letting the SDK process them. [Approval plan](../api-surface-improvements-plan.md#3-keep-approval-decisions-in-their-turn-and-simplify-tool-execution)
 
 When nothing is undecided, `approve: true`, `false` and `[]` add no decisions and still continue the conversation normally, including any already-approved work awaiting execution. They do not skip the next model step or make duplicate submissions idempotent. A nonempty list containing resolved IDs still rejects.
 
@@ -1686,6 +1693,8 @@ Collectors and tool adapters propagate stream failure instead of returning succe
 
 Use `toReadableStream(source)` to adapt an async iterable for web/SDK response helpers. Conversion consumes one iterator without starting another component execution. For several readers of a single-use source, wrap the validated stream once with `makeSharedIterable`, then convert or collect that shared view. The helper retains the sequence until the owner calls `.dispose()`; cancelling one reader does not dispose the shared source. Disposal is permanent.
 
+Passing an unlocked Web `ReadableStream` directly to `toReadableStream` hands off cancellation as well. Cancelling before the first read forwards the reason to that source. An unread schema view or cold iterable has no acquired iterator to close. A separately locked reader keeps its source. [Stream ownership](../api-surface-improvements-plan.md#4-fix-media-handoff-and-loaded-transcription-types)
+
 <a id="guide-stream-schemas" name="guide-stream-schemas"></a>
 
 #### Stream Schemas
@@ -1757,6 +1766,8 @@ Use `output` for the completed value. Choose a stream according to what the cons
 | Completed parsed output | `output` | A promise for the final step's value, parsed by the configured Output. |
 
 OpenAI and Azure Responses can send a progress message and a JSON answer in the same step. With a JSON-format Output, use `elementStream` for the answer's array elements, `partialOutputStream` for snapshots, and `await result.output` for the final validated value. A block labeled as the answer can stream immediately. If its phase arrives at the end of the block, delivery waits for that label. When a step contains multiple final answers, the first eligible block supplies live updates and the last labeled answer supplies the completed value.
+
+On affected SDK versions, phase selection follows the model used for each step. If a tool step uses Chat and `prepareStep` switches to Responses for the answer, the answer step uses Responses phase labels. This also applies to registered model IDs that resolve to Responses and wrappers that preserve its provider ID. A gateway that exposes only an opaque provider ID such as `company.proxy` uses the SDK's native parsing. [Streaming plan](../api-surface-improvements-plan.md#1-preserve-structured-output-across-model-steps)
 
 For a dashboard that executes generated SQL, an `Output.object` with a `sql` string field gives the application a validated field to read from `await result.output`. Plain `text` and `textStream` include the model's prose. Use `stream` for progress events and `messageHistory` to carry the complete conversation into the next call.
 
@@ -1867,6 +1878,8 @@ console.log(await collectTextStream(await countdown({ from: 3 }))); // 3... 2...
 
 TypeScript requires `execute` to produce a stream accepted by its schema: `textStreamSchema()` accepts string chunks and `streamSchema(elementSchema)` accepts that element schema's input type. The caller receives parsed elements of its output type. One lazy wrapper applies the schema in the existing consumption pass with one reader and no duplicate producer. The callback runs once and needs no mode flag. Forwarding an input stream retains its current consumption state rather than making it fresh again.
 
+A schema view acquires its source iterator on its first read. Calling `return()` on an unread view closes just that view, so another view can still read the source. Once reading starts, returning the view forwards `return()` to the acquired iterator when it supports that method.
+
 To forward a streaming LLMAgent's live text, return `result.textStream` with `schema: textStreamSchema()`. This stream includes text from intermediate tool steps. For completed text, await `result.output` and use `schema: z.string()` instead; `output` is a promise in streaming mode whether its specification is omitted or explicit. Neither reading text nor validating a string establishes workflow completion; inspect native events and finish reasons when that matters.
 
 The callback receives one flat context containing schema-produced application values, private configured dependencies, and separately parsed [tool-context fields](#guide-tool-execution-context). The `_toolOptions` property holds execution metadata, including cancellation. `.asTool` collects a finite returned stream into a completed tool result; it does not send intermediate stream values as SDK preliminary UI results. Use an explicit native SDK tool when that progress protocol is needed.
@@ -1875,9 +1888,7 @@ The callback receives one flat context containing schema-produced application va
 
 ### Streaming a Template
 
-Create a Template with `.asStream` to receive its text as it renders. Children that should stream into it are also created with `.asStream`; the same Template source collects or forwards their text:
-
-> **Work in progress:** this example requires the planned Cascada native streaming integration.
+> **Planned for Phase 9.** This example requires Cascada native streaming. With that integration, `Template.asStream` will return text as it renders, including text from streaming children.
 
 <!-- typecheck-skip: native-streaming -->
 ```typescript
@@ -2473,7 +2484,7 @@ The browser recording candidate can resample stereo Opus to a stereo PCM16 WAV a
 
 With the qualified worker candidate, an Android Chrome `MediaRecorder` stream can deliver PCM to a raw-input model while the recorder is still running. This also works when a server sends that single-track WebM/Opus recording in one HTTP response. If the provider takes a WAV or WebM file, Casai finishes preparing the file before uploading it. [Tested browser versions and release status](../phase6-implementation.md#patched-6c-worker-on-target-devices)
 
-Pass a generated audio file directly or through `.run({ audio: file })`. Use the named form for a serialized speech payload. For raw audio, supply a Web stream, async iterable or binary Node Readable and the model's accepted `inputAudioFormat`. To upload an encoded recording, use `{ type: 'file', data: recordingChunks, mediaType, filename }`. Both delivery modes require a file-capable SDK and adapter for this upload. Use `.loadsAudio` for decoding, track selection or conversion. [Input forms](README.md#composing-inputs)
+Pass a generated audio file or a speech tool’s serialized file to an ordinary Transcriber or Translator as the first argument or as `audio` in `.run()`. For raw audio, supply a Web stream, async iterable or binary Node Readable and the model’s accepted `inputAudioFormat`. Upload encoded recording chunks with `{ type: 'file', data: recordingChunks, mediaType, filename }`. Incremental transcript events during upload require file-streaming support in both the SDK and the selected adapter. Use `.loadsAudio` for decoding, track selection or conversion. [Audio input forms](README.md#composing-inputs)
 
 A selected file's MIME and observed `audioFormat` must agree, including rates declared in either MIME string. If a file header identifies an ISO Base Media container with an unfamiliar brand, a compatible MP4 label can still pass the original recording through. A conflicting label such as WAV or AAC fails before the provider receives it. A declared PCM rate must also match `sourceFormat.sampleRate`. A 24 kHz PCM payload can pass directly to matching raw input. To change its rate or produce a file container, supply the original rate, channel count and encoding in `sourceFormat`. On `.loadsAudio`, headerless PCM always requires that layout and goes through the backend, including when the input and output rates match.
 
@@ -2742,6 +2753,8 @@ The SDK browser sends `{ sessionConfig }` to the token route. Select the prefere
 
 The ordinary call prepares instructions and returns SDK session setup; `.run()` is its named form. The component holds no mutable session state. The browser owns the live connection. `executeTool(call, executionOptions)` selects an available registered tool, validates its arguments/context through the same runner as other Casai tool calls, and executes once, forwarding the supplied call ID and cancellation. Unknown or unavailable tools are rejected. Model arguments remain separate from server-supplied trusted context.
 
+`createWebRTCSession` requires a string `sdp` before preparing session instructions or tool definitions. `executeTool` requires a string `toolCallId` before execution and accepts only `toolsContext` and `abortSignal` in its options. [Realtime plan](../api-surface-improvements-plan.md#6-validate-realtime-requests-at-entry)
+
 `executeTool()` is a direct executor, like a native tool's `execute()`: it does not evaluate `needsApproval` or run the LLMAgent approval loop. The application must authorize the call and obtain any required user approval before invoking it.
 
 This method returns the tool's execution result. The realtime browser sends that result as native function-output JSON; it does not apply the language-generation tool's `toModelOutput` formatter. Returning encoded audio or images therefore sends tool data rather than playing audio or creating a rich media tool message. Use the native session's speech response or application playback for audio delivery.
@@ -2921,6 +2934,10 @@ This example's `chat` has no configured prompt, so the call adds no new turn. If
 | SDK `response.messages` / `finalStep.response.messages` | The SDK's generated response messages for the final step |
 
 Use `result.messageHistory` as the conversation state for the next turn. For streaming, use `await result.messageHistory` after consuming the stream.
+
+Saved history starts with the original conversation and any initial approval results. Each step contributes its SDK-recorded steering messages in order, followed by its response. If ?Ship to Leeds? reaches the step, resuming that history includes the correction. Two delivered corrections with identical text remain two entries. Edits to the provider prompt in `prepareStep` leave the SDK record intact.
+
+Give each steered invocation a fresh `experimental_steering` handle on `.run()` or `.resume()`. The supplied handle takes precedence over `prepareCall`. A hook can supply one when the caller omits it. Reusable `Config` and `LLMAgent` settings reject `messageHistory` and `experimental_steering` at construction.
 
 All agents accept `agent(messageHistory)` when no payload is required, or `agent(context, messageHistory)` when it is. History is never rendered. The configured prompt is prepared and appended as a new turn; a string source override such as `agent("Explain {{ topic }}", { topic: "embeddings" }, messageHistory)` renders only that new prompt. For an authored message-array template, use configuration or `.run({ prompt: templateMessages, context, messageHistory })`. Do not put already rendered history into a prompt slot. Native message objects have no rendered/executed marker; the explicit source/history boundary supplies that distinction.
 
@@ -3429,7 +3446,7 @@ Wrap creation and `await component(...)` in `try/catch` when handling failures. 
 | :--- | :--- |
 | Invalid configuration or unsupported schema/binding contracts, even when discovered lazily | `ConfigError`, exported from `casai` |
 | Invalid call arguments or Casai input/context/output/stream-element validation, including unknown approvals in `resume()`, unknown tools in `executeTool()`, and repeated handoff of a known ReadableStream input to a streaming component | `ValidationError`, exported from `casai` |
-| Template or script compilation/execution | `TemplateError` or `ScriptError`; inspect `cause` for the underlying failure |
+| Template or script compilation/execution | `TemplateError` or `ScriptError`. For a nested operation failure, use `isPoisonError` from `casai` on `error.cause`. Each member of its `errors` array carries the original cause. |
 | Provider requests or structured LLMAgent output | SDK error types and their documented instance checks |
 | Streaming generation or tool execution | Full-stream `error` / `tool-error` parts, callbacks, and promise/iterator failures |
 | Cascada native `stream`/`tstream` failure | Cascada terminates at the first error after the valid prefix; Casai forwards it unchanged |
@@ -3437,6 +3454,27 @@ Wrap creation and `await component(...)` in `try/catch` when handling failures. 
 | Full-stream source failure | All consumers stop at that failure; recovery cannot resume a closed producer |
 | Paused or unfinished LLMAgent tool execution | Tool adapter rejects with `NoOutputGeneratedError`; ordinary calls retain native output/error semantics |
 | Native stream producers | Iterator failures and native completion/validation errors |
+
+A Script or Template can run two helpers concurrently. If both fail, inspect each cause in the group.
+
+<!-- typecheck: grouped-errors -->
+```typescript
+import { create, isPoisonError, ScriptError, TemplateError } from 'casai';
+
+declare const fetchInvoice: () => Promise<string>;
+declare const fetchReceipt: () => Promise<string>;
+const workflow = create.Template({ template: '{{ fetchInvoice() }} {{ fetchReceipt() }}', context: { fetchInvoice, fetchReceipt } });
+
+try {
+  await workflow();
+} catch (error) {
+  if ((error instanceof ScriptError || error instanceof TemplateError) && isPoisonError(error.cause)) {
+    for (const failure of error.cause.errors) console.error(failure.cause);
+  } else {
+    throw error;
+  }
+}
+```
 
 Injected tool calls use Casai's `ValidationError` for argument and tool-context validation, including when the registered tool is a native SDK tool. Private-context validation details remain in `cause`; the public message identifies the failed stage without exposing the rejected context. This matters when a coded workflow is itself a model tool, because execution error messages can become tool output sent to the model. Native SDK-owned validation and errors thrown by tool implementations retain their native behavior. Treat error causes as trusted diagnostics rather than model-facing output.
 
@@ -3482,6 +3520,8 @@ For cancellation setup and nested deadlines, see [Cancellation, Timeouts, and Us
 ## Type-check and test workflows
 
 Casai infers input types from schemas, context, and function signatures. Output specifications determine the type of generated values; tool maps retain typed arguments and results. Use `import type` for SDK types such as `ModelMessage` and `ToolExecutionOptions`.
+
+Casai's current `GenerateTextResult` and `StreamTextResult` type arguments are tools, output and runtime context. The planned order is tools, runtime context and output, matching the AI SDK. When that change ships, update explicit two- and three-argument annotations even if they still compile. For new `onEnd` callback annotations, use `StreamTextEndEvent` from `ai`. [Migration examples](../api-surface-improvements-plan.md#migration-notes-for-the-release)
 
 Use `ComponentConfig<'Embedder'>` to annotate an ordinary Embedder configuration. The second parameter selects a source the factory supports, and the third selects delivery. For example, `ComponentConfig<'Transcriber', 'audio-resource'>` describes settings for `Transcriber.loadsAudio`. Use `ComponentConfig<'SpeechGenerator', 'text', 'stream'>` with `SpeechGenerator.asStream`. Use `satisfies` to preserve specific schema types and configured defaults. Tool factories infer their settings through `.asTool`.
 
@@ -3639,6 +3679,8 @@ console.log(many.embeddings); // number[][], in input order
 
 For retrieval, keep each batch vector alongside its input document. The SDK handles batch splitting and returns the vectors in input order. [Single and batch return fields](https://casai.run/documentation/reference/embedder/?view=return#return)
 
+To give an agent search, expose a tool that accepts a text query and returns matching documents. Its implementation can call an ordinary Embedder and pass `result.embedding` directly to the index. This is the migration path for `Embedder.asTool`. [Retrieval example](../phase5-implementation.md#embedding-tool-results-in-retrieval) · [Embedder migration](../api-surface-improvements-plan.md#7-retire-the-embedder-tool-form)
+
 Use `input` for either one string or an array in configuration and `.run()`. Per-call settings go through `.run()`:
 
 <!-- typecheck: embedding-settings -->
@@ -3649,11 +3691,7 @@ await embedder.run({ input: 'Another document', abortSignal: AbortSignal.timeout
 
 Use `embedder.run()` when `input` is already configured. Supply `input` to replace it for a call. [Embedder input and overrides](https://casai.run/documentation/reference/embedder/?view=config#property-input)
 
-All input modifiers and `.asTool` are supported. `.withText` keeps the plain call form: pass a string or string array directly. With a template, script, function or loading modifier, `input` holds the source and ordinary calls supply preparation context. Text loaders and templates produce one string; a script or function preparer can return a string or string array. A plain tool, including `.withText.asTool`, declares `{ input }` in its input schema; a prepared tool declares the context fields its source consumes.
-
-As a tool, an Embedder returns vectors. Models can't compute with them, so this is an uncommon use, mainly for tool workflows where the application or another step consumes the vectors.
-
-To use the vectors in an answer workflow, see [Embedding and RAG integration](#guide-embedding-and-rag-integration).
+A plain Embedder takes a string or a string array. When `input` is configured, use `embedder.run({ context })` to supply call context. A template, script, function or loaded source can use `embedder(context)` or `embedder(source, context)`. Text files and templates produce one string. A script or function can return a string or a string array. [Embedding and RAG integration](#guide-embedding-and-rag-integration)
 
 <a id="guide-rank-retrieved-candidates" name="guide-rank-retrieved-candidates"></a>
 
@@ -3714,6 +3752,8 @@ Use Embedder to index document text and embed search queries with the same model
 <a id="guide-migrating-existing-applications" name="guide-migrating-existing-applications"></a>
 
 ### Migrating existing applications
+
+Casai’s `GenerateTextResult` and `StreamTextResult` use the SDK’s type argument order `<Tools, RuntimeContext, Output>`. Move an explicit output from the second slot to the third. For the default context, use `Record<string, unknown>` in the second slot. An output that also satisfies the record constraint can compile in the old slot and silently select text. New callback annotations can use `StreamTextEndEvent` from `ai`. The deprecated `StreamTextOnFinishEvent` alias retains its original generic order. [Public API migration table](../api-surface-improvements-plan.md#migration-notes-for-the-release)
 
 Replace `race(loaders, groupName?)` with `raceLoaders(loaders)`. Group names and the `RaceGroup`/`RaceLoader` types are removed. `.config.loader` now keeps nested arrays and races; use `LoaderGroup` for its type. `LoaderInput` also accepts `raceParent(...)` and `overrideParent(...)`.
 

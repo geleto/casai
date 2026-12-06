@@ -19,7 +19,7 @@ const output = Output.text();
 type Native = Parameters<typeof streamText<EmptyMap, { requestId: string }, typeof output>>[0];
 type Config = LLMAgentConfig<EmptyMap, EmptyMap, string, typeof output, { requestId: string }>;
 // The public config drops native conversation/signal/aliases, and owns preparation and tool binding.
-type Changed = 'prompt' | 'messages' | 'abortSignal' | 'tools' | 'toolsContext' | 'prepareStep' | 'output';
+type Changed = 'experimental_steering' | 'prompt' | 'messages' | 'abortSignal' | 'tools' | 'toolsContext' | 'prepareStep' | 'output';
 type Shared = Exclude<keyof Native & keyof Config, Changed>;
 expectEqual<Pick<Config, Shared>, Pick<Native, Shared>>();
 type Removed = 'system' | 'experimental_telemetry' | 'experimental_repairToolCall' | 'experimental_include' | 'includeRawChunks'
@@ -42,9 +42,9 @@ declare const nativePrepared: ReturnType<NonNullable<Native['prepareStep']>>;
 expectType<typeof nativePrepared>(prepared);
 expectType<typeof prepared>(nativePrepared);
 
-expectEqual<Omit<GenerateTextResult<EmptyMap, typeof output, { requestId: string }>, 'messageHistory'>,
+expectEqual<Omit<GenerateTextResult<EmptyMap, { requestId: string }, typeof output>, 'messageHistory'>,
 	Awaited<ReturnType<typeof generateText<EmptyMap, { requestId: string }, typeof output>>>>();
-expectEqual<Omit<StreamTextResult<EmptyMap, typeof output, { requestId: string }>, 'messageHistory'>,
+expectEqual<Omit<StreamTextResult<EmptyMap, { requestId: string }, typeof output>, 'messageHistory'>,
 	ReturnType<typeof streamText<EmptyMap, { requestId: string }, typeof output>>>();
 
 interface Answer { answer: number }

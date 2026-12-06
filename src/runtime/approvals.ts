@@ -10,6 +10,7 @@ function unsettledApprovals(history: readonly ModelMessage[]) {
 	const settled = new Set<string>();
 	for (const message of history) {
 		if (message.role === 'user' || message.role === 'system') {
+			calls.clear();
 			requests.clear();
 			decisions.clear();
 			settled.clear();
@@ -49,6 +50,11 @@ function append(history: readonly ModelMessage[], parts: ToolContent): ModelMess
 	return result;
 }
 
+function requireCall(request: ToolApprovalRequest, call: ToolCallPart | undefined): ToolCallPart {
+	if (!call) throw new ValidationError(`Cannot resolve approval '${request.approvalId}': tool call '${request.toolCallId}' is missing.`);
+	return call;
+}
+
 /** Called after the invocation's ordinary message-shape validation. */
 export function applyApprovalSelection(history: readonly ModelMessage[], approve: unknown): ModelMessage[] {
 	if (approve == null) return [...history];
@@ -61,11 +67,14 @@ export function applyApprovalSelection(history: readonly ModelMessage[], approve
 		const ids = new Set(pending.map(({ request }) => request.approvalId));
 		for (const id of selected) if (!ids.has(id)) throw new ValidationError(`Approval '${id}' is unknown or already resolved.`);
 	}
-	return append(history, pending.map(({ request, call }) => ({
-		type: 'tool-approval-response', approvalId: request.approvalId,
-		approved: selected ? selected.has(request.approvalId) : approve === true,
-		...(call?.providerExecuted === undefined ? {} : { providerExecuted: call.providerExecuted }),
-	})));
+	return append(history, pending.map(({ request, call }) => {
+		const { providerExecuted } = requireCall(request, call);
+		return {
+			type: 'tool-approval-response', approvalId: request.approvalId,
+			approved: selected ? selected.has(request.approvalId) : approve === true,
+			...(providerExecuted === undefined ? {} : { providerExecuted }),
+		};
+	}));
 }
 
 /**
@@ -78,9 +87,9 @@ export function denyPendingApprovals(history: readonly ModelMessage[], reason?: 
 	if (reason !== undefined && typeof reason !== 'string') throw new ValidationError('An approval denial reason must be a string.');
 	const parts: ToolContent = [];
 	const results = new Set<string>();
-	for (const { request, call, decision } of unsettledApprovals(history)) {
+	for (const { request, call: definition, decision } of unsettledApprovals(history)) {
 		if (decision?.approved) continue;
-		if (!call) throw new ValidationError(`Cannot deny approval '${request.approvalId}': tool call '${request.toolCallId}' is missing.`);
+		const call = requireCall(request, definition);
 		const denial = decision ? decision.reason : reason;
 		if (!decision) parts.push({ type: 'tool-approval-response', approvalId: request.approvalId, approved: false,
 			...(call.providerExecuted === undefined ? {} : { providerExecuted: call.providerExecuted }),

@@ -8,7 +8,9 @@ const { pathToFileURL } = require('node:url');
 const { spawnSync } = require('node:child_process');
 const workspace = path.resolve(__dirname, '../..');
 const tempRoot = fs.realpathSync(os.tmpdir());
-const temporary = fs.mkdtempSync(path.join(tempRoot, 'casai-package-'));
+const fixtureRoot = fs.mkdtempSync(path.join(tempRoot, 'casai-package-'));
+const temporary = path.join(fixtureRoot, 'installed');
+fs.mkdirSync(temporary);
 function run(executable, args, cwd = temporary, timeout = 180000) {
   const result = spawnSync(executable, args, { cwd, encoding: 'utf8', timeout });
   assert.equal(result.error, undefined);
@@ -271,6 +273,54 @@ create.LLMAgent({ model: 'test', prompt: 'ready' }, { config: validSelection });
   // The consumer's compiler is a test dependency, not part of Casai's runtime.
   const manifest = JSON.parse(fs.readFileSync(path.join(workspace, 'package.json'), 'utf8'));
   npm(['install', '--save-dev', '--ignore-scripts', '--no-audit', '--no-fund', `@typescript/native@${manifest.devDependencies['@typescript/native']}`, `@types/node@${manifest.devDependencies['@types/node']}`]);
+  const isolated = path.join(fixtureRoot, 'isolated');
+  fs.mkdirSync(path.join(isolated, 'node_modules'), { recursive: true });
+  for (const name of ['ai', 'casai', 'zod']) {
+    fs.symlinkSync(path.join(temporary, 'node_modules', name), path.join(isolated, 'node_modules', name), 'junction');
+  }
+  fs.writeFileSync(path.join(isolated, 'package.json'), '{"type":"module"}');
+  const compiler = path.join(temporary, 'node_modules/@typescript/native/bin/tsc');
+  const library = `
+import { create, z } from 'casai';
+export const fragment = create.Config.withFunction({ inputSchema: z.object({ value: z.string() }), input: ({ value }) => value });
+`;
+  const downstream = `
+import { fragment } from './out/library.js';
+import { create } from 'casai';
+import type { ComponentConfig, ComponentKind, PromptType, FilePayload, GenerateTextResult, StreamTextResult } from 'casai';
+import type { FilePayload as FromJS } from 'casai/dist/types/result.js';
+import type { FilePayload as FromDTS } from 'casai/dist/types/result.d.ts';
+import { Output } from 'ai';
+type Config<K extends ComponentKind, P extends PromptType> = ComponentConfig<K, P>;
+declare const file: FilePayload;
+const files: [FromJS, FromDTS] = [file, file];
+declare const model: Config<'Embedder', 'text'>['model'];
+void create.Embedder({ model }, fragment)({ value: 'hello' });
+create.LLMAgent.asTool({ model: 'test', prompt: 'ready', prepareCall: request => request });
+// @ts-expect-error The request must retain its normalized messages.
+create.LLMAgent.asTool({ model: 'test', prompt: 'ready', prepareCall: () => ({ model: 'test' }) });
+declare const custom: ReturnType<typeof Output.json> & Record<string, unknown>;
+declare const complete: GenerateTextResult<{}, { id: string }, typeof custom>;
+declare const streamed: StreamTextResult<{}, { id: string }, typeof custom>;
+const history: import('ai').ModelMessage[] = complete.messageHistory;
+void streamed.messageHistory;
+const defaultText = (value: GenerateTextResult) => value.output satisfies string;
+const oldSlot = (value: GenerateTextResult<{}, typeof custom>) => value.output satisfies string;
+`;
+  for (const directory of [temporary, isolated]) {
+    fs.writeFileSync(path.join(directory, 'library.ts'), library);
+    fs.writeFileSync(path.join(directory, 'app.ts'), downstream);
+    for (const source of [false, true]) for (const exact of [false, true]) {
+      const args = [compiler, '--ignoreConfig', '--strict', '--target', 'ES2022', '--module', 'nodenext', '--skipLibCheck',
+        '--exactOptionalPropertyTypes', String(exact), ...source ? ['--customConditions', 'casai-source'] : []];
+      run(process.execPath, [...args, '--declaration', '--emitDeclarationOnly', '--outDir', 'out', 'library.ts'], directory);
+      run(process.execPath, [...args, '--noEmit', 'app.ts'], directory);
+    }
+    for (const flags of [[], ['--conditions=casai-source']]) {
+      run(process.execPath, [...flags, '--input-type=module', '-e',
+        "import assert from 'node:assert/strict'; await assert.rejects(import('casai/dist/types/result.js'), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' });"], directory);
+    }
+  }
   for (const source of [false, true]) for (const exact of [false, true]) {
     run(process.execPath, ['node_modules/@typescript/native/bin/tsc', '--ignoreConfig', '--noEmit', '--strict',
       '--exactOptionalPropertyTypes', String(exact), '--skipLibCheck', '--target', 'ES2022',
@@ -318,7 +368,7 @@ for (const settings of [{ inputAudioFormat }, { fileAudioTarget: { format: 'wav'
   }
   console.log('Packed consumer passed without workspace resolution.');
 } finally {
-  assert.equal(path.dirname(temporary), tempRoot);
-  assert.ok(path.basename(temporary).startsWith('casai-package-'));
-  fs.rmSync(temporary, { recursive: true, force: true });
+  assert.equal(path.dirname(fixtureRoot), tempRoot);
+  assert.ok(path.basename(fixtureRoot).startsWith('casai-package-'));
+  fs.rmSync(fixtureRoot, { recursive: true, force: true });
 }

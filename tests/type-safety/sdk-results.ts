@@ -35,8 +35,8 @@ const generated = create.LLMAgent({}, parent)('Input.');
 expectType<PromiseLike<SDKGenerateTextResult<typeof tools, typeof runtimeContext, typeof output>>>(generated);
 expectEqual<Omit<typeof result, 'messageHistory'>, SDKStreamTextResult<typeof tools, typeof runtimeContext, typeof output>>();
 expectEqual<Omit<Awaited<typeof generated>, 'messageHistory'>, SDKGenerateTextResult<typeof tools, typeof runtimeContext, typeof output>>();
-expectEqual<Awaited<typeof generated>, PublicGenerateTextResult<typeof tools, typeof output, typeof runtimeContext>>();
-expectEqual<typeof result, PublicStreamTextResult<typeof tools, typeof output, typeof runtimeContext>>();
+expectEqual<Awaited<typeof generated>, PublicGenerateTextResult<typeof tools, typeof runtimeContext, typeof output>>();
+expectEqual<typeof result, PublicStreamTextResult<typeof tools, typeof runtimeContext, typeof output>>();
 // @ts-expect-error Default text output is a string.
 expectType<PromiseLike<number>>(create.LLMAgent({ model })('Input.').then(_value => _value.output));
 

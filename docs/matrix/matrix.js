@@ -197,7 +197,7 @@ export const components = [
     descriptionSources: [sdkGuide('30-embeddings')],
     resources: ['Embedder.cat', 'Embedder.cas', 'Embedder.txt'],
     groups: [
-      tool(), source(textSources), preparerTools(textSources), invocation(),
+      source(textSources), preparerTools(textSources), invocation(),
       group('batch', 'Input size', ['batch'], { requires: { source: [null, 'withScript', 'withFunction', 'loadScript'] } }),
     ],
   }),

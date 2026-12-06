@@ -1,45 +1,45 @@
 import { create, z } from 'casai';
-import type { EmbeddingModel, Experimental_DecisionModel, Experimental_RealtimeModel, ImageModel, SpeechModel, RerankingModel } from 'ai';
+import type { Experimental_DecisionModel, Experimental_RealtimeModel, ImageModel, SpeechModel, RerankingModel } from 'ai';
 
-declare const model: EmbeddingModel;
+declare const model: SpeechModel;
 const inputSchema = z.object({ value: z.string().transform(Number) });
 const context = { secret: 'private' };
 const template = create.Template.asTool({ template: '{{ value }}', inputSchema, context });
 const script = create.Script.asTool({ script: 'return value', schema: z.number(), inputSchema, context });
-const embedder = create.Embedder.withTemplate.asTool({ model, input: '{{ value }}', inputSchema, context });
+const speaker = create.SpeechGenerator.withTemplate.asTool({ model, text: '{{ value }}', inputSchema, context });
 
 void template(undefined, { value: '1' });
 void script(undefined, { value: '1' });
-void embedder(undefined, { value: '1' });
+void speaker(undefined, { value: '1' });
 void template.run({ template: undefined, context: { value: '1' } });
 void script.run({ script: undefined, context: { value: '1' } });
-void embedder.run({ input: undefined, context: { value: '1' } });
+void speaker.run({ text: undefined, context: { value: '1' } });
 declare const source: string | undefined;
 void template(source, { value: '1' });
 void script(source, { value: '1' });
-void embedder(source, { value: '1' });
+void speaker(source, { value: '1' });
 const defaultTemplate = create.Template({ context: { value: '1' } }, template);
-const defaultEmbedder = create.Embedder({ context: { value: '1' } }, embedder);
+const defaultSpeech = create.SpeechGenerator({ context: { value: '1' } }, speaker);
 declare const sourceOrContext: string | { value: string } | undefined;
 void defaultTemplate(sourceOrContext);
-void defaultEmbedder(sourceOrContext);
+void defaultSpeech(sourceOrContext);
 
 interface Payload { value: string }
 declare const payload: Payload;
 void template('{{ value }}', payload);
 void script('return value', payload);
-void embedder('{{ value }}', payload);
+void speaker('{{ value }}', payload);
 interface PrivatePayload extends Payload { secret: string }
 declare const privatePayload: PrivatePayload;
 // @ts-expect-error Interface-typed context retains private-name checks after an authored source.
-void defaultEmbedder('{{ value }}', privatePayload);
+void defaultSpeech('{{ value }}', privatePayload);
 interface ExtraPayload extends Payload { extra: boolean }
 declare const extraPayload: ExtraPayload;
 // @ts-expect-error Interface-typed context retains closed input checks after an authored source.
-void defaultEmbedder('{{ value }}', extraPayload);
+void defaultSpeech('{{ value }}', extraPayload);
 declare const payloadUnion: Payload | PrivatePayload;
 // @ts-expect-error Every possible interface-typed payload must respect private fields.
-void defaultEmbedder('{{ value }}', payloadUnion);
+void defaultSpeech('{{ value }}', payloadUnion);
 
 declare const imageModel: ImageModel;
 const imageTemplate = create.ImageGenerator.withTemplate.asTool({ model: imageModel, prompt: '{{ value }}', inputSchema, context: { value: '1', secret: 'private' } });
@@ -50,7 +50,7 @@ void imageTemplate({ text: '{{ value }}', images: [] }, privatePayload);
 void imageTemplate({ text: '{{ value }}', images: [] }, extraPayload);
 
 const callbackSchema = z.object({ factor: z.string(), map: z.custom<(value: number) => number>() });
-const callbackEmbedder = create.Embedder.withTemplate({ model, input: '{{ map(factor) }}', inputSchema: callbackSchema, context: { factor: '3', secret: true } });
+const callbackEmbedder = create.Embedder.withTemplate({ model: {} as import('ai').EmbeddingModel, input: '{{ map(factor) }}', inputSchema: callbackSchema, context: { factor: '3', secret: true } });
 void callbackEmbedder({ map: value => value });
 // @ts-expect-error Callback inference must not hide an explicit undefined public default.
 void callbackEmbedder({ factor: undefined, map: value => value });
@@ -69,23 +69,23 @@ declare const mixed: { value: string } | { value: number };
 // @ts-expect-error Every possible payload must satisfy the raw schema contract.
 void template(undefined, mixed);
 // @ts-expect-error Every possible payload must satisfy the raw schema contract.
-void embedder(undefined, mixed);
+void speaker(undefined, mixed);
 
 const { config: templateConfig, run: templateRun } = template;
 const { config: scriptConfig, run: scriptRun } = script;
-const { config: embedderConfig, run: embedderRun } = embedder;
+const { config: speakerConfig, run: speakerRun } = speaker;
 // @ts-expect-error Configuration handles have one readonly authoring contract.
 template.config = templateConfig;
 // @ts-expect-error Configuration handles have one readonly authoring contract.
 script.config = scriptConfig;
 // @ts-expect-error Configuration handles have one readonly authoring contract.
-embedder.config = embedderConfig;
+speaker.config = speakerConfig;
 // @ts-expect-error Component methods are readonly across component families.
 template.run = templateRun;
 // @ts-expect-error Component methods are readonly across component families.
 script.run = scriptRun;
 // @ts-expect-error Component methods are readonly across component families.
-embedder.run = embedderRun;
+speaker.run = speakerRun;
 
 declare const decisionModel: Experimental_DecisionModel;
 const decision = create.Decision({ model: decisionModel, questions: {} });

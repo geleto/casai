@@ -28,7 +28,7 @@ expectEqual<keyof typeof create, 'Config' | 'Function' | 'Template' | 'Script' |
 	| 'Decision' | 'Embedder' | 'Reranker' | 'ImageGenerator' | 'Transcriber'
 	| 'SpeechGenerator' | 'Translator' | 'VoiceAgentBackend'>();
 expectEqual<keyof typeof import('casai'),
-	| keyof typeof create | 'create' | 'FileSystemLoader' | 'PrecompiledLoader' | 'WebLoader' | 'NotFoundError'
+	| keyof typeof create | 'isPoisonError' | 'create' | 'FileSystemLoader' | 'PrecompiledLoader' | 'WebLoader' | 'NotFoundError'
 	| 'textStreamSchema' | 'streamSchema' | 'collectStream' | 'collectTextStream' | 'toReadableStream' | 'makeSharedIterable'
 	| 'raceLoaders' | 'raceParent' | 'overrideParent' | 'denyPendingApprovals' | 'ModelMessageSchema' | 'PromptStringOrMessagesSchema' | 'ConfigError' | 'ValidationError' | 'TemplateError' | 'ScriptError' | 'z'
 >();
@@ -164,3 +164,13 @@ expectType<Error>(new ValidationError('Invalid', cause));
 expectType<Error | undefined>(new ValidationError('Invalid', cause).cause);
 // @ts-expect-error Validation error causes must be Errors.
 new ValidationError('Invalid', 'cause');
+
+declare const handle: ReturnType<typeof import('ai').experimental_createSteering>;
+{
+	// @ts-expect-error Steering belongs to one invocation.
+	create.Config({ experimental_steering: handle });
+	// @ts-expect-error Reusable agents cannot capture history.
+	create.LLMAgent({ model: 'test', messageHistory: [] });
+	const agent = create.LLMAgent.asStream({ model: 'test', prompt: 'hello' });
+	void agent.run({ experimental_steering: handle, messageHistory: [] });
+}

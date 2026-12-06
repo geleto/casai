@@ -1,5 +1,5 @@
 import type { GenerateRequest, StreamRequest, ResolvedOutput } from '../types/sdk.js';
-import type { GenerateTextResult, ModelMessage, OutputInterface, ToolSet } from 'ai';
+import type { GenerateTextResult, ModelMessage, OutputInterface, StepResult, ToolSet } from 'ai';
 import type { GenerateTextResultAugmented, StreamTextResultAugmented } from '../types/result.js';
 import { generateText, streamText, NoOutputGeneratedError } from 'ai';
 
@@ -20,7 +20,7 @@ type ToolCallCompletion = 'result-required' | 'settled' | Set<string>;
 
 /** Check this invocation's tool completion, then return native output without revalidating it. */
 export function generateToolOutput<T extends ToolSet, C extends Context, O extends OutputInterface>(
-	result: GenerateTextResult<T, C, O>, tools: T | undefined, stepApprovals: readonly ToolStepApprovals[] = [], stoppedByCondition = false,
+	result: GenerateTextResult<T, C, O>, tools: T | undefined, stepApprovals: readonly ToolStepApprovals[] = [],
 ) {
 	if (result.finishReason === 'error') throw new NoOutputGeneratedError({ message: 'The model finished with an error but reported no cause.' });
 	// The Anthropic adapter normalizes this provider-declared pause to 'stop'.
@@ -70,8 +70,17 @@ export function generateToolOutput<T extends ToolSet, C extends Context, O exten
 		}
 	}
 	if ([...calls.values()].some(call => call === 'result-required' || typeof call !== 'string' && call.size > 0)) throw new NoOutputGeneratedError({ message: 'Final output is unavailable while tool results or approvals are pending.' });
-	if (stoppedByCondition) throw new NoOutputGeneratedError({ message: 'The inner agent stopped before completion because a stop condition prevented another step.' });
+	if (result.stoppedBy === 'stop-condition') throw new NoOutputGeneratedError({ message: 'The inner agent stopped before completion because a stop condition prevented another step.' });
 	return result.output;
+}
+
+// Native responseMessages starts with approval results, followed by each step's own responses.
+function messageHistory(prefix: ModelMessage[], responses: ModelMessage[], steps: readonly Pick<StepResult<ToolSet>, 'response' | 'experimental_steeringMessages'>[]): ModelMessage[] {
+	if (!steps.some(step => step.experimental_steeringMessages?.length)) return [...prefix, ...responses];
+	const initialCount = responses.length - steps.reduce((count, step) => count + step.response.messages.length, 0);
+	return [...prefix, ...responses.slice(0, initialCount), ...steps.flatMap(step => [
+		...step.experimental_steeringMessages ?? [], ...step.response.messages,
+	])];
 }
 
 export async function generateTextWithResult<T extends ToolSet, C extends Context = Context, O extends OutputInterface | undefined = undefined>(
@@ -82,10 +91,10 @@ export async function generateTextWithResult<T extends ToolSet, C extends Contex
 	let history: ModelMessage[] | undefined;
 	Object.defineProperties(result, {
 		messageHistory: { get() {
-			return history ??= [...prefix, ...result.responseMessages];
+			return history ??= messageHistory(prefix, result.responseMessages, result.steps);
 		} },
 	});
-	return result as GenerateTextResultAugmented<T, O, C>;
+	return result as GenerateTextResultAugmented<T, C, O>;
 }
 
 export function streamTextWithResult<T extends ToolSet, C extends Context = Context, O extends OutputInterface | undefined = undefined>(
@@ -96,8 +105,8 @@ export function streamTextWithResult<T extends ToolSet, C extends Context = Cont
 	let history: Promise<ModelMessage[]> | undefined;
 	Object.defineProperties(result, {
 		messageHistory: { get() {
-			return history ??= (async () => [...prefix, ...await result.responseMessages])();
+			return history ??= Promise.all([result.responseMessages, result.steps]).then(([responses, steps]) => messageHistory(prefix, responses, steps));
 		} },
 	});
-	return result as StreamTextResultAugmented<T, O, C>;
+	return result as StreamTextResultAugmented<T, C, O>;
 }

@@ -2,7 +2,7 @@ import { toolMode } from '../fixtures/source-modes.js';
 import { type SourceMode } from '../fixtures/source-modes.js';
 import { create, z } from 'casai';
 import { Output } from 'ai';
-import type { LanguageModel, EmbeddingModel, RerankingModel, InferToolInput, InferToolOutput, ModelMessage } from 'ai';
+import type { LanguageModel, RerankingModel, InferToolInput, InferToolOutput, ModelMessage } from 'ai';
 import { expectEqual } from './assert.js';
 
 declare const model: LanguageModel;
@@ -148,21 +148,6 @@ create.Script({ script: 'return value' }, { config: badDescriptor });
 // @ts-expect-error A tool alternative cannot authorize SDK descriptor fields on an ordinary alternative.
 create.LLMAgent({ model, prompt: 'Fixed' }, { config: badDescriptor });
 
-// An ordinary script alternative cannot widen the SDK result of a function tool.
-declare const modeEmbedConfig:
-	| (SourceMode<'async-script'> & { model: EmbeddingModel; input: string; [toolMode]?: undefined })
-	| (SourceMode<'function'> & { model: EmbeddingModel; input: () => string; inputSchema: typeof empty; [toolMode]: true });
-const modeEmbed = create.Embedder({}, { config: modeEmbedConfig });
-void modeEmbed();
-if ('execute' in modeEmbed) {
-	expectEqual<InferToolOutput<typeof modeEmbed>, number[]>();
-	create.Function({ tools: { modeEmbed }, execute: async ({ modeEmbed }) => {
-		const result = await modeEmbed({});
-		expectEqual<typeof result, number[]>();
-		return result;
-	} });
-}
-
 declare const modeRankConfig:
 	| (SourceMode<'async-script'> & { model: RerankingModel; query: string; [toolMode]?: undefined })
 	| (SourceMode<'function'> & { model: RerankingModel; query: () => { query: string; documents: { tool: true }[] }; inputSchema: typeof empty; [toolMode]: true });
@@ -171,13 +156,6 @@ void modeRank();
 if ('execute' in modeRank) {
 	expectEqual<InferToolOutput<typeof modeRank>[number]['document'], { tool: true }>();
 }
-
-// A script that can actually run as the tool retains its native, untyped result alternatives.
-declare const scriptToolConfig:
-	| (SourceMode<'function'> & { model: EmbeddingModel; input: () => string; [toolMode]?: undefined })
-	| (SourceMode<'async-script'> & { model: EmbeddingModel; input: string; inputSchema: typeof empty; [toolMode]: true });
-const scriptTool = create.Embedder({}, { config: scriptToolConfig });
-if ('execute' in scriptTool) expectEqual<InferToolOutput<typeof scriptTool>, number[] | number[][]>();
 
 // Native Agent methods belong only to the non-tool configuration alternatives.
 const _nativeOrdinaryInput = z.object({ ordinary: z.string() });

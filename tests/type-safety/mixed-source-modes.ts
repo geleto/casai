@@ -34,18 +34,18 @@ void mixed(replacement);
 // @ts-expect-error Context is not positional payload on the literal branch.
 void mixed({});
 
-const _toolInput = z.object({ input: z.string().transform(value => value.toUpperCase()) });
-declare const toolModes: (SourceMode<'text'> & { model: EmbeddingModel; input: string; inputSchema: typeof _toolInput })
-	| (SourceMode<'function'> & { model: EmbeddingModel; input: (context: { input: string }) => string; inputSchema: typeof _toolInput });
-const mixedTool = create.Embedder.asTool(toolModes);
-expectEqual<Awaited<ReturnType<typeof mixedTool.execute>>, number[]>();
-void mixedTool.run({ context: { input: 'value' } });
-void mixedTool.execute({ input: 'parsed' }, { toolCallId: 'test', messages: [], context: undefined });
-create.Function({ tools: { mixedTool }, execute: ({ mixedTool }) => mixedTool({ input: 'value' }) });
+const _toolInput = z.object({ text: z.string().transform(value => value.toUpperCase()) });
+declare const toolModes: (SourceMode<'text'> & { model: import('ai').SpeechModel; text: string; inputSchema: typeof _toolInput })
+	| (SourceMode<'function'> & { model: import('ai').SpeechModel; text: (context: { text: string }) => string; inputSchema: typeof _toolInput });
+const mixedTool = create.SpeechGenerator.asTool(toolModes);
+expectEqual<Awaited<ReturnType<typeof mixedTool.execute>>, import('casai').SpeechToolResult>();
+void mixedTool.run({ context: { text: 'value' } });
+void mixedTool.execute({ text: 'parsed' }, { toolCallId: 'test', messages: [], context: undefined });
+create.Function({ tools: { mixedTool }, execute: ({ mixedTool }) => mixedTool({ text: 'value' }) });
 // @ts-expect-error Tool payload remains required on ordinary named calls.
 void mixedTool.run({});
 // Plain and prepared tools both accept their application payload.
-void mixedTool({ input: 'value' });
+void mixedTool({ text: 'value' });
 
 declare const sameMode: { model: EmbeddingModel; input: string } | { model: EmbeddingModel; input: string[] };
 const literal = create.Embedder(sameMode);

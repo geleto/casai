@@ -123,7 +123,7 @@ void scriptStream('return topic', { topic: 'math' }, messages);
 void scriptObject('return topic', { topic: 'math' });
 void scriptObjectStream();
 expectEqual<ReturnType<typeof templateStream>, Promise<StreamTextResult<NoTools>>>();
-expectEqual<ReturnType<typeof scriptObjectStream>, Promise<StreamTextResult<NoTools, typeof structuredOutput>>>();
+expectEqual<ReturnType<typeof scriptObjectStream>, Promise<StreamTextResult<NoTools, Record<string, unknown>, typeof structuredOutput>>>();
 // @ts-expect-error Template invocation accepts a string or context object.
 void templateText(123);
 // @ts-expect-error Template history must be an array of messages.
@@ -184,7 +184,7 @@ void loadedScriptObject('other.casc', { topic: 'math' }, messages);
 void loadedScriptObjectStream();
 expectEqual<ReturnType<typeof loadedTextStream>, Promise<StreamTextResult<NoTools>>>();
 expectEqual<ReturnType<typeof loadedTemplateStream>, Promise<StreamTextResult<NoTools>>>();
-expectEqual<ReturnType<typeof loadedScriptObjectStream>, Promise<StreamTextResult<NoTools, typeof structuredOutput>>>();
+expectEqual<ReturnType<typeof loadedScriptObjectStream>, Promise<StreamTextResult<NoTools, Record<string, unknown>, typeof structuredOutput>>>();
 // @ts-expect-error Loaded text config stores a filename, not messages.
 create.LLMAgent.loadsText({ model, loader, prompt: messages });
 // @ts-expect-error A loaded template requires a loader.
@@ -218,9 +218,9 @@ const _templateStreamRun = templateStream.run({});
 const _scriptObjectStreamRun = scriptObjectStream.run({});
 const _functionStreamRun = functionStream.run({});
 expectEqual<typeof _textRun, Promise<GenerateTextResult<NoTools>>>();
-expectEqual<typeof _objectRun, Promise<GenerateTextResult<NoTools, typeof structuredOutput>>>();
+expectEqual<typeof _objectRun, Promise<GenerateTextResult<NoTools, Record<string, unknown>, typeof structuredOutput>>>();
 expectEqual<typeof _templateStreamRun, Promise<StreamTextResult<NoTools>>>();
-expectEqual<typeof _scriptObjectStreamRun, Promise<StreamTextResult<NoTools, typeof structuredOutput>>>();
+expectEqual<typeof _scriptObjectStreamRun, Promise<StreamTextResult<NoTools, Record<string, unknown>, typeof structuredOutput>>>();
 expectEqual<typeof _functionStreamRun, Promise<StreamTextResult<NoTools>>>();
 // @ts-expect-error A replacement function source must be a callback, not a string.
 void functionText('Replace.');

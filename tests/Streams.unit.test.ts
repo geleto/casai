@@ -186,6 +186,48 @@ describe('Component streams', () => {
 		assert.equal(returned, 1);
 	});
 
+	it('cancels only the owned Web source before first pull', async () => {
+		const cancellations: unknown[] = [], reason = new Error('finished');
+		const open = () => new ReadableStream<string>({ pull(c) { c.enqueue('ok'); }, cancel(r) { cancellations.push(r); } }, { highWaterMark: 0 });
+		await toReadableStream(open()).cancel(reason);
+		const locked = open(), owner = locked.getReader();
+		await toReadableStream(locked).cancel(reason);
+		assert.equal((await owner.read()).value, 'ok');
+		owner.releaseLock();
+		const [left, right] = open().tee();
+		const cancelled = toReadableStream(left).cancel(reason);
+		const sibling = right.getReader();
+		assert.equal((await sibling.read()).value, 'ok');
+		await sibling.cancel('done');
+		await cancelled;
+		assert.deepEqual(cancellations, [reason, [reason, 'done']]);
+	});
+	it('retains custom iterator and shared-source ownership on an unread bridge', async () => {
+		let cancelled = 0;
+		const source = new ReadableStream<string>({ start(c) { c.enqueue('one'); }, cancel() { cancelled++; } }, { highWaterMark: 0 });
+		source[Symbol.asyncIterator] = () => source.values({ preventCancel: true });
+		await toReadableStream(source).cancel('unused');
+		const reader = toReadableStream(source).getReader();
+		assert.equal((await reader.read()).value, 'one');
+		await reader.cancel('view');
+		assert.equal(source.locked, false);
+		assert.equal(cancelled, 0);
+		const shared = makeSharedIterable((async function* () { yield 'sibling'; })());
+		await toReadableStream(shared).cancel('unused');
+		assert.deepEqual(await collectStream(shared), ['sibling']);
+		await shared.dispose();
+	});
+	for (const schema of [textStreamSchema(), streamSchema(z.string())]) it('keeps unread stream-schema views independent', async () => {
+		let pulls = 0, cancels = 0;
+		const source = new ReadableStream<string>({ pull(c) { pulls++; c.enqueue('ok'); }, cancel() { cancels++; } }, { highWaterMark: 0 });
+		const values = await create.Function({ schema, execute: () => source })();
+		const first = values[Symbol.asyncIterator](), second = values[Symbol.asyncIterator]();
+		await first.return!();
+		assert.deepEqual([source.locked, pulls, cancels], [false, 0, 0]);
+		assert.equal((await second.next()).value, 'ok');
+		await second.return!();
+		assert.deepEqual([source.locked, pulls, cancels], [false, 1, 1]);
+	});
 	it('does not acquire a source when cancelled before the first pull', async () => {
 		let acquired = 0;
 		const source = { async *[Symbol.asyncIterator]() { acquired++; yield 1; } };

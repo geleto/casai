@@ -1,12 +1,12 @@
 import { generateSpeech, experimental_streamSpeech as streamSpeech, DefaultGeneratedFile } from 'ai';
 import type { SpeechResult as NativeSpeechResult, Experimental_StreamSpeechResult as StreamSpeechResult } from 'ai';
-import { streamMode } from '../config/modifiers.js';
+import { sourceMode, streamMode } from '../config/modifiers.js';
 import { concatAudio, type AudioFormat } from '../audio.js';
 import { ConfigError, ValidationError } from '../errors.js';
 import { createComponentFactory, textModifiers, textModes, type SourceFactory } from './component-factory.js';
 import { createComponentRuntime, sdkRequest, type RuntimeComponentConfig } from '../runtime/component-call.js';
 import { inputClaim, isNodeReadable } from '../runtime/live-input.js';
-import { isAsyncIterable, isWebStream } from '../runtime/web-input.js';
+import { isWebStream } from '../runtime/web-input.js';
 import type { ToolInvocation } from '../types/execution.js';
 import type { Fields, UnionKeys, DistributiveOmit, ExclusiveUnion } from '../types/utils.js';
 import type { PromptType } from '../types/prompt.js';
@@ -74,6 +74,14 @@ export interface Types<P extends PromptType, T, A extends boolean, Input = unkno
 	runCheck: CheckRequest<P, ResolvedRunConfig<T, Call>, RunInput<'SpeechGenerator', P, T, Call>>;
 }
 
+function singleUseText(text: unknown): text is object {
+	if (isWebStream(text) || isNodeReadable(text)) return true;
+	if (!text || typeof text !== 'object' || !('next' in text) || typeof text.next !== 'function') return false;
+	const iterable = text as Partial<AsyncIterable<unknown> & Iterable<unknown>>;
+	const iterator = iterable[Symbol.asyncIterator] ?? iterable[Symbol.iterator];
+	return typeof iterator === 'function' && Reflect.apply(iterator, text, []) === text;
+}
+
 async function collect(result: StreamSpeechResult, signal?: AbortSignal, tool?: ToolInvocation): Promise<SpeechResult | SpeechToolResult> {
 	const chunks: Uint8Array[] = [];
 	let audioFormat: AudioFormat | undefined;
@@ -111,7 +119,7 @@ function create(config: RuntimeComponentConfig) {
 		}
 		if (config[streamMode] || typeof settings.text !== 'string' || typeof settings.outputFormat === 'object' && settings.outputFormat !== null) {
 			const text = settings.text;
-			const claim = isWebStream(text) || isAsyncIterable(text) && (isNodeReadable(text) || 'next' in text && typeof text.next === 'function') ? inputClaim(text) : undefined;
+			const claim = singleUseText(text) ? inputClaim(text) : undefined;
 			claim?.check();
 			const stream = streamSpeech(settings as StreamSettings);
 			claim?.accept();
@@ -122,7 +130,9 @@ function create(config: RuntimeComponentConfig) {
 		return tool ? { mediaType: result.audio.mediaType, base64: result.audio.base64 } : result;
 	}
 	return runtime.callable(invoke, args => {
-		const call = runtime.arguments(args);
+		const first = args[0];
+		const call = runtime.arguments(args, { objectSource: config[sourceMode] === 'text' && first !== null && typeof first === 'object'
+			&& Symbol.iterator in first && typeof first[Symbol.iterator] === 'function' });
 		call.take('voice', value => typeof value === 'string');
 		return call.done();
 	}, ({ output }) => {

@@ -147,15 +147,7 @@ export default {
         "withFunction": "function",
         "loadsScript": "async-script-name"
       },
-      "toolModes": [
-        "function",
-        "async-template",
-        "async-template-name",
-        "async-script",
-        "async-script-name",
-        "text",
-        "text-name"
-      ],
+      "toolModes": [],
       "required": [
         "model"
       ]
@@ -549,7 +541,6 @@ export default {
       "toolChoice-f6a9fedbe1b4",
       "telemetry-76723a22b41f",
       "experimental_sandbox-bd7685f3dca4",
-      "experimental_steering-a70a6a3f26bf",
       "activeTools-7a4674c83084",
       "toolOrder-e46202be091c",
       "toolCallConcurrency-769ff7ccf7bf",
@@ -601,7 +592,6 @@ export default {
       "stopWhen-a9b64708c252",
       "telemetry-76723a22b41f",
       "experimental_sandbox-bd7685f3dca4",
-      "experimental_steering-a70a6a3f26bf",
       "activeTools-7a4674c83084",
       "toolOrder-e46202be091c",
       "toolCallConcurrency-769ff7ccf7bf",
@@ -1030,7 +1020,6 @@ export default {
       "toolChoice-58cffc8c1041",
       "telemetry-5d1adc753c55",
       "experimental_sandbox-bd7685f3dca4",
-      "experimental_steering-a70a6a3f26bf",
       "activeTools-06cfc51a0db3",
       "toolOrder-2a0e343c93b1",
       "toolCallConcurrency-769ff7ccf7bf",
@@ -1038,6 +1027,7 @@ export default {
       "experimental_toolApprovalSecret-5573519278c4",
       "include-74de729ed750",
       "streamRetries-ca6a5025c0f4",
+      "experimental_steering-a70a6a3f26bf",
       "prompt-04819735feed",
       "messageHistory-28b5863cf918",
       "stopWhen-ff0af44bb75f",
@@ -1759,9 +1749,9 @@ export default {
       "model-14cf8ce98262",
       "telemetry-d00e1797bb15",
       "includeRawChunks-13081a3282bf",
-      "inputAudioFormat-62bc6c075147",
+      "inputAudioFormat-6a9bbf3af99e",
       "maxPreparedAudioBytes-595959558a15",
-      "sourceFormat-160cb13602cb",
+      "sourceFormat-ad4f648f02b7",
       "audio-98f82870cd7d",
       "filters-e21828790709",
       "renderOptions-0b6a6f477332",
@@ -2930,20 +2920,6 @@ export default {
         "package": "ai",
         "version": "7.0.183",
         "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4384"
-      }
-    },
-    "experimental_steering-a70a6a3f26bf": {
-      "name": "experimental_steering",
-      "type": "Steering | undefined",
-      "optional": true,
-      "description": "A steering object created with `experimental_createSteering()`.\nMessages sent with it are added to the generation at the next step\nboundary.",
-      "tags": [],
-      "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4390,
-        "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4390"
       }
     },
     "activeTools-7a4674c83084": {
@@ -5518,6 +5494,20 @@ export default {
         "package": "ai",
         "version": "7.0.183",
         "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4429"
+      }
+    },
+    "experimental_steering-a70a6a3f26bf": {
+      "name": "experimental_steering",
+      "type": "Steering | undefined",
+      "optional": true,
+      "description": "A steering object created with `experimental_createSteering()`.\nMessages sent with it are added to the generation at the next step\nboundary.",
+      "tags": [],
+      "source": {
+        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
+        "line": 4390,
+        "package": "ai",
+        "version": "7.0.183",
+        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4390"
       }
     },
     "prompt-04819735feed": {
@@ -10792,27 +10782,6 @@ export default {
         "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11848"
       }
     },
-    "inputAudioFormat-62bc6c075147": {
-      "name": "inputAudioFormat",
-      "type": "SharedV4AudioFormat | undefined",
-      "optional": true,
-      "description": "The input audio format for the raw audio chunks.",
-      "tags": [],
-      "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11856,
-        "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11856"
-      }
-    },
-    "audio-98f82870cd7d": {
-      "name": "audio",
-      "type": "ArrayBuffer | Uint8Array<ArrayBufferLike> | Blob | Int16Array<ArrayBufferLike> | Int32Array<ArrayBufferLike> | Float32Array<ArrayBufferLike> | Float64Array<ArrayBufferLike> | AudioFilePayload | GeneratedFile | AudioBufferSource | TranscriptionFile | ReadableStream<string | Uint8Array<ArrayBufferLike>> | AsyncIterable<string | Uint8Array<ArrayBufferLike>> | undefined",
-      "optional": true,
-      "description": "",
-      "tags": []
-    },
     "inputAudioFormat-6a9bbf3af99e": {
       "name": "inputAudioFormat",
       "type": "SharedV4AudioFormat | undefined",
@@ -10822,6 +10791,23 @@ export default {
       "source": {
         "path": "src/factories/Transcriber.ts"
       }
+    },
+    "sourceFormat-ad4f648f02b7": {
+      "name": "sourceFormat",
+      "type": "PcmSourceFormat | undefined",
+      "optional": true,
+      "description": "Original layout of headerless PCM. Omit for WAV or Web Audio AudioBuffer. Numeric sample arrays supply their encoding.",
+      "tags": [],
+      "source": {
+        "path": "src/factories/Transcriber.ts"
+      }
+    },
+    "audio-98f82870cd7d": {
+      "name": "audio",
+      "type": "ArrayBuffer | Uint8Array<ArrayBufferLike> | Blob | Int16Array<ArrayBufferLike> | Int32Array<ArrayBufferLike> | Float32Array<ArrayBufferLike> | Float64Array<ArrayBufferLike> | AudioFilePayload | GeneratedFile | AudioBufferSource | TranscriptionFile | ReadableStream<string | Uint8Array<ArrayBufferLike>> | AsyncIterable<string | Uint8Array<ArrayBufferLike>> | undefined",
+      "optional": true,
+      "description": "",
+      "tags": []
     },
     "audio-8c1eb303e8ae": {
       "name": "audio",

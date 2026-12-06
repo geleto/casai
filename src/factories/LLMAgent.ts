@@ -2,14 +2,14 @@ import type { toolMode, streamMode, sourceMode, SourceModeSetting, ResolvedSourc
 import type { AgentCallbacks, AgentFactoryShape, AgentHooks, AgentOutput, AgentRequiredSettings, LLMAgentComponent, PromptCallback } from '../types/agent.js';
 import type { AIOutput } from '../types/sdk.js';
 import type { CallbackConfigShape, ConfigCallbackKeys, DescriptorInput, ParentToolSelectionInput, ToolSettingsInput, ToolSelectionKeys, ValidateDescriptor, ValidateToolCallbackNames, ValidateToolSelectionNames } from '../types/callbacks.js';
-import type { ConfigSchemas, ConfigData, ConfigDataInferShape, ToolMode, ToolModeConfig, CallbackParent, CapturedConfig, FinalConfig, SourceMode } from '../types/factory-config.js';
+import type { ConfigSchemas, ConfigData, ConfigDataInferShape, ToolMode, ToolModeConfig, CallbackParent, FinalConfig, SourceMode } from '../types/factory-config.js';
 import type { ComponentAdmission, ToolInputAdmission, ToolOutputAdmission, ValidateToolsContext } from '../types/config-validation.js';
 import type { ConfigProvider, ConfigValue, ToolRegistry } from '../types/config.js';
 import type { PromptType } from '../types/prompt.js';
 import type { CompletedOutput } from '../types/result.js';
 import type { CommonInputs } from '../types/input.js';
 import type { EmptyMap, IsUnion, UnionKeys } from '../types/utils.js';
-import type { Provisional, ResolvedConfig, ValidateResolved } from '../types/provisional.js';
+import type { Provisional, ValidateResolved } from '../types/provisional.js';
 import { createLLMAgent } from '../runtime/llm-agent.js';
 import { validateAgentConfig } from '../config/validate.js';
 import { createComponentFactory, textModifiers, textModes } from './component-factory.js';
@@ -38,8 +38,7 @@ type CallbackSettings = 'context' | 'tools' | 'toolsContext' | 'runtimeContext' 
 type CapturedSettings<P, Context, Runtime, Output> = Pick<{
 	[K in keyof P]: K extends 'context' ? Context : K extends 'runtimeContext' ? Runtime : Output
 }, keyof P & Exclude<CallbackSettings, 'tools' | 'toolsContext'>>;
-type CallbackConfig<C, P, Schemas, Values> = CapturedConfig<P,
-	Omit<ResolvedConfig<C>, 'prepareCall' | 'prepareStep' | 'prompt' | CallbackSettings> & Schemas & Values>;
+type CallbackConfig<P, Data> = [P] extends [never] ? Data : import('../types/merge.js').MergedConfig<P, Data>;
 // Callback settings are optional; supplied values must match their resolved signatures.
 type IncompatibleCallbacks<T, Expected> = {
 	[K in keyof Expected & keyof T]-?: T[K] extends Expected[K] ? never : K
@@ -84,14 +83,14 @@ type AgentFactory<P extends Mode, A extends boolean = false, S extends boolean =
 	Context extends Record<string, any> | undefined = never,
 	Tools extends ToolRegistry | undefined = never, ToolContexts extends object | undefined = never,
 	Runtime extends Record<string, unknown> | undefined = never, Output extends AIOutput | undefined = never,
-	Captured = CallbackConfig<C, ParentConfig, ConfigData<SchemaPresence, Input, never, ToolContext, Tools, ToolContexts>, CapturedSettings<SettingPresence, Context, Runtime, Output>>,
+	Captured = CallbackConfig<ParentConfig, ConfigData<SchemaPresence, Input, never, ToolContext, Tools, ToolContexts> & CapturedSettings<SettingPresence, Context, Runtime, Output>>,
 	Complete = Resolved<P, S, ToolModeConfig<FinalConfig<ParentConfig, C>, A>>,
 	EffectiveTool extends boolean = ToolMode<Complete, A>,
 >(config: C & ConfigDataInferShape<SchemaPresence, Input, never, ToolContext, Tools, ToolContexts>
 	& Pick<{ [K in keyof SettingPresence]: unknown }, keyof SettingPresence & Exclude<CallbackSettings, 'tools' | 'toolsContext'>>
 	& { context?: Context; runtimeContext?: Runtime }
 	& { output?: Output | ConfigValue<C, 'output'> }
-	& NoInfer<IsUnion<C> extends true ? unknown : [keyof C & ConfigCallbackKeys] extends [never] ? unknown : AgentCallbacks<Captured, EffectiveTool>>
+	& NoInfer<IsUnion<C> extends true ? unknown : [keyof C & ConfigCallbackKeys] extends [never] ? unknown : AgentCallbacks<ToolModeConfig<Captured, EffectiveTool>, EffectiveTool>>
 	& NoInfer<ToolSettingsInput<CallbackParent<ParentConfig>, Tools, Runtime>>
 	& (ConfigValue<Complete, typeof sourceMode> extends 'function' ? NoInfer<PromptCallback<Captured, EffectiveTool>> : unknown)
 	& (true extends EffectiveTool ? DescriptorInput<ConfigSchemas<SchemaPresence, Input, never, ToolContext>, CallbackParent<ParentConfig>, CompletedOutput<AgentOutput<Captured>>> : unknown)

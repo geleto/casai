@@ -2,7 +2,6 @@ import type { PromptType } from '../types/prompt.js';
 import type { ToolRegistryFromConfig } from '../types/config.js';
 import type { ToolContexts } from '../types/tool-binding.js';
 import type { ValidateToolsContext } from '../types/config-validation.js';
-import { modifierSettingsError, type ModifierKey } from '../config/modifiers.js';
 import { ValidationError } from '../errors.js';
 import type { MergedConfig } from '../types/merge.js';
 import type { CommonInputs, ComponentRun } from '../types/input.js';
@@ -15,7 +14,7 @@ import { createComponentRuntime, sdkRequest } from '../runtime/component-call.js
 import type { RuntimeComponentConfig } from '../runtime/component-call.js';
 import type { Fields, UnionKeys } from '../types/utils.js';
 import type { PreparedToolRegistry } from '../types/execution.js';
-import { definedSettings, prepareRegistry } from '../runtime/execution.js';
+import { definedSettings, prepareRegistry, runSettings } from '../runtime/execution.js';
 
 type SecretOptions = Parameters<NonNullable<Experimental_RealtimeModel['doCreateClientSecret']>>[0];
 type Settings = Omit<Experimental_RealtimeSessionConfig, 'tools'> & Pick<SecretOptions, 'expiresAfterSeconds'> & { model: Experimental_RealtimeModel };
@@ -37,7 +36,7 @@ export interface VoiceMethods<P extends PromptType, T> {
 	executeTool<Options extends object>(
 		call: { toolCallId: string; toolName: keyof ToolRegistryFromConfig<T> & string; args: unknown },
 		settings?: Options & { toolsContext?: Partial<ToolContexts<ToolRegistryFromConfig<T>>>; abortSignal?: AbortSignal }
-			& (Extract<UnionKeys<Options>, 'asTool' | 'streaming' | 'promptType' | ModifierKey> extends never ? unknown : never)
+			& (Exclude<UnionKeys<Options>, 'toolsContext' | 'abortSignal'> extends never ? unknown : never)
 			& NoInfer<ValidateToolsContext<Options, MergedConfig<T, Options>>>,
 	): Promise<unknown>;
 }
@@ -81,14 +80,15 @@ function createVoiceAgentBackend(config: RuntimeComponentConfig) {
 		},
 		async createWebRTCSession(...args: unknown[]) {
 			const raw = runtime.runSettings(args);
+			if (typeof raw.sdp !== 'string') throw new ValidationError('createWebRTCSession requires a string sdp offer.');
 			const { sessionConfig, context } = await session(raw);
 			if (!model.doCreateWebRTCSession) throw new UnsupportedFunctionalityError({ functionality: 'realtime WebRTC session setup' });
-			return model.doCreateWebRTCSession({ sdp: raw.sdp as string, sessionConfig, ...definedSettings({ abortSignal: context._toolOptions.abortSignal }) });
+			return model.doCreateWebRTCSession({ sdp: raw.sdp, sessionConfig, ...definedSettings({ abortSignal: context._toolOptions.abortSignal }) });
 		},
-		async executeTool(call: { toolCallId: string; toolName: string; args: unknown }, options: { toolsContext?: Fields; abortSignal?: AbortSignal } = {}) {
-			const error = modifierSettingsError(options, true);
-			if (error) throw new ValidationError(error);
-			return prepareRegistry(config, options.toolsContext).invoke(call.toolName, call.args, { toolCallId: call.toolCallId, messages: [], ...definedSettings({ abortSignal: options.abortSignal }) });
+		async executeTool(call: { toolCallId: string; toolName: string; args: unknown } | null | undefined, options: { toolsContext?: Fields; abortSignal?: AbortSignal } = {}) {
+			if (typeof call?.toolCallId !== 'string') throw new ValidationError('executeTool requires a string toolCallId.');
+			const { toolsContext, abortSignal } = runSettings([options], ['toolsContext', 'abortSignal']) as typeof options;
+			return prepareRegistry(config, toolsContext).invoke(call.toolName, call.args, { toolCallId: call.toolCallId, messages: [], ...definedSettings({ abortSignal }) });
 		},
 	});
 }

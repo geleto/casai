@@ -46,6 +46,7 @@
 			"require": "./dist/index.js"
 		},
 		"./dist/*": {
+			"casai-source": { "types": "./src/*" },
 			"types": "./dist/*"
 		}
 	},

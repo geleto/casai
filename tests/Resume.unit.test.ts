@@ -162,7 +162,7 @@ describe('LLMAgent resume', () => {
 			assert.ok(parts(await denied.responseMessages).some(part => part.type === 'tool-result' && part.output.type === 'execution-denied'));
 		});
 
-		it(`leaves native partial effects and missing-call validation after hooks, streaming=${streaming}`, async () => {
+		it(`validates a selected approval before hooks and preserves native handling without selection, streaming=${streaming}`, async () => {
 			let effects = 0, hooks = 0;
 			const agent = factory({ model: modelFor(undefined), tools: { lookup: tool({ inputSchema: z.object({ key: z.string() }), execute: () => { effects++; return 'effect'; } }) },
 				prepareCall: request => { hooks++; return request; }, onError: () => undefined });
@@ -172,8 +172,8 @@ describe('LLMAgent resume', () => {
 			assert.equal(effects, 1); assert.equal(hooks, 1);
 			const orphan: ModelMessage[] = [{ role: 'assistant', content: [{ type: 'tool-approval-request', approvalId: 'orphan', toolCallId: 'missing' }] }];
 			await assert.rejects(async () => { await (await agent.resume(orphan, { approve: true })).output; });
-			assert.equal(hooks, 2); assert.equal(effects, 1);
-			const repaired = await agent.resume(orphan, { approve: true, prepareCall: request => ({ ...request, messages: [...pendingHistory('a'), { role: 'tool', content: [decision('a', false)] }] }) });
+			assert.equal(hooks, 1); assert.equal(effects, 1);
+			const repaired = await agent.resume(orphan, { prepareCall: request => ({ ...request, messages: [...pendingHistory('a'), { role: 'tool', content: [decision('a', false)] }] }) });
 			assert.equal(await repaired.output, 'done');
 		});
 

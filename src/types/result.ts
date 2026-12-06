@@ -11,10 +11,10 @@ export interface FilePayload { mediaType: string; base64: string }
 
 export type CompletedOutput<O> = O extends OutputInterface ? InferGenerateOutput<O> : string;
 // Native SDK properties retain their own delivery types.
-export type GenerateTextResultAugmented<T extends ToolSet = ToolSet, O extends OutputInterface | undefined = undefined, C extends Record<string, unknown> = Record<string, unknown>> =
+export type GenerateTextResultAugmented<T extends ToolSet = ToolSet, C extends Record<string, unknown> = Record<string, unknown>, O extends OutputInterface | undefined = undefined> =
 	GenerateTextResult<T, C, ResolvedOutput<O>> & { readonly messageHistory: ModelMessage[] };
 
-export type StreamTextResultAugmented<T extends ToolSet = ToolSet, O extends OutputInterface | undefined = undefined, C extends Record<string, unknown> = Record<string, unknown>> =
+export type StreamTextResultAugmented<T extends ToolSet = ToolSet, C extends Record<string, unknown> = Record<string, unknown>, O extends OutputInterface | undefined = undefined> =
 	StreamTextResult<T, C, ResolvedOutput<O>> & { readonly messageHistory: Promise<ModelMessage[]> };
 
 export type ComponentBranchResult<TConfig, TOutputSchema = ConfigValue<TConfig, 'schema'>> = TOutputSchema extends FlexibleSchema<unknown> ? ParsedSchemaOutput<TOutputSchema>

@@ -5,9 +5,9 @@ import { rejects } from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { posix } from 'node:path';
 import { promisify } from 'node:util';
-import { create, ValidationError, ScriptError, TemplateError, z } from './cascada';
+import { create, isPoisonError, ValidationError, ScriptError, TemplateError, z } from './cascada';
 import { createPromptRenderer } from '../src/renderers/prompt-renderers';
-import { Loader, AsyncTemplate as CascadaTemplate, Script as CascadaScript, type LoaderInterface, type LoaderSource } from 'cascada-engine';
+import { isPoisonError as nativePoisonGuard, Loader, AsyncTemplate as CascadaTemplate, Script as CascadaScript, type LoaderInterface, type LoaderSource } from 'cascada-engine';
 import { jsonSchema } from 'ai';
 
 const execFileAsync = promisify(execFile);
@@ -158,6 +158,23 @@ describe('Template and Script deterministic coverage', () => {
 				expect((error as TemplateError).cause?.message).to.include('Context unavailable');
 				return true;
 			});
+		});
+
+		it('exposes Cascada’s original single and grouped causes', async () => {
+			expect(isPoisonError).to.equal(nativePoisonGuard);
+			const left = new Error('invoice'), right = new Error('receipt');
+			const context = { first: () => Promise.reject(left), second: () => Promise.reject(right) };
+			for (const both of [false, true]) {
+				const template = both ? '{{ first() }} {{ second() }}' : '{{ first() }}';
+				const script = both ? 'return [first(), second()]' : 'return first()';
+				for (const run of [create.Template({ context, template }), create.Script({ context, script })]) {
+					await rejects(() => run(), (error: unknown) => {
+						if (!(error instanceof TemplateError || error instanceof ScriptError) || !isPoisonError(error.cause)) return false;
+						expect(error.cause.errors.map(member => member.cause)).to.have.members(both ? [left, right] : [left]);
+						return true;
+					});
+				}
+			}
 		});
 
 		it('reports a missing named template as TemplateError', async () => {

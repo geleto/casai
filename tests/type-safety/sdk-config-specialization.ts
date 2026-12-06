@@ -24,7 +24,7 @@ type NativeGenerated = Parameters<typeof streamText<typeof tools, typeof runtime
 type NativeStreamed = Parameters<typeof streamText<typeof tools, typeof runtimeContext, typeof output>>[0];
 
 // Compare every native property retained by Casai, including nested callbacks and arrays.
-type NativeProperties = Exclude<keyof NativeGenerated, 'prompt' | 'messages' | 'abortSignal' | 'tools' | 'toolsContext' | 'prepareStep' | 'output' | 'system' | 'experimental_telemetry' | 'experimental_repairToolCall' | 'experimental_include' | 'includeRawChunks' | 'experimental_onStart' | 'experimental_onStepStart' | 'onStepFinish' | 'onFinish' | 'experimental_onLanguageModelCallStart' | 'experimental_onLanguageModelCallEnd' | 'experimental_onToolCallStart' | 'experimental_onToolCallFinish' | '_internal'>;
+type NativeProperties = Exclude<keyof NativeGenerated, 'prompt' | 'messages' | 'experimental_steering' | 'abortSignal' | 'tools' | 'toolsContext' | 'prepareStep' | 'output' | 'system' | 'experimental_telemetry' | 'experimental_repairToolCall' | 'experimental_include' | 'includeRawChunks' | 'experimental_onStart' | 'experimental_onStepStart' | 'onStepFinish' | 'onFinish' | 'experimental_onLanguageModelCallStart' | 'experimental_onLanguageModelCallEnd' | 'experimental_onToolCallStart' | 'experimental_onToolCallFinish' | '_internal'>;
 type NativeStreamProperties = NativeProperties;
 expectEqual<Pick<Generated, NativeProperties>, Pick<NativeGenerated, NativeProperties>>();
 expectEqual<Pick<Streamed, NativeStreamProperties>, Pick<NativeStreamed, NativeStreamProperties>>();

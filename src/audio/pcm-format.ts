@@ -27,7 +27,8 @@ export function sampleFormat(source: PcmSourceFormat, samples: unknown): PcmForm
 }
 
 export const sampleBytes = { pcm_u8: 1, pcm_s16le: 2, pcm_s24le: 3, pcm_s32le: 4, pcm_f32le: 4, pcm_f64le: 8 } as const;
-export function validatePcmLayout(format: PcmSourceFormat, ErrorClass: typeof ConfigError | typeof ValidationError, requireEncoding = false): void {
+export function validatePcmLayout(format: PcmSourceFormat | null, ErrorClass: typeof ConfigError | typeof ValidationError, requireEncoding = false): void {
+	if (format == null || typeof format !== 'object') throw new ErrorClass('sourceFormat must be an object with sampleRate and channels.');
 	for (const key of ['sampleRate', 'channels'] as const) {
 		if (!Number.isSafeInteger(format[key]) || format[key] <= 0) throw new ErrorClass(`${key} must be a positive integer.`);
 	}

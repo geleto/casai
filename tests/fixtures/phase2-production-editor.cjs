@@ -290,10 +290,11 @@ create.SpeechGenerator.asStream({ model: speechModel })(speechInput);
 const preparedSpeech = create.SpeechGenerator.withFunction.asStream({ model: speechModel, inputSchema: z.object({ subject: z.string() }), text: ({ subject }) => subject });
 preparedSpeech(({ subject }) => subject./*speechSourceMembers*/toUpperCase(), { subject: 'hello' });
 declare const embeddingModel: import('ai').EmbeddingModel;
-const callbackTool = create.Embedder.withFunction.asTool({ model: embeddingModel,
+declare const completeSpeechModel: import('ai').SpeechModel;
+const callbackTool = create.SpeechGenerator.withFunction.asTool({ model: completeSpeechModel,
   inputSchema: z.object({}), context: { secret: 1 }, toolContextSchema: z.object({ secret: z.string() }),
-  input: ({ secret }) => { secret/*configuredToolSecret*/; return String(secret); } });
-callbackTool.run({ input: ({ secret }) => secret./*ordinaryToolSecret*/toFixed() });
+  text: ({ secret }) => { secret/*configuredToolSecret*/; return String(secret); } });
+callbackTool.run({ text: ({ secret }) => secret./*ordinaryToolSecret*/toFixed() });
 const ordinaryEmbeddingConfig: import('casai').ComponentConfig<'Embedder'> = { model: embeddingModel };
 create.Embedder(ordinaryEmbeddingConfig)('text');
 const clearableEmbedding = create.Embedder({ model: embeddingModel, input: 'configured', onEnd: () => {} });
@@ -325,7 +326,7 @@ declare const imageModel: import('ai').ImageModel;
 create.Embedder({}); // expected: model
 create.Embedder({}, create.Config({ input: 'x' })); // expected: model
 create.Embedder({ modle: embeddingModel }); // expected: modle
-create.Embedder.asTool({ model: embeddingModel, inputSchema: z.object({ custom: z.string() }) }); // expected: preparer
+create.SpeechGenerator.asTool({ model: completeSpeechModel, inputSchema: z.object({ custom: z.string() }) }); // expected: preparer
 const preparedConfig = create.Config.withFunction({  inputSchema: z.object({ text: z.string().transform(value => value.length) }), input: context => {
   context.text/*fragmentPreparedValue*/;
   return String(context.text);

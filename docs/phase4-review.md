@@ -4,6 +4,12 @@ The [continuation guide](matrix/documentation.md#guide-tool-approvals-and-contin
 
 The [historical design reviews](#historical-design-reviews) include superseded APIs and admission rules. They explain decisions, not current requirements or pending work. In particular, historical `value` probes predate its [removal](phase3-review.md#native-output-and-generation-only-tools-2026-10-30).
 
+## Approval selection across turns
+
+**Implemented 2026-12-05.** Both `resume(history, { approve })` and `denyPendingApprovals(history)` validate newly selected requests against the active turn. User and system boundaries clear earlier call definitions. An orphan fails before hooks or tool dispatch. With no new selection the SDK processes recorded decisions. [Approval tests](../tests/Approvals.unit.test.ts) · [Resume tests](../tests/Resume.unit.test.ts)
+
+On 2026-12-05, the existing cross-turn test expected a fresh approval to inherit an earlier call's `providerExecuted` flag. Inspection showed that `applyApprovalSelection` can append a decision with no matching call in the active segment. The installed SDK looks up call IDs across the supplied history. Clearing Casai's call map fixes the inherited flag but still permits that lookup during resume. With the planned fix, verify zero old-tool executions through the public helpers, successful execution of a legitimate new call reusing the ID, and native resume of a valid recorded decision. [Current assertion](../tests/Approvals.unit.test.ts) · [Approval plan](api-surface-improvements-plan.md#3-keep-approval-decisions-in-their-turn-and-simplify-tool-execution)
+
 ## Claude implementation review follow-up (2026-10-30)
 
 The user authorized the findings of Claude's implementation review. It found no correctness defect in the agreed scope; the applied changes are:

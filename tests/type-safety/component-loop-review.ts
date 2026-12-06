@@ -2,7 +2,7 @@ import { toolMode, streamMode } from '../fixtures/source-modes.js';
 import { type SourceMode } from '../fixtures/source-modes.js';
 import { create, z } from 'casai';
 import { experimental_decide, experimental_streamSpeech } from 'ai';
-import type { EmbeddingModel, Experimental_DecisionModel, Experimental_DecisionStatePart, RerankingModel, InferToolOutput, Experimental_RealtimeModel, LanguageModel, ModelMessage } from 'ai';
+import type { SpeechModel, Experimental_DecisionModel, Experimental_DecisionStatePart, RerankingModel, InferToolOutput, Experimental_RealtimeModel, LanguageModel, ModelMessage } from 'ai';
 import { expectEqual } from './assert.js';
 
 declare const model: Experimental_DecisionModel;
@@ -115,72 +115,72 @@ expectEqual<Awaited<typeof _optionalNamed>['ranking'][number]['document'], strin
 const _ordinaryTool = rankedTool(optionalDocuments);
 expectEqual<Awaited<typeof _ordinaryTool>['ranking'][number]['document'], string | { prepared: boolean } | { fallback: boolean }>();
 
-declare const embedding: EmbeddingModel;
+declare const completeSpeech: import('ai').SpeechModel;
 declare const realtime: Experimental_RealtimeModel;
 declare const possibleToolMode: true | undefined;
-const openInput = z.looseObject({ input: z.string() });
-const closedInput = z.object({ input: z.string() });
-create.Embedder({ model: embedding, input: 'fixed', inputSchema: openInput });
+const openInput = z.looseObject({ text: z.string() });
+const closedInput = z.object({ text: z.string() });
+create.SpeechGenerator({ model: completeSpeech, text: 'fixed', inputSchema: openInput });
 // @ts-expect-error Possible tool mode must enforce the closed root contract.
-create.Embedder({ model: embedding, input: 'fixed', inputSchema: openInput, [toolMode]: possibleToolMode });
-// @ts-expect-error Possible plain tool mode must produce native input.
-create.Embedder({ model: embedding, input: 'fixed', inputSchema: z.object({ input: z.number() }), [toolMode]: possibleToolMode });
-// @ts-expect-error Possible plain tool mode must use the native input field.
-create.Embedder({ model: embedding, input: 'fixed', inputSchema: z.object({ custom: z.string() }), [toolMode]: possibleToolMode });
-create.Embedder({ model: embedding, input: 'fixed', inputSchema: closedInput, [toolMode]: possibleToolMode });
+create.SpeechGenerator({ model: completeSpeech, text: 'fixed', inputSchema: openInput, [toolMode]: possibleToolMode });
+// @ts-expect-error Possible plain tool mode must produce native text.
+create.SpeechGenerator({ model: completeSpeech, text: 'fixed', inputSchema: z.object({ text: z.number() }), [toolMode]: possibleToolMode });
+// @ts-expect-error Possible plain tool mode must use the native text field.
+create.SpeechGenerator({ model: completeSpeech, text: 'fixed', inputSchema: z.object({ custom: z.string() }), [toolMode]: possibleToolMode });
+create.SpeechGenerator({ model: completeSpeech, text: 'fixed', inputSchema: closedInput, [toolMode]: possibleToolMode });
 // @ts-expect-error Live speech cannot become a tool on any branch.
 create.SpeechGenerator.asStream({ model: speech, text: 'fixed', inputSchema: z.object({}), [toolMode]: possibleToolMode });
 // @ts-expect-error Voice sessions cannot become a tool on any branch.
 create.VoiceAgentBackend({ model: realtime, inputSchema: z.object({}), [toolMode]: possibleToolMode });
 declare const inputChoice: { inputSchema: typeof openInput; [toolMode]?: undefined } | { inputSchema: typeof closedInput; [toolMode]: true };
-create.Embedder({ model: embedding, input: 'fixed' }, { config: inputChoice });
+create.SpeechGenerator({ model: completeSpeech, text: 'fixed' }, { config: inputChoice });
 
 const secretContext = z.object({ secret: z.string() });
 const noInput = z.object({});
-create.Embedder.withFunction({ model: embedding, inputSchema: noInput, toolContextSchema: secretContext, context: { secret: 1 }, input: ({ secret }) => {
+create.SpeechGenerator.withFunction({ model: completeSpeech, inputSchema: noInput, toolContextSchema: secretContext, context: { secret: 1 }, text: ({ secret }) => {
 	expectEqual<typeof secret, number>();
 	return String(secret);
 } });
-create.Embedder.withFunction.asTool({ model: embedding, inputSchema: noInput, toolContextSchema: secretContext, context: { secret: 1 }, input: ({ secret }) => {
+create.SpeechGenerator.withFunction.asTool({ model: completeSpeech, inputSchema: noInput, toolContextSchema: secretContext, context: { secret: 1 }, text: ({ secret }) => {
 	expectEqual<typeof secret, number | string>();
 	return String(secret);
 } });
-create.Embedder.withFunction({ [toolMode]: true, model: embedding, inputSchema: noInput, toolContextSchema: secretContext, context: { secret: 1 }, input: ({ secret }) => {
+create.SpeechGenerator.withFunction({ [toolMode]: true, model: completeSpeech, inputSchema: noInput, toolContextSchema: secretContext, context: { secret: 1 }, text: ({ secret }) => {
 	expectEqual<typeof secret, number | string>();
 	return String(secret);
 } });
-const toolParent = create.Config({ [toolMode]: true, model: embedding, inputSchema: noInput, toolContextSchema: secretContext, context: { secret: 1 } });
-create.Embedder.withFunction({ input: ({ secret }) => {
+const toolParent = create.Config({ [toolMode]: true, model: completeSpeech, inputSchema: noInput, toolContextSchema: secretContext, context: { secret: 1 } });
+create.SpeechGenerator.withFunction({ text: ({ secret }) => {
 	expectEqual<typeof secret, number | string>();
 	// @ts-expect-error A bound tool invocation can supply a string.
 	const _number: number = secret;
 	return String(secret);
 } }, toolParent);
-create.Embedder.withFunction({ [toolMode]: possibleToolMode, model: embedding, inputSchema: noInput, toolContextSchema: secretContext, context: { secret: 1 }, input: ({ secret }) => {
+create.SpeechGenerator.withFunction({ [toolMode]: possibleToolMode, model: completeSpeech, inputSchema: noInput, toolContextSchema: secretContext, context: { secret: 1 }, text: ({ secret }) => {
 	expectEqual<typeof secret, number | string>();
 	return String(secret);
 } });
 
 // Invocation-only callbacks see ordinary context, including on a tool component.
-const boundEmbedder = create.Embedder.withFunction.asTool({ model: embedding, inputSchema: noInput,
-	toolContextSchema: secretContext, context: { secret: 1 }, input: ({ secret }) => String(secret) });
+const boundSpeech = create.SpeechGenerator.withFunction.asTool({ model: completeSpeech, inputSchema: noInput,
+	toolContextSchema: secretContext, context: { secret: 1 }, text: ({ secret }) => String(secret) });
 const ordinarySource = ({ secret }: { secret: number }) => secret.toFixed();
-void boundEmbedder(ordinarySource);
-void boundEmbedder.run({ input: ordinarySource });
-void boundEmbedder(({ secret }) => {
+void boundSpeech(ordinarySource);
+void boundSpeech.run({ text: ordinarySource });
+void boundSpeech(({ secret }) => {
 	expectEqual<typeof secret, number>();
 	return secret.toFixed();
 });
-void boundEmbedder.run({ input: ({ secret }) => {
+void boundSpeech.run({ text: ({ secret }) => {
 	expectEqual<typeof secret, number>();
 	return secret.toFixed();
 } });
 // @ts-expect-error Ordinary calls do not receive the bound tool context.
-void boundEmbedder(({ secret }: { secret: string }) => secret.toUpperCase());
+void boundSpeech(({ secret }: { secret: string }) => secret.toUpperCase());
 // @ts-expect-error A named replacement also receives the configured ordinary binding.
-void boundEmbedder.run({ input: ({ secret }: { secret: string }) => secret.toUpperCase() });
+void boundSpeech.run({ text: ({ secret }: { secret: string }) => secret.toUpperCase() });
 // @ts-expect-error Stored preparers must still support bound tool execution.
-create.Embedder.withFunction.asTool({ model: embedding, inputSchema: noInput, toolContextSchema: secretContext, context: { secret: 1 }, input: ordinarySource });
+create.SpeechGenerator.withFunction.asTool({ model: completeSpeech, inputSchema: noInput, toolContextSchema: secretContext, context: { secret: 1 }, text: ordinarySource });
 const boundRanker = create.Reranker.withFunction.asTool({ model: ranking, inputSchema: noInput,
 	toolContextSchema: secretContext, context: { secret: 1 }, query: ({ secret }) => ({ query: String(secret), documents: ['configured'] }) });
 const _replacementBundle = boundRanker(({ secret }: { secret: number }) => ({ query: secret.toFixed(), documents: [{ replacement: true }] }));
@@ -213,9 +213,9 @@ void boundAgent.run({ prepareCall: (request, _config, _context: { secret: string
 
 const _booleanSecret = z.object({ secret: z.boolean() });
 declare const secretChoice:
-	| { model: EmbeddingModel; [toolMode]?: undefined; inputSchema: typeof noInput; toolContextSchema: typeof _booleanSecret; context: { secret: number } }
-	| { model: EmbeddingModel; [toolMode]: true; inputSchema: typeof noInput; toolContextSchema: typeof secretContext; context: { secret: string } };
-create.Embedder.withFunction({ input: ({ secret }) => {
+	| { model: SpeechModel; [toolMode]?: undefined; inputSchema: typeof noInput; toolContextSchema: typeof _booleanSecret; context: { secret: number } }
+	| { model: SpeechModel; [toolMode]: true; inputSchema: typeof noInput; toolContextSchema: typeof secretContext; context: { secret: string } };
+create.SpeechGenerator.withFunction({ text: ({ secret }) => {
 	expectEqual<typeof secret, number | string>();
 	return typeof secret === 'number' ? secret.toFixed() : secret.toUpperCase();
 } }, { config: secretChoice });

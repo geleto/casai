@@ -18,6 +18,26 @@ function provider() {
 }
 
 describe('experimental voice agent backend', () => {
+	it('validates offer, call ID and execution options before preparation', async () => {
+		const { openai, requests } = provider();
+		let instructions = 0, definitions = 0, executions = 0;
+		const signal = new AbortController().signal;
+		const action = create.Function.asTool({ toolContextSchema: z.object({}).refine(() => ++definitions > 0), execute: ({ _toolOptions }) => {
+			executions++;
+			assert.equal(_toolOptions.abortSignal, signal);
+			return _toolOptions.toolCallId;
+		} });
+		const backend = create.VoiceAgentBackend.withFunction({ model: openai.experimental_realtime('gpt-realtime'),
+			instructions: () => { instructions++; return 'ready'; }, tools: { action }, toolsContext: { action: {} } });
+		for (const sdp of [undefined, 42]) await assert.rejects(backend.createWebRTCSession({ sdp: sdp as never }), ValidationError);
+		const call = { toolName: 'action', args: {}, toolCallId: 'id' } as const;
+		for (const id of [undefined, 42]) await assert.rejects(backend.executeTool({ ...call, toolCallId: id as never }), ValidationError);
+		for (const options of ['invalid', { context: {} }, { [Symbol('extra')]: 1 }]) await assert.rejects(backend.executeTool(call, options as never), ValidationError);
+		assert.deepEqual([instructions, definitions, executions, requests.length], [0, 0, 0, 0]);
+		assert.equal((await backend.prepareSessionConfig()).instructions, 'ready');
+		assert.equal(await backend.executeTool(call, { toolsContext: { action: {} }, abortSignal: signal }), 'id');
+		assert.equal(executions, 1);
+	});
 	it('rejects removed controls on executeTool options while preserving same-named tool data', async () => {
 		const { openai } = provider();
 		const action = create.Function.asTool({ inputSchema: z.object({ streaming: z.string() }), execute: ({ streaming }) => streaming });

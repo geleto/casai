@@ -45,7 +45,7 @@ export type PrepareCall<T, AsTool extends boolean = false> = (request: PrepareCa
 /** Native execution settings plus Casai's single source and input contract. */
 export type AgentSettings<TOOLS extends ToolSet = ToolSet, INPUT extends Record<string, any> = Record<string, any>,
 	PROMPT = PromptValue, OUTPUT extends AIOutput = AIOutput, RUNTIME_CONTEXT extends Record<string, unknown> = Record<string, unknown>> =
-	Omit<StreamRequest<TOOLS, RUNTIME_CONTEXT, OUTPUT>, DeprecatedSettings | 'prompt' | 'messages' | 'abortSignal' | 'tools' | 'toolsContext' | 'prepareStep' | 'output'>
+	Omit<StreamRequest<TOOLS, RUNTIME_CONTEXT, OUTPUT>, DeprecatedSettings | 'prompt' | 'messages' | 'experimental_steering' | 'abortSignal' | 'tools' | 'toolsContext' | 'prepareStep' | 'output'>
 	& CascadaConfig & {
 		id?: string | undefined;
 		[streamMode]?: true | undefined;
@@ -62,7 +62,7 @@ type HookContext<T> = MergedProperties<ContextFromConfig<T>, Partial<SchemaInput
 	& Pick<ContextFromConfig<T>, Extract<PrivateInputNames<T>, keyof ContextFromConfig<T>>>;
 type HookConfig<T> = Omit<AgentSettings<ToolsFromConfig<T>, any, import('./prompt.js').AnyPromptSource, SDKOutput<T>, RuntimeContextFromConfig<T>>, 'context' | 'inputSchema'>
 	& { context?: HookContext<T>; inputSchema?: ConfigValue<T, 'inputSchema'> }
-	& import('./config.js').ModifierConfig & { abortSignal?: AbortSignal | undefined; prepareCall?: PrepareCall<T> | undefined; prepareStep?: PrepareStep<T> | undefined };
+	& import('./config.js').ModifierConfig & Pick<StreamRequest, 'experimental_steering'> & { abortSignal?: AbortSignal | undefined; prepareCall?: PrepareCall<T> | undefined; prepareStep?: PrepareStep<T> | undefined };
 
 export type WithAgentCallbacks<T> = Omit<T, ConfigCallbackKeys> & AgentCallbacks<Pick<T, keyof T & ('tools' | 'inputSchema' | 'context' | 'output' | 'runtimeContext' | 'toolsContext')>>;
 /** Authored settings default to text. Use ComponentConfig for an already selected source mode. */
@@ -104,7 +104,7 @@ type CompatibleTool<T> = T | (T extends Tool ? Tool<import('ai').InferToolInput<
 type RunTools<T> = { [K in keyof ToolsFromConfig<T>]?: CompatibleTool<ToolsFromConfig<T>[K]> | null | undefined };
 type ModeRunSettings<T, P extends PromptType> = OptionalUndefined<Omit<Partial<AgentSettings<ToolsFromConfig<T>, any, PromptSource<P>, SDKOutput<T>, RuntimeContextFromConfig<T>>>,
 	typeof fixedSettings[number] | 'context' | 'prompt' | 'tools' | 'toolsContext' | 'model' | ConfigCallbackKeys | 'prepareCall'>
-	& AgentRunSource<T, P> & AgentCallbacks<T> & { tools?: RunTools<T>; model?: ModelOverride }>;
+	& Pick<StreamRequest, 'experimental_steering'> & AgentRunSource<T, P> & AgentCallbacks<T> & { tools?: RunTools<T>; model?: ModelOverride }>;
 export type AgentRunSettings<T, P extends PromptType> = CommonInputs<{ [M in P]: ModeRunSettings<ConfigForMode<T, M, P>, M> }>;
 
 type NativeOptions<T> = CanOmitComponentInput<T> extends true
@@ -114,8 +114,8 @@ type NativeArguments<Args, T> = Args extends unknown ? Omit<Args, 'options' | 'm
 type NativeValidation<Args, T, Allowed, Unknown = Exclude<UnionKeys<Args>, keyof Allowed>> = NoInfer<
 	([Unknown] extends [never] ? unknown : `Config Error: Unknown Agent call properties: '${Unknown & string}'.`)
 	& ValidateComponentInput<T, Args extends { options?: infer Input } ? NonNullable<Input> : EmptyMap>>;
-type Generated<T> = GenerateTextResultAugmented<ToolsFromConfig<T>, AgentOutput<T>, RuntimeContextFromConfig<T>>;
-type Streamed<T> = StreamTextResultAugmented<ToolsFromConfig<T>, AgentOutput<T>, RuntimeContextFromConfig<T>>;
+type Generated<T> = GenerateTextResultAugmented<ToolsFromConfig<T>, RuntimeContextFromConfig<T>, AgentOutput<T>>;
+type Streamed<T> = StreamTextResultAugmented<ToolsFromConfig<T>, RuntimeContextFromConfig<T>, AgentOutput<T>>;
 export type AgentResult<T> = [T] extends [{ [streamMode]: true }] ? Streamed<T> : true extends ConfigValue<T, typeof streamMode> ? Generated<T> | Streamed<T> : Generated<T>;
 
 type ResumeSettings<T> = ComponentRunSettings<T, Omit<AgentRunSettings<T, 'text'>, 'prompt' | 'messageHistory'>

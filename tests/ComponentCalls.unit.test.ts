@@ -1,7 +1,7 @@
 import { sourceModes } from './fixtures/source-modes.js';
 import assert from 'node:assert/strict';
 import type { Tool } from 'ai';
-import { asSchema, embed, rerank, tool, ToolLoopAgent, isStepCount, experimental_decide, experimental_streamSpeech, UnsupportedFunctionalityError, Experimental_DecisionRefusalError } from 'ai';
+import { asSchema, embed, rerank, generateSpeech, tool, ToolLoopAgent, isStepCount, experimental_decide, experimental_streamSpeech, UnsupportedFunctionalityError, Experimental_DecisionRefusalError } from 'ai';
 import { MockEmbeddingModelV4, MockRerankingModelV4, MockTranscriptionModelV4, MockSpeechModelV4,
 	Experimental_MockStreamingSpeechModelV4, Experimental_MockSpeechTranslationModelV4, Experimental_DecisionMockModelV4, MockImageModelV4, MockLanguageModelV4, convertArrayToReadableStream } from 'ai/test';
 import { create, z, ValidationError, ConfigError } from './cascada';
@@ -10,6 +10,16 @@ import { runtimeRun } from './fixtures/runtime-call.js';
 const audio = () => convertArrayToReadableStream([new Uint8Array([1, 2])]);
 const inputAudioFormat = { type: 'audio/pcm', rate: 24000 };
 const finish = { type: 'finish' as const, text: 'finished', segments: [{ text: 'finished', startSecond: 0, endSecond: 1 }], language: 'en', providerMetadata: { fixture: { native: true } } };
+
+function echoSpeech() {
+	const texts: string[] = [];
+	return Object.assign(new MockSpeechModelV4({ doGenerate: async ({ text }) => {
+		texts.push(text);
+		return { audio: Buffer.from(text).toString('base64'), warnings: [], response: { timestamp: new Date(0), modelId: 'echo' } };
+	} }), { texts });
+}
+
+function spoken(file: { base64: string }) { return Buffer.from(file.base64, 'base64').toString(); }
 
 describe('shared component call rules', () => {
 	it('checks null prepared image text before SDK dispatch and keeps image-only requests valid', async () => {
@@ -29,13 +39,11 @@ describe('shared component call rules', () => {
 	it('rejects missing effective tool inputs on ordinary, named, SDK and injected paths before dispatch', async () => {
 		let dispatches = 0;
 		const unexpected = async () => { dispatches++; throw new Error('Unexpected model dispatch'); };
-		const embedding = new MockEmbeddingModelV4({ doEmbed: unexpected });
 		const reranking = new MockRerankingModelV4({ doRerank: unexpected });
 		const speech = new MockSpeechModelV4({ doGenerate: unexpected });
 		const transcription = new MockTranscriptionModelV4({ doGenerate: unexpected });
 		const decision = new Experimental_DecisionMockModelV4({ doDecide: unexpected });
 		const cases = [
-			[create.Embedder.asTool, { model: embedding }, /Embedder requires input/],
 			[create.Reranker.asTool, { model: reranking, query: 'query' }, /Reranker requires documents/],
 			[create.Reranker.asTool, { model: reranking, documents: ['doc'] }, /Reranker requires query/],
 			[create.SpeechGenerator.asTool, { model: speech }, /SpeechGenerator requires text/],
@@ -55,33 +63,33 @@ describe('shared component call rules', () => {
 	});
 
 	it('resolves empty-schema tool inputs from inheritance and preparers, and checks dynamic results', async () => {
-		const model = new MockEmbeddingModelV4({ doEmbed: async ({ values }) => ({ embeddings: values.map(value => [value.length]), warnings: [] }) });
-		const parent = create.Config.asTool({ model, input: 'fixed', inputSchema: z.object({}) });
-		const fixed = create.Embedder({}, parent);
-		assert.deepEqual(await fixed.execute({}, { toolCallId: 'fixed', messages: [], context: undefined }), [5]);
-		const prepared = create.Embedder.withFunction.asTool({ model, input: () => 'prepared', inputSchema: z.object({}) });
-		assert.deepEqual(await prepared.execute({}, { toolCallId: 'prepared', messages: [], context: undefined }), [8]);
-		const invalid = create.Embedder.withScript.asTool({ model, input: 'return null', inputSchema: z.object({}) });
-		await assert.rejects(async () => invalid.execute({}, { toolCallId: 'invalid', messages: [], context: undefined }), /requires input/);
+		const model = echoSpeech();
+		const parent = create.Config.asTool({ model, text: 'fixed', inputSchema: z.object({}) });
+		const fixed = create.SpeechGenerator({}, parent);
+		assert.equal(spoken(await fixed.execute({}, { toolCallId: 'fixed', messages: [], context: undefined })), 'fixed');
+		const prepared = create.SpeechGenerator.withFunction.asTool({ model, text: () => 'prepared', inputSchema: z.object({}) });
+		assert.equal(spoken(await prepared.execute({}, { toolCallId: 'prepared', messages: [], context: undefined })), 'prepared');
+		const invalid = create.SpeechGenerator.withScript.asTool({ model, text: 'return null', inputSchema: z.object({}) });
+		await assert.rejects(async () => invalid.execute({}, { toolCallId: 'invalid', messages: [], context: undefined }), /requires text/);
 		let rankings = 0;
 		const reranking = new MockRerankingModelV4({ doRerank: async () => { rankings++; return { ranking: [{ index: 0, relevanceScore: 1 }], warnings: [] }; } });
 		const rank = create.Reranker.withFunction.asTool({ model: reranking, query: () => ({ query: 'q', documents: ['doc'] }), inputSchema: z.object({}) });
 		assert.equal((await rank.execute({}, { toolCallId: 'rank', messages: [], context: undefined }))[0].document, 'doc');
 		const missing = create.Reranker.withScript.asTool({ model: reranking, query: 'return "q"', inputSchema: z.object({}) });
 		await assert.rejects(async () => missing.execute({}, { toolCallId: 'missing', messages: [], context: undefined }), /requires documents/);
-		assert.equal(model.doEmbedCalls.length, 2); assert.equal(rankings, 1);
-		const omitted = create.Embedder.asTool({ model, input: 'fixed' });
-		assert.deepEqual((await omitted()).embedding, [5]);
+		assert.equal(model.texts.length, 2); assert.equal(rankings, 1);
+		const omitted = create.SpeechGenerator.asTool({ model, text: 'fixed' });
+		assert.equal(spoken((await omitted()).audio), 'fixed');
 	});
 
 	it('rejects misnamed plain-tool schemas before calling the model', async () => {
 		const model = new MockLanguageModelV4();
-		const embedding = new MockEmbeddingModelV4();
-		const invalid = Reflect.apply(create.Embedder.asTool as unknown as (...args: unknown[]) => unknown, undefined, [{ model: embedding, inputSchema: z.object({ custom: z.string() }) }]) as Tool;
-		const agent = new ToolLoopAgent({ model, tools: { embedding: invalid } });
-		await assert.rejects(agent.generate({ prompt: 'Embed the input.' }), error => error instanceof ConfigError && error.message.includes("only 'input'"));
+		const speech = echoSpeech();
+		const invalid = Reflect.apply(create.SpeechGenerator.asTool as unknown as (...args: unknown[]) => unknown, undefined, [{ model: speech, inputSchema: z.object({ custom: z.string() }) }]) as Tool;
+		const agent = new ToolLoopAgent({ model, tools: { speech: invalid } });
+		await assert.rejects(agent.generate({ prompt: 'Speak the text.' }), error => error instanceof ConfigError && error.message.includes("only 'text'"));
 		assert.equal(model.doGenerateCalls.length, 0);
-		assert.equal(embedding.doEmbedCalls.length, 0);
+		assert.equal(speech.texts.length, 0);
 	});
 
 	it('requires a named template source when only the loader is configured', async () => {
@@ -136,18 +144,19 @@ describe('shared component call rules', () => {
 	});
 
 	it('uses ordinary and bound preparation context with configured or inherited tool mode', async () => {
-		const model = new MockEmbeddingModelV4({ doEmbed: async ({ values }) => ({ embeddings: values.map(value => [value.length]), warnings: [] }) });
+		const model = echoSpeech();
 		const defaults = { model, inputSchema: z.object({}), toolContextSchema: z.object({ secret: z.string() }), context: { secret: 1 } };
-		const configured = create.Embedder.withFunction.asTool({ ...defaults, input: ({ secret }) => String(secret) });
-		const inherited = create.Embedder.withFunction({ input: ({ secret }) => String(secret) }, create.Config.asTool({ ...defaults }));
+		const configured = create.SpeechGenerator.withFunction.asTool({ ...defaults, text: ({ secret }) => String(secret) });
+		const inherited = create.SpeechGenerator.withFunction({ text: ({ secret }) => String(secret) }, create.Config.asTool({ ...defaults }));
 		for (const component of [configured, inherited]) {
-			assert.deepEqual((await component()).embedding, (await embed({ model, value: '1' })).embedding);
-			assert.deepEqual((await component(({ secret }) => secret.toFixed(2))).embedding, (await embed({ model, value: '1.00' })).embedding);
-			assert.deepEqual((await component.run({ input: ({ secret }) => secret.toFixed(3) })).embedding, (await embed({ model, value: '1.000' })).embedding);
+			assert.equal(spoken((await component()).audio), '1');
+			assert.equal(spoken((await component(({ secret }) => secret.toFixed(2))).audio), '1.00');
+			assert.equal(spoken((await component.run({ text: ({ secret }) => secret.toFixed(3) })).audio), '1.000');
 			const bound = component.bindToolContext({ secret: 'bound' });
-			assert.deepEqual(await bound.tool.execute!({}, { toolCallId: 'bound', messages: [], context: bound.context }),
-				(await embed({ model, value: 'bound' })).embedding);
-			assert.deepEqual((await component()).embedding, (await embed({ model, value: '1' })).embedding);
+			const file = await bound.tool.execute!({}, { toolCallId: 'bound', messages: [], context: bound.context });
+			assert.ok('base64' in file);
+			assert.equal(spoken(file), 'bound');
+			assert.equal(spoken((await component()).audio), '1');
 			assert.equal(component.config.context.secret, 1);
 		}
 	});
@@ -207,24 +216,24 @@ describe('shared component call rules', () => {
 		assert.deepEqual((await prepared(undefined, undefined, undefined)).ranking[0].document, { original: true });
 	});
 
-	it('captures ordinary application input before asynchronous tool metadata, including cached metadata', async () => {
-		const model = new MockEmbeddingModelV4({ doEmbed: async ({ values }) => ({ embeddings: values.map(value => [value.length]), warnings: [] }) });
-		const inputSchema = z.object({ input: z.string().min(1) });
-		const ordinary = create.Embedder({ model, inputSchema, input: 'fixed' });
-		const plain = create.Embedder.asTool({ model, inputSchema, input: 'fixed' });
-		const prepared = create.Embedder.withFunction.asTool({ model, inputSchema, input: ({ input }) => input });
+	it('captures ordinary application text before asynchronous tool metadata, including cached metadata', async () => {
+		const model = echoSpeech();
+		const inputSchema = z.object({ text: z.string().min(1) });
+		const ordinary = create.SpeechGenerator({ model, inputSchema, text: 'fixed' });
+		const plain = create.SpeechGenerator.asTool({ model, inputSchema, text: 'fixed' });
+		const prepared = create.SpeechGenerator.withFunction.asTool({ model, inputSchema, text: ({ text }) => text });
 		for (let pass = 0; pass < 2; pass++) {
-			for (const [component, length] of [[ordinary, 5], [plain, 6], [prepared, 6]] as const) {
-				const context = { input: 'before' };
+			for (const [component, expected] of [[ordinary, 'fixed'], [plain, 'before'], [prepared, 'before']] as const) {
+				const context = { text: 'before' };
 				const pending = component.run({ context });
-				context.input = '';
-				assert.deepEqual((await pending).embedding, [length]);
+				context.text = '';
+				assert.equal(spoken((await pending).audio), expected);
 			}
 		}
-		const value = { input: 'before' };
+		const value = { text: 'before' };
 		const parsed = asSchema(inputSchema).validate!(value);
-		value.input = '';
-		assert.deepEqual(await parsed, { success: true, value: { input: 'before' } });
+		value.text = '';
+		assert.deepEqual(await parsed, { success: true, value: { text: 'before' } });
 		const observed: string[] = [];
 		const agent = new ToolLoopAgent({
 			model: new MockLanguageModelV4({ doGenerate: async () => ({
@@ -232,46 +241,42 @@ describe('shared component call rules', () => {
 				usage: { inputTokens: { total: 0, noCache: 0, cacheRead: 0, cacheWrite: 0 }, outputTokens: { total: 0, text: 0, reasoning: 0 } }, warnings: [],
 			}) }),
 			callOptionsSchema: inputSchema,
-			prepareCall: ({ options, ...settings }) => { observed.push(options.input); return { ...settings, prompt: options.input }; },
+			prepareCall: ({ options, ...settings }) => { observed.push(options.text); return { ...settings, prompt: options.text }; },
 		});
-		const options = { input: 'before' };
+		const options = { text: 'before' };
 		const generation = agent.generate({ prompt: 'unused', options });
-		options.input = '';
+		options.text = '';
 		await generation;
 		assert.deepEqual(observed, ['before']);
 	});
 
-	it('selects plain tool input from parsed payload rather than injected helpers', async () => {
-		const seen: unknown[] = [];
-		const model = new MockEmbeddingModelV4({ doEmbed: async ({ values }) => {
-			seen.push(values[0]);
-			return { embeddings: [[1]], warnings: [] };
-		} });
+	it('selects plain tool text from parsed payload rather than injected helpers', async () => {
+		const model = echoSpeech();
 		let parses = 0;
-		const inputSchema = z.object({ input: z.string() }).transform(() => { parses++; return {}; });
-		const input = create.Function.asTool({ inputSchema: z.object({}), execute: () => 'helper' });
-		const component = create.Embedder.asTool({ model, inputSchema, input: 'fallback', tools: { input } });
-		const parsed = await asSchema(component.inputSchema).validate!({ input: 'raw' });
+		const inputSchema = z.object({ text: z.string() }).transform(() => { parses++; return {}; });
+		const text = create.Function.asTool({ inputSchema: z.object({}), execute: () => 'helper' });
+		const component = create.SpeechGenerator.asTool({ model, inputSchema, text: 'fallback', tools: { text } });
+		const parsed = await asSchema(component.inputSchema).validate!({ text: 'raw' });
 		if (!parsed.success) throw parsed.error;
-		assert.deepEqual(await component.execute(parsed.value, { toolCallId: 'component', messages: [], context: undefined }), [1]);
-		const workflow = create.Function({ tools: { component }, execute: ({ component }) => component({ input: 'raw' }) });
-		assert.deepEqual(await workflow(), [1]);
+		assert.equal(spoken(await component.execute(parsed.value, { toolCallId: 'component', messages: [], context: undefined })), 'fallback');
+		const workflow = create.Function({ tools: { component }, execute: ({ component }) => component({ text: 'raw' }) });
+		assert.equal(spoken(await workflow()), 'fallback');
 		assert.equal(parses, 2);
-		const noHelper = create.Embedder.asTool({ model, inputSchema, input: 'fallback' });
+		const noHelper = create.SpeechGenerator.asTool({ model, inputSchema, text: 'fallback' });
 		await noHelper.execute({}, { toolCallId: 'no-helper', messages: [], context: undefined });
-		const retained = create.Embedder.asTool({ model, inputSchema: z.object({ input: z.string() }), input: 'fallback', tools: { input } });
-		await retained.execute({ input: 'retained' }, { toolCallId: 'retained', messages: [], context: undefined });
-		const native = tool({ inputSchema, execute: async () => (await embed({ model, value: 'fallback' })).embedding });
+		const retained = create.SpeechGenerator.asTool({ model, inputSchema: z.object({ text: z.string() }), text: 'fallback', tools: { text } });
+		await retained.execute({ text: 'retained' }, { toolCallId: 'retained', messages: [], context: undefined });
+		const native = tool({ inputSchema, execute: async () => (await generateSpeech({ model, text: 'fallback' })).audio });
 		const language = new MockLanguageModelV4({ doGenerate: async () => ({
-			content: [{ type: 'tool-call', toolCallId: 'call', toolName: 'embedding', input: '{"input":"raw"}' }],
+			content: [{ type: 'tool-call', toolCallId: 'call', toolName: 'speech', input: '{"text":"raw"}' }],
 			finishReason: { unified: 'tool-calls', raw: 'tool_calls' },
 			usage: { inputTokens: { total: 0, noCache: 0, cacheRead: 0, cacheWrite: 0 }, outputTokens: { total: 0, text: 0, reasoning: 0 } }, warnings: [],
 		}) });
-		for (const embedding of [component, native]) {
-			const result = await new ToolLoopAgent({ model: language, tools: { embedding }, stopWhen: isStepCount(1) }).generate({ prompt: 'embed' });
-			assert.deepEqual(result.toolResults[0].output, [1]);
+		for (const speech of [component, native]) {
+			const result = await new ToolLoopAgent({ model: language, tools: { speech }, stopWhen: isStepCount(1) }).generate({ prompt: 'speak' });
+			assert.equal(spoken(result.toolResults[0].output as { base64: string }), 'fallback');
 		}
-		assert.deepEqual(seen, ['fallback', 'fallback', 'fallback', 'retained', 'fallback', 'fallback']);
+		assert.deepEqual(model.texts, ['fallback', 'fallback', 'fallback', 'retained', 'fallback', 'fallback']);
 	});
 
 	it('resolves renderer requirements independently for inline and loaded branches', async () => {
@@ -323,18 +328,18 @@ describe('shared component call rules', () => {
 	});
 
 	it('preserves mixed-mode tool payloads across named, descriptor and injected calls', async () => {
-		const model = new MockEmbeddingModelV4({ doEmbed: async ({ values }) => ({ embeddings: values.map(value => [value.length]), warnings: [] }) });
-		const inputSchema = z.object({ input: z.string().transform(value => value + '!') });
+		const model = echoSpeech();
+		const inputSchema = z.object({ text: z.string().transform(value => value + '!') });
 		for (const prepared of [false, true]) {
-			const config = prepared ? { model, inputSchema, ...sourceModes.function.config, input: ({ input }: { input: string }) => input }
-				: { model, inputSchema, ...sourceModes.text.config, input: 'configured' };
-			const component = create.Embedder.asTool(config);
-			assert.deepEqual((await component.run({ context: { input: 'call' } })).embedding, [5]);
-			const parsed = await asSchema(component.inputSchema).validate!({ input: 'call' });
+			const config = prepared ? { model, inputSchema, ...sourceModes.function.config, text: ({ text }: { text: string }) => text }
+				: { model, inputSchema, ...sourceModes.text.config, text: 'configured' };
+			const component = create.SpeechGenerator.asTool(config);
+			assert.equal(spoken((await component.run({ context: { text: 'call' } })).audio), 'call!');
+			const parsed = await asSchema(component.inputSchema).validate!({ text: 'call' });
 			assert.equal(parsed.success, true);
-			assert.deepEqual(await component.execute(parsed.value, { toolCallId: 'test', messages: [], context: undefined }), [5]);
-			const owner = create.Function({ tools: { component }, execute: ({ component }) => component({ input: 'call' }) });
-			assert.deepEqual(await owner(), [5]);
+			assert.equal(spoken(await component.execute(parsed.value, { toolCallId: 'test', messages: [], context: undefined })), 'call!');
+			const owner = create.Function({ tools: { component }, execute: ({ component }) => component({ text: 'call' }) });
+			assert.equal(spoken(await owner()), 'call!');
 		}
 	});
 
@@ -365,14 +370,14 @@ describe('shared component call rules', () => {
 	});
 
 	it('resolves schema defaults and configured fallbacks for plain tools', async () => {
-		const model = new MockEmbeddingModelV4({ doEmbed: async ({ values }) => ({ embeddings: values.map(value => [value.length]), warnings: [] }) });
-		const fallback = create.Embedder.asTool({ model, input: 'fallback', inputSchema: z.object({ input: z.string().optional() }) });
-		const defaulted = create.Embedder.asTool({ model, inputSchema: z.object({ input: z.string().default('default') }) });
-		const removed = create.Embedder.asTool({ model, input: 'fallback', inputSchema: z.object({ input: z.string() }).transform(() => ({})) });
+		const model = echoSpeech();
+		const fallback = create.SpeechGenerator.asTool({ model, text: 'fallback', inputSchema: z.object({ text: z.string().optional() }) });
+		const defaulted = create.SpeechGenerator.asTool({ model, inputSchema: z.object({ text: z.string().default('default') }) });
+		const removed = create.SpeechGenerator.asTool({ model, text: 'fallback', inputSchema: z.object({ text: z.string() }).transform(() => ({})) });
 		const workflow = create.Function({ tools: { fallback, defaulted, removed }, execute: async ({ fallback, defaulted, removed }) => [
-			await fallback({}), await fallback({ input: 'call' }), await defaulted({}), await removed({ input: 'raw' }),
+			await fallback({}), await fallback({ text: 'call' }), await defaulted({}), await removed({ text: 'raw' }),
 		] });
-		assert.deepEqual(await workflow(), [[8], [4], [7], [8]]);
+		assert.deepEqual((await workflow()).map(spoken), ['fallback', 'call', 'default', 'fallback']);
 	});
 
 	it('keeps prepared context distinct from audio formats and admits unambiguous voice/language settings', async () => {
@@ -447,16 +452,16 @@ describe('shared component call rules', () => {
 	it('forwards omitted sources through the same application boundary on old and new tools', async () => {
 		const inputSchema = z.object({ value: z.string().transform(value => value.toUpperCase()) });
 		const context = { value: 'default', secret: 'private' };
-		const model = new MockEmbeddingModelV4({ doEmbed: async ({ values }) => ({ embeddings: values.map(value => [value.length]), warnings: [] }) });
+		const model = echoSpeech();
 		const cases = [
 			{ main: 'template', component: create.Template.asTool({ template: '{{ value }}', inputSchema, context }), expected: 'CALL' },
 			{ main: 'script', component: create.Script.asTool({ script: 'return value', schema: z.string(), inputSchema, context }), expected: 'CALL' },
-			{ main: 'input', component: create.Embedder.withTemplate.asTool({ model, input: '{{ value }}', inputSchema, context }), expected: [4] },
+			{ main: 'text', component: create.SpeechGenerator.withTemplate.asTool({ model, text: '{{ value }}', inputSchema, context }), expected: 'CALL' },
 		];
 		for (const { main, component, expected } of cases) {
 			for (const result of [await Reflect.apply(component, undefined, [undefined, { value: 'call' }]),
 				await Reflect.apply(component.run, undefined, [{ [main]: undefined, context: { value: 'call' } }])]) {
-				assert.deepEqual(typeof result === 'string' ? result : result.embedding, expected);
+				assert.deepEqual(typeof result === 'string' ? result : spoken((result as import('casai').SpeechResult).audio), expected);
 			}
 			await assert.rejects(async () => { await Reflect.apply(component, undefined, [undefined, { value: 'call', secret: 'changed' }]); }, ValidationError);
 			await assert.rejects(async () => { await Reflect.apply(component, undefined, [undefined, { value: 'call', extra: true }]); }, ValidationError);
@@ -493,11 +498,9 @@ describe('component SDK calls', () => {
 		const prepared = create.Embedder.withFunction({ model, inputSchema: z.object({ n: z.string().transform(Number) }),
 			input: ({ n }) => Array.from({ length: n }, () => 'two') });
 		assert.deepEqual((await prepared({ n: '2' })).embeddings, [[3], [3]]);
-		const tool = create.Embedder.asTool({ model, inputSchema: z.object({ input: z.array(z.string()) }), context: { input: ['default'] } });
-		const workflow = create.Function({ tools: { tool }, execute: ({ tool }) => tool({}) });
-		assert.deepEqual(await workflow(), [[7]]);
-		assert.equal(tool.toModelOutput, undefined);
-		assert.deepEqual((await asSchema(tool.inputSchema).jsonSchema).required, []);
+		for (const form of [create.Embedder, create.Embedder.withFunction, create.Embedder.loadsTemplate]) assert.equal('asTool' in form, false);
+		assert.throws(() => Reflect.apply(create.Embedder, undefined, [{ model }, create.Config.asTool({})]), ConfigError);
+		await assert.rejects(runtimeRun(create.Embedder({ model }), {}), /requires input/);
 	});
 
 	it('keeps reranking native document identity and lets invocation documents override prepared documents', async () => {
@@ -709,7 +712,7 @@ describe('component SDK calls', () => {
 
 	it('keeps the modifier matrix small, including inherited restrictions', () => {
 		const rows = [
-			['Decision', true, 'all'], ['Embedder', true, 'all'], ['Reranker', true, 'all'],
+			['Decision', true, 'all'], ['Embedder', true, 'none'], ['Reranker', true, 'all'],
 			['ImageGenerator', true, 'all'], ['Transcriber', false, 'all'],
 			['SpeechGenerator', true, 'all'], ['Translator', false, 'all'],
 			['VoiceAgentBackend', true, 'none'],

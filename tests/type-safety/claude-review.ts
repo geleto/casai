@@ -1,4 +1,3 @@
-import { toolMode } from '../fixtures/source-modes.js';
 import { create, z } from 'casai';
 import type { ComponentConfig } from 'casai';
 import type { EmbeddingModel, ImageModel, LanguageModel, ModelMessage } from 'ai';
@@ -40,37 +39,30 @@ create.Decision({ modle: models.Decision, questions: { ready: { type: 'boolean' 
 
 const agent = create.LLMAgent({ model: languageModel, prompt: 'configured' });
 
-const payloadEmbed = create.Embedder.asTool({ model: embedding, context: { secret: 'private' },
-	inputSchema: z.object({ input: z.string().transform(value => [value]) }) });
-const _payloadResult = payloadEmbed({ input: 'hello' });
-expectEqual<Awaited<typeof _payloadResult>, import('ai').EmbedManyResult>();
-const _payloadRun = payloadEmbed.run({ context: { input: 'hello' } });
-expectEqual<Awaited<typeof _payloadRun>, import('ai').EmbedManyResult>();
-const _explicitSource = payloadEmbed.run({ input: 'literal', context: { input: 'hello' } });
-expectEqual<Awaited<typeof _explicitSource>, import('ai').EmbedResult>();
-const _positionalSource = payloadEmbed('literal', { input: 'hello' });
-expectEqual<Awaited<typeof _positionalSource>, import('ai').EmbedResult>();
+declare const speechModel: import('ai').SpeechModel;
+const payloadSpeech = create.SpeechGenerator.asTool({ model: speechModel, context: { secret: 'private' },
+	inputSchema: z.object({ text: z.string().transform(value => value.toUpperCase()) }) });
+const _payloadResult = payloadSpeech({ text: 'hello' });
+expectEqual<Awaited<typeof _payloadResult>, import('casai').SpeechResult>();
+const _payloadRun = payloadSpeech.run({ context: { text: 'hello' } });
+expectEqual<Awaited<typeof _payloadRun>, import('casai').SpeechResult>();
+const _explicitSource = payloadSpeech.run({ text: 'literal', context: { text: 'hello' } });
+expectEqual<Awaited<typeof _explicitSource>, import('casai').SpeechResult>();
+const _positionalSource = payloadSpeech('literal', { text: 'hello' });
+expectEqual<Awaited<typeof _positionalSource>, import('casai').SpeechResult>();
 // @ts-expect-error Required payload remains required even with an authored source.
-void payloadEmbed('literal');
-// @ts-expect-error Payload uses schema input, not the transformed output.
-void payloadEmbed({ input: ['hello'] });
+void payloadSpeech('literal');
+// @ts-expect-error Payload uses schema text, not the transformed output.
+void payloadSpeech({ text: ['hello'] });
 // @ts-expect-error Private configured properties are not payload fields.
-void payloadEmbed({ input: 'hello', secret: 'changed' });
-const extraPayload = { input: 'hello', extra: true };
+void payloadSpeech({ text: 'hello', secret: 'changed' });
+const extraPayload = { text: 'hello', extra: true };
 // @ts-expect-error Closed tools reject undeclared keys even in variables.
-void payloadEmbed(extraPayload);
+void payloadSpeech(extraPayload);
 // @ts-expect-error Required payload cannot be omitted.
-void payloadEmbed();
+void payloadSpeech();
 // @ts-expect-error Required payload cannot be omitted on named calls.
-void payloadEmbed.run({});
-const defaultPayload = create.Embedder.asTool({ model: embedding, context: { input: 'hello' }, inputSchema: z.object({ input: z.string().transform(value => [value]) }) });
-expectEqual<Awaited<ReturnType<typeof defaultPayload>>, import('ai').EmbedResult | import('ai').EmbedManyResult>();
-const _defaultResult = defaultPayload();
-expectEqual<Awaited<typeof _defaultResult>, import('ai').EmbedManyResult>();
-declare const maybeTool: true | undefined;
-const optionalTool = create.Embedder({ model: embedding, [toolMode]: maybeTool, input: 'configured', context: { input: 'payload' }, inputSchema: z.object({ input: z.string().transform(value => [value]) }) });
-const _optionalToolResult = optionalTool();
-expectEqual<Awaited<typeof _optionalToolResult>, import('ai').EmbedResult | import('ai').EmbedManyResult>();
+void payloadSpeech.run({});
 const payloadImage = create.ImageGenerator.asTool({ model: imageModel, inputSchema: z.object({ prompt: z.string() }) });
 void payloadImage({ prompt: 'cat' });
 void payloadImage.run({ prompt: { text: 'authored', images: [] }, context: { prompt: 'payload' } });

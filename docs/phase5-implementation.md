@@ -2,6 +2,25 @@
 
 Implementation date: 2026-11-03. The installed reference is `ai@7.0.162`, `@ai-sdk/openai@4.0.108` and `@ai-sdk/provider-utils@5.0.74`. Development, peer and direct dependency floors and the lockfile now match that baseline. Earlier review notes retain their original version scope. The historical `docs/phase5-review.md` referenced by the plan is absent from this checkout; this record describes the implementation actually inspected and tested.
 
+## Embedding tool results in retrieval
+
+**Implemented 2026-12-05.** The Embedder factory now uses the shared empty tool-mode declaration. Direct calls return the SDK’s single or batch result, and inherited tool mode fails at construction. The executable retrieval example checks that the index receives the vector and only matching content reaches the agent’s next request. [Factory tests](../tests/ComponentCalls.unit.test.ts) · [Retrieval test](../tests/ComponentBoundaryReview.unit.test.ts)
+
+On 2026-12-05 a local mock embedder on `ai@7.0.183` returned 1,536 synthetic coordinates. With `embed` and `lookup` registered as separate tools on an LLMAgent, the next model request included the vector as JSON. The scripted model copied those coordinates programmatically into the lookup arguments. The vector alone occupied 32,462 UTF-8 bytes each time. The run used three language-model steps, including the final answer.
+
+With a single `search` tool on the agent, the Cascada Script below passed the same coordinates to the same mock index. Both paths made one embedding request and one lookup. Only the document match (43 bytes of JSON in this fixture) reached the language model as a tool result, and the run used two language-model steps. A batch call to the embedding tool returned two distinct vectors in input order.
+
+```cascada
+var vector = embed(input=query)
+return lookup(vector=vector)
+```
+
+## Realtime request validation
+
+**Implemented 2026-12-05.** Invalid offers and tool call IDs now fail at entry. Tool execution accepts the trusted context and cancellation options. The fixture counts instruction preparation, tool-definition preparation, execution and provider requests, then exercises a valid offer and a tool invocation. [Backend checks](../tests/VoiceAgentBackend.unit.test.ts)
+
+On 2026-12-05, calling `createWebRTCSession({})` on a function-prepared backend ran the instruction preparer and dispatched to the mock provider once each. Calling `executeTool` with a registered tool name and valid arguments but no `toolCallId` ran the mock executor with an undefined ID. Check entry validation and valid calls through both methods when the correction lands. [Realtime plan](api-surface-improvements-plan.md#6-validate-realtime-requests-at-entry)
+
 ## Public surface and execution owners
 
 The 2026-11-03 naming follow-up uses plain component names consistently in source files, factory declarations, named exports and `create`. Experimental AI SDK dependencies remain explicit in JSDoc and user guides; SDK identifiers are unchanged. The unreleased prefixed Casai names have no compatibility aliases.

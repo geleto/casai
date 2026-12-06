@@ -109,7 +109,7 @@ for (const example of examples.filter(native ? example => compilesCurrentSource(
     : example.component;
   const { model, requests } = fixture(operation, selected('webAudioBuffer') ? mixed : selected('wavFile') || selected('channelSamples') ? converted : pcm);
   const args = model ? [model] : [];
-  const hosted = selected('asTool') && !selected('run') && !['Embedder', 'Config'].includes(example.component);
+  const hosted = selected('asTool') && !selected('run') && example.component !== 'Config';
   if (hosted) {
     const prepared = ['withTemplate', 'withScript', 'withFunction', 'loadTemplate', 'loadScript'].some(selected);
     const loadedText = selected('loadText');

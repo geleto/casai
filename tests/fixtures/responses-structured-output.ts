@@ -9,7 +9,7 @@ export const draft = '{"elements":[{"title":"draft"}]}';
 const answer = '{"elements":[{"title":"one"},{"title":"two"}]}';
 export interface Block { phase?: 'commentary' | 'final_answer'; chunks: string[] }
 
-/** Real Responses adapter over a controlled SSE body. The gate holds the second card and HTTP EOF. */
+/** Hold the second card for early phases, or HTTP completion after a late answer label. */
 export function responsesFixture(blocks: Block[], { late = false, name = 'openai', gate }: {
 	late?: boolean; name?: string; gate?: Promise<void>;
 } = {}) {
@@ -30,10 +30,11 @@ export function responsesFixture(blocks: Block[], { late = false, name = 'openai
 				send({ type: 'response.output_item.added', output_index: index,
 					item: { ...item, phase: late ? undefined : item.phase, status: 'in_progress', content: [] } });
 				for (const [offset, delta] of blocks[index].chunks.entries()) {
-					if (gate && offset === 1) await gate;
+					if (gate && !late && offset === 1) await gate;
 					send({ type: 'response.output_text.delta', output_index: index, item_id: item.id, content_index: 0, delta });
 				}
 				send({ type: 'response.output_item.done', output_index: index, item });
+				if (gate && late && item.phase === 'final_answer') await gate;
 			}
 			send({ type: 'response.completed', response });
 			controller.close();
@@ -60,7 +61,7 @@ export async function verifyResponsesStream(run: Run, late: boolean, name = 'ope
 	const fixture = responsesFixture([
 		{ phase: 'commentary', chunks: [draft] },
 		{ phase: 'final_answer', chunks: ['{"elements":[{"title":"one"},{"title":"', 'two"}]}'] },
-	], { late, name, ...(late ? {} : { gate }) });
+	], { late, name, gate });
 	const result = await run({ model: fixture.model, output: cards, prompt: 'Make cards.' });
 	const elements = result.elementStream.getReader();
 	const partials = collect(result.partialOutputStream);

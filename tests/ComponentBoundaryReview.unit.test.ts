@@ -1,14 +1,50 @@
 import assert from 'node:assert/strict';
 import { createOpenAI } from '@ai-sdk/openai';
-import { embed as nativeEmbed, jsonSchema, tool } from 'ai';
+import { embed as nativeEmbed, generateText, isStepCount, jsonSchema, tool } from 'ai';
 import { AsyncEnvironment } from 'cascada-engine';
 import { MockEmbeddingModelV4, MockSpeechModelV4, MockTranscriptionModelV4, Experimental_MockStreamingSpeechModelV4, convertArrayToReadableStream } from 'ai/test';
 import { create, z, ValidationError } from './cascada';
+import { modelFor } from './fixtures/phase2-security-sdk.js';
 
 const format = { type: 'audio/pcm', rate: 24000 };
 const metadata = { toolCallId: 'review', messages: [], context: undefined };
 
 describe('component dispatch boundaries', () => {
+	it('returns search matches to an agent and keeps the embedding at the index', async () => {
+		const embed = create.Embedder({ model: new MockEmbeddingModelV4({ doEmbed: async () => ({ embeddings: [[0.125, -0.75]], warnings: [] }) }) });
+		const search = create.Function.asTool({ inputSchema: z.object({ query: z.string() }), execute: async ({ query }) => {
+			assert.deepEqual((await embed(query)).embedding, [0.125, -0.75]);
+			return ['matching passage'];
+		} });
+		const model = modelFor({ query: 'needle' }, 'search');
+		await create.LLMAgent({ model, tools: { search }, stopWhen: isStepCount(2) })('find it');
+		const input = JSON.stringify(model.doGenerateCalls[1].prompt);
+		assert.match(input, /matching passage/);
+		assert.doesNotMatch(input, /0\.125/);
+	});
+	it('retries a transient validation failure with a fresh binding', async () => {
+		for (const retained of [false, true]) {
+			let attempts = 0;
+			const probe = create.Function.asTool({ execute: () => 'ok', toolContextSchema: z.object({ key: z.string() }).refine(() => ++attempts > 1) });
+			const model = modelFor(undefined);
+			if (retained) {
+				const bind = () => probe.bindToolContext({ key: 'bound' });
+				const send = (bound: ReturnType<typeof bind>) => generateText({ model, prompt: '.', tools: { probe: bound.tool }, toolsContext: { probe: bound.context } });
+				const failed = bind();
+				await assert.rejects(send(failed));
+				await assert.rejects(send(failed));
+				assert.equal(attempts, 1);
+				assert.equal(model.doGenerateCalls.length, 0);
+				await send(bind());
+			} else {
+				const agent = create.LLMAgent({ model, tools: { probe }, toolsContext: { probe: { key: 'bound' } }, prompt: '.' });
+				await assert.rejects(agent());
+				await agent();
+			}
+			assert.equal(attempts, 2);
+			assert.equal(model.doGenerateCalls.length, 1);
+		}
+	});
 	it('keeps an authored model-output formatter on a native component tool', async () => {
 		const model = new MockSpeechModelV4({ doGenerate: async () => ({ audio: 'AQI=', warnings: [], response: { timestamp: new Date(0), modelId: 'speech' } }) });
 		const toModelOutput = (_options: { toolCallId: string; input: unknown; output: unknown }) => ({ type: 'text' as const, value: 'stored in application' });
@@ -21,15 +57,17 @@ describe('component dispatch boundaries', () => {
 	it('forwards cancellation from a native descriptor to the provider', async () => {
 		const controller = new AbortController();
 		const reason = new Error('stopped by caller');
-		const model = new MockEmbeddingModelV4({ doEmbed: async ({ values, abortSignal }) => {
+		let calls = 0;
+		const model = new MockSpeechModelV4({ doGenerate: async ({ abortSignal }) => {
+			calls++;
 			assert.ok(abortSignal);
 			controller.abort(reason);
 			assert.equal(abortSignal.reason, reason);
-			return { embeddings: values.map(() => [1]), warnings: [] };
+			return { audio: 'AQ==', warnings: [], response: { timestamp: new Date(0), modelId: 'speech' } };
 		} });
-		const embed = create.Embedder.asTool({ model, inputSchema: z.object({ input: z.string() }) });
-		await embed.execute({ input: 'hello' }, { ...metadata, abortSignal: controller.signal });
-		assert.equal(model.doEmbedCalls.length, 1);
+		const speak = create.SpeechGenerator.asTool({ model, inputSchema: z.object({ text: z.string() }) });
+		await speak.execute({ text: 'hello' }, { ...metadata, abortSignal: controller.signal });
+		assert.equal(calls, 1);
 	});
 
 	it('does not run a preparer or a registered executor after pre-abort', async () => {
@@ -118,25 +156,30 @@ describe('component dispatch boundaries', () => {
 
 	it('uses parsed payloads on ordinary, named and injected plain tool calls', async () => {
 		let parses = 0;
-		const model = new MockEmbeddingModelV4({ doEmbed: async ({ values }) => ({ embeddings: values.map(value => [value.length]), warnings: [] }) });
-		const embed = create.Embedder.asTool({ model, context: { input: 'default', secret: 'private' },
-			inputSchema: z.object({ input: z.string().transform(value => { parses++; return value.toUpperCase(); }) }) });
-		assert.deepEqual((await embed({ input: 'hello' })).embedding, [5]);
-		await embed.run({ context: { input: 'named' } });
-		await embed();
-		await embed('authored');
-		await embed.run({ input: 'override', context: { input: 'payload' } });
-		const direct = create.Script({ script: 'return embed(input="direct").embedding', context: { embed } });
-		assert.deepEqual(await direct(), [6]);
-		const registered = create.Script({ script: 'return embed(input="registered")', tools: { embed } });
-		assert.deepEqual(await registered(), [10]);
-		assert.equal(await create.Template({ template: '{{ embed(input="template")[0] }}', tools: { embed } })(), '8');
-		assert.deepEqual(model.doEmbedCalls.map(call => call.values), [['HELLO'], ['NAMED'], ['DEFAULT'], ['authored'], ['override'], ['DIRECT'], ['REGISTERED'], ['TEMPLATE']]);
+		const texts: string[] = [];
+		const model = new MockSpeechModelV4({ doGenerate: async ({ text }) => {
+			texts.push(text);
+			return {
+				audio: Buffer.from(text).toString('base64'), warnings: [], response: { timestamp: new Date(0), modelId: 'speech' } };
+		} });
+		const speak = create.SpeechGenerator.asTool({ model, context: { text: 'default', secret: 'private' },
+			inputSchema: z.object({ text: z.string().transform(value => { parses++; return value.toUpperCase(); }) }) });
+		assert.equal((await speak({ text: 'hello' })).audio.base64, Buffer.from('HELLO').toString('base64'));
+		await speak.run({ context: { text: 'named' } });
+		await speak();
+		await speak('authored');
+		await speak.run({ text: 'override', context: { text: 'payload' } });
+		const direct = create.Script({ script: 'return speak(text="direct").audio.base64', context: { speak } });
+		assert.equal(await direct(), Buffer.from('DIRECT').toString('base64'));
+		const registered = create.Script({ script: 'return speak(text="registered").base64', tools: { speak } });
+		assert.equal(await registered(), Buffer.from('REGISTERED').toString('base64'));
+		assert.equal(await create.Template({ template: '{{ speak(text="template").base64 }}', tools: { speak } })(), Buffer.from('TEMPLATE').toString('base64'));
+		assert.deepEqual(texts, ['HELLO', 'NAMED', 'DEFAULT', 'authored', 'override', 'DIRECT', 'REGISTERED', 'TEMPLATE']);
 		assert.equal(parses, 8);
-		await assert.rejects(async () => { await Reflect.apply(embed, undefined, [{ input: 'x', secret: 'changed' }]); }, /Undeclared tool input keys: secret/);
-		await assert.rejects(async () => { await Reflect.apply(embed, undefined, [{ input: 'x', extra: true }]); }, /Undeclared/);
-		assert.equal(embed.config.context.input, 'default');
-		assert.equal(embed.config.context.secret, 'private');
+		await assert.rejects(async () => { await Reflect.apply(speak, undefined, [{ text: 'x', secret: 'changed' }]); }, /Undeclared tool input keys: secret/);
+		await assert.rejects(async () => { await Reflect.apply(speak, undefined, [{ text: 'x', extra: true }]); }, /Undeclared/);
+		assert.equal(speak.config.context.text, 'default');
+		assert.equal(speak.config.context.secret, 'private');
 	});
 
 	it('matches native unknown-setting handling and forwards new native session settings without Casai fields', async () => {

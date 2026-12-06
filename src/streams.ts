@@ -112,7 +112,8 @@ export function toReadableStream<T>(source: AsyncIterable<T>): ReadableStream<T>
 		async cancel(reason) {
 			cancelled = true;
 			try {
-				await iterator?.return?.(reason);
+				if (!iterator && isWebStream(source) && !source.locked && source[Symbol.asyncIterator] === source.values) await source.cancel(reason);
+				else await iterator?.return?.(reason);
 			} catch {
 				// Match the SDK bridge: cancellation does not fail on producer cleanup.
 			}

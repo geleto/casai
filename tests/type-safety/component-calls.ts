@@ -77,15 +77,15 @@ void plainPayload.run({ context: { input: 'payload' } });
 void plainPayload('replacement source');
 // @ts-expect-error A required payload is independent of source settings.
 void plainPayload.run({ input: 'replacement source' });
-const embedTool = create.Embedder.asTool({ model: embeddings, inputSchema: z.object({ input: z.string() }), toModelOutput: ({ output }) => {
-	expectEqual<typeof output, number[]>();
-	return { type: 'json', value: output };
+const speechTool = create.SpeechGenerator.asTool({ model: speech, inputSchema: z.object({ text: z.string() }), toModelOutput: ({ output }) => {
+	expectEqual<typeof output, import('casai').SpeechToolResult>();
+	return { type: 'text', value: output.mediaType };
 } });
-expectType<PromiseLike<number[]>>(embedTool.execute({ input: 'one' }, { toolCallId: 'id', messages: [], context: undefined }));
+expectType<PromiseLike<import('casai').FilePayload>>(speechTool.execute({ text: 'one' }, { toolCallId: 'id', messages: [], context: undefined }));
 // @ts-expect-error Plain tools use the documented field name.
-create.Embedder.asTool({ model: embeddings, inputSchema: z.object({ text: z.string() }) });
+create.SpeechGenerator.asTool({ model: speech, inputSchema: z.object({ input: z.string() }) });
 // @ts-expect-error Payload schemas must produce the native operation input type.
-create.Embedder.asTool({ model: embeddings, inputSchema: z.object({ input: z.number() }) });
+create.SpeechGenerator.asTool({ model: speech, inputSchema: z.object({ text: z.number() }) });
 // @ts-expect-error A transformed field must still produce native input.
 create.ImageGenerator.asTool({ model: images, inputSchema: z.object({ prompt: z.string().transform(Number) }) });
 // @ts-expect-error A plain tool cannot publish provider settings.

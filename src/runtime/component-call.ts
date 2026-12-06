@@ -33,7 +33,7 @@ function sourceArguments(args: readonly unknown[], mode: PromptType, { name, mai
 	} else {
 		const first = values[0];
 		const source = mode === 'text' || mode === 'audio-resource'
-			? (forms.literal?.(first) ?? true) && first !== undefined && !isContextArgument(first)
+			? (forms.literal?.(first) ?? true) && first !== undefined && (!isContextArgument(first) || forms.objectSource === true)
 			: typeof first === 'string' && mode !== 'function' || typeof first === 'function'
 				|| (forms.prepared?.(values) ?? (forms.objectSource && isPlainObject(first) && isContextArgument(values[1])));
 		if (source

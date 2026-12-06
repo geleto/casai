@@ -2,13 +2,13 @@ import { runtimeRun } from './fixtures/runtime-call.js';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { inspect, promisify } from 'node:util';
-import { createAgentUIStream, generateText, hasToolCall, isStepCount, NoObjectGeneratedError, NoOutputGeneratedError, Output, streamText, tool, ToolLoopAgent } from 'ai';
+import { createAgentUIStream, experimental_createSteering as createSteering, generateText, hasToolCall, isStepCount, NoObjectGeneratedError, NoOutputGeneratedError, Output, streamText, tool, ToolLoopAgent } from 'ai';
 import type { ModelMessage, OutputInterface, StopCondition, ToolExecutionOptions, ToolSet } from 'ai';
 import type { LanguageModelV3GenerateResult, LanguageModelV3StreamPart } from '@ai-sdk/provider';
 import { MockLanguageModelV3, convertArrayToReadableStream } from 'ai/test';
 import { z } from 'zod';
 import { generateTextWithResult as generatePrepared, generateToolOutput, streamTextWithResult as streamPrepared } from '../src/runtime/augment-result.js';
-import { create } from './cascada';
+import { create, ConfigError } from './cascada';
 import { mcpApprovalReplay } from './fixtures/openai-mcp.js';
 
 // Protocol tests start at the normalized internal boundary. Public entry-point ownership is tested below.
@@ -808,6 +808,7 @@ describe('LLMAgent tool completion boundary', () => {
 			});
 			assert.equal(result.output, 'answer');
 			assert.equal(result.steps.length, 1);
+			assert.equal(result.stoppedBy, withTool ? 'stop-condition' : 'model');
 			assert.equal(checks, Number(withTool));
 			assert.equal(result.toolResults.length, Number(withTool));
 		}
@@ -833,6 +834,92 @@ describe('LLMAgent tool completion boundary', () => {
 			assert.equal(executions, expectedSteps);
 			assert.equal(parses, 1);
 			assert.equal(checks, kind === 'predicate' || kind === 'array' ? 1 : 0);
+		});
+	}
+	it('rejects a nested result when the last allowed step leaves a steering correction unanswered', async () => {
+		const steering = createSteering();
+		let correction: ReturnType<typeof steering.queue> | undefined;
+		const model = mock({ content: [text('Ship to London')] });
+		const nested = create.LLMAgent.asTool({ model, prompt: 'Where should it go?', inputSchema: z.object({}), stopWhen: isStepCount(1),
+			prepareCall: request => ({ ...request, experimental_steering: steering }),
+			onStepEnd: () => { correction = steering.queue('Ship to Leeds'); },
+		});
+		await assert.rejects(async () => nested.execute({}, options),
+			error => NoOutputGeneratedError.isInstance(error) && error.message.includes('stop condition'));
+		const outcome = await correction;
+		assert.ok(outcome?.type === 'not-delivered');
+		assert.equal(outcome.reason, 'stop-condition');
+		assert.equal(model.doGenerateCalls.length, 1);
+	});
+	it('admits conversation state only at invocation, including inherited reusable settings', async () => {
+		const model = mock({ content: [text('answer')] });
+		for (const state of [{ messageHistory: conversation('old') }, { experimental_steering: createSteering() }]) {
+			for (const factory of [create.Config, create.LLMAgent]) {
+				for (const raw of [{ model, ...state }, Object.assign(Object.create(state) as object, { model })]) {
+					assert.throws(() => Reflect.apply(factory, undefined, [raw]), ConfigError);
+				}
+				assert.throws(() => Reflect.apply(factory, undefined, [{ model }, { config: state }]), ConfigError);
+			}
+		}
+		const calls = create.LLMAgent({ model, prompt: conversation('configured') });
+		assert.deepEqual((await calls()).messageHistory[0], conversation('configured')[0]);
+	});
+	it('keeps steering handles isolated across overlapping run and resume calls', async () => {
+		const model = mock({ content: [text('one')] }, { content: [text('two')] });
+		const agent = create.LLMAgent({ model, prompt: 'initial' });
+		const first = createSteering(), second = createSteering();
+		const receipts = [first.steer('first'), second.steer('second')];
+		const results = await Promise.all([agent.run({ experimental_steering: first }),
+			agent.resume(conversation('other'), { experimental_steering: second })]);
+		assert.deepEqual((await Promise.all(receipts)).map(r => r.type), ['delivered', 'delivered']);
+		assert.deepEqual(results.map(result => result.messageHistory.filter(m => m.role === 'user').map(m => m.content)),
+			[['initial', 'first'], ['other', 'second']]);
+	});
+	for (const streamed of [false, true]) for (const mode of ['explicit', 'omitted', 'replaced', 'supplied'] as const) {
+		it('saves delivered corrections before each reply, ' + mode + ', streaming=' + String(streamed), async () => {
+			const handle = createSteering(), other = createSteering();
+			const model = mock({ content: [text('London')] }, { content: [text('Leeds')] });
+			let receipt: ReturnType<typeof handle.queue> | undefined;
+			const factory = streamed ? create.LLMAgent.asStream : create.LLMAgent;
+			const agent = factory({ model, prompt: 'Ship to London', stopWhen: isStepCount(3),
+				prepareCall: ({ experimental_steering, ...request }) => ({ ...request,
+					...mode === 'supplied' ? { experimental_steering: handle } : mode === 'replaced' ? { experimental_steering: other } :
+						mode === 'explicit' ? { experimental_steering } : {} }),
+				onStepEnd: step => { if (step.stepNumber === 0) receipt = handle.queue('Ship to Leeds'); },
+			});
+			const result = await agent.run(mode === 'supplied' ? {} : { experimental_steering: handle });
+			const history = await result.messageHistory;
+			assert.equal((await receipt)?.type, 'delivered');
+			assert.deepEqual(history.map(message => message.role), ['user', 'assistant', 'user', 'assistant']);
+			assert.deepEqual(history[2], (await result.steps)[1].experimental_steeringMessages![0]);
+			const next = mock({ content: [text('ok')] });
+			await create.LLMAgent({ model: next }).resume(history);
+			assert.match(JSON.stringify(next.doGenerateCalls[0].prompt[2]), /Ship to Leeds/);
+		});
+	}
+	for (const streamed of [false, true]) for (const edit of ['undelivered', 'identical', 'reversed', 'repeat'] as const) {
+		it('resumes the SDK steering record despite prompt edits: ' + edit + ', streamed=' + String(streamed), async () => {
+			const handle = createSteering();
+			const corrections = edit === 'repeat' ? ['A', 'A'] : edit === 'reversed' ? ['A', 'B'] : [edit === 'identical' ? 'original' : 'drop'];
+			const model = mock({ content: [text('first')] }, { content: [text('second')] });
+			const factory = streamed ? create.LLMAgent.asStream : create.LLMAgent;
+			const agent = factory({ model, prompt: 'original', stopWhen: isStepCount(2),
+				onStepEnd(step) { if (step.stepNumber === 0) for (const message of corrections) void handle.steer(message); },
+				prepareStep({ stepNumber, messages }) {
+					if (!stepNumber || edit === 'repeat') return {};
+					const prefix = messages.slice(0, -corrections.length);
+					return { messages: edit === 'reversed' ? [...prefix, ...messages.slice(-2).reverse()] : prefix };
+				},
+			});
+			const result = await agent.run({ experimental_steering: handle });
+			const history = await result.messageHistory;
+			const record = (await result.steps)[1].experimental_steeringMessages ?? [];
+			assert.deepEqual(record, (edit === 'undelivered' ? [] : corrections).map(content => ({ role: 'user', content })));
+			assert.deepEqual(history.slice(2, -1), record);
+			const next = mock({ content: [text('ok')] });
+			await create.LLMAgent({ model: next }).resume(history);
+			const users = next.doGenerateCalls[0].prompt.filter(m => m.role === 'user').flatMap(m => m.content.flatMap(p => p.type === 'text' ? [p.text] : []));
+			assert.deepEqual(users, ['original', ...record.map(m => m.content)]);
 		});
 	}
 	for (const withTool of [false, true]) it(`accepts natural completion on the last allowed step, earlier tool=${withTool}`, async () => {
