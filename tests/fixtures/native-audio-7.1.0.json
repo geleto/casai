@@ -1,0 +1,18 @@
+{
+  "@seydx/node-av-darwin-arm64": "37d6a5f73c2aa9831e18f7e096c70ec378638226eab2e61f748e92ea4b8b8ebc",
+  "@seydx/node-av-darwin-x64": "a382cd60d1ba905836d92742537579845d09a5cb0e09c048167f77ce826bb9fc",
+  "@seydx/node-av-lgpl-darwin-arm64": "60b35487f550d65a7aedb639101a641b4a3ea390e4eb09c145a9183767b2f968",
+  "@seydx/node-av-lgpl-darwin-x64": "fa15851006316facc34c5977a86461826a86233eb286d29ffabde51714354f6c",
+  "@seydx/node-av-lgpl-linux-arm64": "6948ca9fdb1281c4b4ae3e270eb17aafd3ff03e76a2c4785e7592fa48fe9598e",
+  "@seydx/node-av-lgpl-linux-arm64-musl": "d366eb18bfc8a414829f5aeef14fa5bd3305b313a97aadbfb58cb587e012a364",
+  "@seydx/node-av-lgpl-linux-x64": "985109e8b6396846196d3bd5a4a71f4af9fd80d238c931eacd9ad272317ebde8",
+  "@seydx/node-av-lgpl-linux-x64-musl": "6afa4f6dc585d6910716bb5300edd05ac577fe188c20b43e12f5f6b07f06f197",
+  "@seydx/node-av-lgpl-win32-arm64-msvc": "a2e77a8a41526a183053efbb138c849f3b72a089061dbedecf31fd031ccf66b1",
+  "@seydx/node-av-lgpl-win32-x64-msvc": "90b3f0e12399ebf799018c59ea4713b91e0cf6d6aeea3f132fdc22140904b17f",
+  "@seydx/node-av-linux-arm64": "a22b0e8ca772ea1fda87e02458821bedefb6e652c500e6c7bce4b84aa9a23104",
+  "@seydx/node-av-linux-arm64-musl": "e2699fab03b289e122485d41520ab821c75d236907baa9a1551e32cbb29fadf9",
+  "@seydx/node-av-linux-x64": "f4c498d9045492a907314ff365725e8dececaeddeab1644204e4b6b99ee729f9",
+  "@seydx/node-av-linux-x64-musl": "417af3fa49631d5eb28560f57c74d3f3e4aea76d57e3e2fbb675143c1c7083d7",
+  "@seydx/node-av-win32-arm64-msvc": "32fd6c4bbbf3c4a6b8c3abf6b75f8110f837fed6b542d133783e1688b94e481f",
+  "@seydx/node-av-win32-x64-msvc": "fcf59ccb1bc86c6c42b8584d2df6bc0cff4ee41c09f7ec702c4a4cb4c63cf844"
+}
