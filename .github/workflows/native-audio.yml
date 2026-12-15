@@ -1,8 +1,6 @@
 name: Native audio release
 on:
   workflow_dispatch:
-  push:
-    branches: ['ci/native-audio/**']
 permissions:
   contents: read
 jobs:

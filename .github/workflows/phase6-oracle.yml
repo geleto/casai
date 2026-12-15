@@ -1,0 +1,43 @@
+name: Check independent Opus playback
+on:
+  push:
+    branches: ['ci/native-audio/phase6-20261215']
+    paths: ['.github/workflows/phase6-oracle.yml']
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install imageio-ffmpeg==0.8.1
+      - working-directory: tests/fixtures
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from subprocess import check_output
+          from array import array
+          import imageio_ffmpeg
+          ff = imageio_ffmpeg.get_ffmpeg_exe()
+          raw = Path('review-chrome-opus.webm').read_bytes()
+          cut = Path('review-chrome-opus-trimmed.webm').read_bytes()
+          start = cut.rindex(bytes.fromhex('75a284'))+3
+          half = cut[:start]+(500000).to_bytes(4,'big')+cut[start+4:]
+          for options in [[],['-cpuflags','0'],['-flags','+bitexact'],['-c:a','libopus'],['-c:a','libopus','-request_sample_fmt','flt']]:
+            for fmt,code in [('s16le','h'),('f32le','f')]:
+              def samples(recording):
+                Path('delivered.m4a').write_bytes(recording)
+                data = check_output([ff,'-v','error',*options,'-i','delivered.m4a','-f',fmt,'pipe:1'])
+                return array(code,data)
+              baseline = samples(raw)
+              for label,src,frames in [('same',raw,46080),('5ms',cut,45840),('0.5ms',half,46056)]:
+                current=samples(src)
+                diff = [(i,x,y,abs(x-y)) for i,(x,y) in enumerate(zip(current,baseline)) if x!=y]
+                print(options, fmt, label, 'frames',len(current)//2, 'delta',len(current)//2-frames, 'differ',len(diff), 'first',diff[:2], 'max',max((d[-1] for d in diff),default=0))
+          PY
