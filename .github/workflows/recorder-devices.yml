@@ -2,7 +2,7 @@ name: Qualify 6C recorder worker on devices
 on:
   push:
     branches: ['ci/native-audio/phase6-20261215']
-    paths: ['.github/workflows/recorder-devices.yml', '.github/actions/recorder-devices/**', 'tests/fixtures/recorder-devices/**', 'src/audio/**', 'scripts/*worker*', 'tests/fixtures/mediabunny-recorder-timing.patch']
+    paths: ['.github/workflows/recorder-devices.yml', '.github/actions/recorder-devices/**', 'tests/fixtures/recorder-devices/**', 'tests/fixtures/review-*', 'src/audio/**', 'scripts/*worker*', 'tests/fixtures/mediabunny-recorder-timing.patch']
   workflow_dispatch:
 permissions:
   contents: read

@@ -121,6 +121,8 @@ if (['allowed', 'shared', 'single'].includes(globalThis.workerMode)) {
   for (let i = 0; i < pcm.length; i += 2) { pcm[i] = .75; pcm[i + 1] = -.25; }
   const wav = await writeWav(new Uint8Array(pcm.buffer), { encoding: 'pcm_f32le', channels: 2, sampleRate: 48000 });
   if ((await create.Transcriber({ model, inputAudioFormat })(recording)).text !== 'heard') throw new Error('AudioBuffer transcription');
+  const prepared = create.Transcriber.loadsAudio({ model, inputAudioFormat });
+  if ((await prepared(new Blob([wav]))).text !== 'heard') throw new Error('Worker WAV transcription');
   const frame = document.body.appendChild(document.createElement('iframe'));
   try {
     const realm = frame.contentWindow;

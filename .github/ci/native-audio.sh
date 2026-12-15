@@ -2,7 +2,6 @@
 set -euo pipefail
 
 npm ci --no-audit --no-fund
-npm install --no-save --no-audit --no-fund playwright@1.61.0
 git diff --exit-code -- package.json package-lock.json
 install_peer() {
   mkdir -p "$1"
@@ -23,4 +22,6 @@ npm run test:matrix:native
 if [[ -z "${CASAI_REVIEW_CHROMIUM:-}" ]]; then
   npx --no-install playwright install chromium
 fi
-CASAI_RECORDER_BROWSER=chromium npm run test:package
+# Exercise the installed package and Chromium on each platform. The full recorder corpus
+# runs separately in browsers with the required WebCodecs configurations.
+npm run test:package
