@@ -72,11 +72,13 @@ function splitRecording(bytes, chunkSize = 113) {
   } }, { highWaterMark: 0 });
 }
 
-async function referencePcm(bytes, ...options) {
+async function referenceSamples(bytes, format, ...options) {
   const path = join(directory, 'delivered.m4a');
   await writeFile(path, bytes);
-  return execFileSync(referenceFfmpeg, ['-v', 'error', '-i', path, ...options, '-f', 's16le', 'pipe:1']);
+  return execFileSync(referenceFfmpeg, ['-v', 'error', '-i', path, ...options, '-f', format, 'pipe:1']);
 }
+
+const referencePcm = (bytes, ...options) => referenceSamples(bytes, 's16le', ...options);
 
 function comparePcm(actual, expected, tolerance) {
   assert.equal(actual.length, expected.length, 'PCM sample count');
@@ -557,8 +559,11 @@ test('Chrome recorder fragment joins preserve continuous samples and a real time
 test('a prepared WebM copy preserves the last block trim in both recorded channels', { skip: !referenceFfmpeg }, async () => {
   const original = await readFile(new URL('./review-chrome-opus.webm', import.meta.url));
   const trimmed = await readFile(new URL('./review-chrome-opus-trimmed.webm', import.meta.url));
-  const pcm = await referencePcm(original);
-  const frameBytes = 4; // Stereo PCM16 at 48 kHz.
+  // Compare decoded samples directly. ARM64's vector and scalar float-to-PCM16 conversions
+  // round differently when a fractional trim leaves a short final block.
+  const decode = bytes => referenceSamples(bytes, 'f32le');
+  const pcm = await decode(original);
+  const frameBytes = 2 * Float32Array.BYTES_PER_ELEMENT;
   assert.equal(pcm.length, 46080 * frameBytes);
   const { model, uploads } = captureMultipart();
   const ogg = { format: 'ogg', codec: 'libopus' }, wav = { format: 'wav', codec: 'pcm_s16le' };
@@ -567,7 +572,7 @@ test('a prepared WebM copy preserves the last block trim in both recorded channe
   fractional.writeInt32BE(500000, trimOffset + 3);
   for (const [recording, frames] of [[original, 46080], [trimmed, 45840], [fractional, 46056]]) {
     const expected = pcm.subarray(0, frames * frameBytes);
-    assert.ok((await referencePcm(recording)).equals(expected));
+    assert.ok((await decode(recording)).equals(expected), `Original trim must keep ${frames} stereo frames.`);
     const packets = (await readAudioPackets(recording)).map(packet => packet.data);
     for (const profile of [{ ...ogg, format: 'webm' }, ogg, { ...ogg, format: 'opus' }, { ...wav, alternatives: [ogg] }]) {
       const prepare = Transcriber.loadsAudio({ model, fileAudioTarget: profile });
@@ -576,7 +581,7 @@ test('a prepared WebM copy preserves the last block trim in both recorded channe
         const file = uploads.pop(), format = profile.format === 'webm' ? 'webm' : 'ogg';
         assert.equal(file.name, 'audio.' + format); assert.equal(file.mime, 'audio/' + format);
         assert.deepEqual((await readAudioPackets(file.audio)).map(packet => packet.data), packets);
-        assert.ok((await referencePcm(file.audio)).equals(expected), `Provider copy must play the first ${frames} stereo frames.`);
+        assert.ok((await decode(file.audio)).equals(expected), `Provider copy must play the first ${frames} stereo frames.`);
       }
     }
   }

@@ -1,0 +1,80 @@
+name: Qualify 6C recorder worker on devices
+on:
+  push:
+    branches: ['ci/native-audio/phase6-20261215']
+    paths: ['.github/workflows/recorder-devices.yml', '.github/actions/recorder-devices/**', 'tests/fixtures/recorder-devices/**', 'src/audio/**', 'scripts/*worker*', 'tests/fixtures/mediabunny-recorder-timing.patch']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  safari:
+    if: ${{ !contains(github.event.head_commit.message, '[extended-android]') }}
+    name: ${{ matrix.platform }} Safari
+    runs-on: xcode-27
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [macos, ios]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/recorder-devices
+      - name: Configure Safari
+        run: |
+          if test -d /Applications/Xcode_27.2.app; then sudo xcode-select -s /Applications/Xcode_27.2.app/Contents/Developer; fi
+          xcodebuild -version | tee "$RUNNER_TEMP/casai-xcode-version"
+          if [[ "${{ matrix.platform }}" == "ios" ]]; then
+            xcrun simctl list runtimes
+            brew tap meta/fb && brew trust meta/fb && brew install meta/fb/idb || echo "Using the XCUITest touch driver"
+            command -v xcodegen || brew install xcodegen
+            xcodegen generate --spec tests/fixtures/recorder-devices/ios-safari-ui/project.yml
+          else
+            sudo /usr/bin/safaridriver --enable
+          fi
+      - name: Exercise the browser and compare provider audio
+        run: python -u tests/fixtures/recorder-devices/run.py ${{ matrix.platform }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.platform }}-recorder-evidence
+          path: device-output/
+          retention-days: 30
+  android:
+    name: Android Chrome (API ${{ matrix.image }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJSON(contains(github.event.head_commit.message, '[extended-android]') && '["36.1","37.2"]' || '["36"]') }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/recorder-devices
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run the API 36 Chrome app
+        if: matrix.image == '36'
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 36
+          target: google_apis_playstore
+          arch: x86_64
+          profile: pixel_7
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: python -u tests/fixtures/recorder-devices/run.py android
+      - name: Exercise the newer Chrome app after Android's input service is ready
+        if: matrix.image != '36'
+        run: bash .github/ci/device-android.sh '${{ matrix.image }}'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-${{ matrix.image }}-recorder-evidence
+          path: device-output/
+          retention-days: 30

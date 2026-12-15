@@ -3,19 +3,10 @@ Casai's recorder and timing modifications are available under MPL-2.0.
 See tests/fixtures/LICENSE-Mediabunny.txt and tests/fixtures/THIRD_PARTY.md.
 
 diff --git a/src/codec-data.ts b/src/codec-data.ts
-index aad8f44..06a8074 100644
+index 91db877..e42b4c6 100644
 --- a/src/codec-data.ts
 +++ b/src/codec-data.ts
-@@ -6,7 +6,7 @@
-  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
-  */
- 
--import { AudioCodec, AVC_LEVEL_TABLE, DtsFourCc, VideoCodec, VP9_LEVEL_TABLE } from './codec';
-+import { AudioCodec, AVC_LEVEL_TABLE, DtsFourCc, OPUS_SAMPLE_RATE, VideoCodec, VP9_LEVEL_TABLE } from './codec';
- import {
- 	assert,
- 	assertNever,
-@@ -2434,6 +2434,26 @@ export const parseOpusTocByte = (packet: Uint8Array) => {
+@@ -2454,6 +2454,26 @@ export const parseOpusTocByte = (packet: Uint8Array) => {
  	};
  };
  
@@ -43,7 +34,7 @@ index aad8f44..06a8074 100644
  export const parseModesFromVorbisSetupPacket = (setupHeader: Uint8Array) => {
  	// Verify that this is a Setup header.
 diff --git a/src/codec.ts b/src/codec.ts
-index 0290eaf..3fc9afc 100644
+index dcd8660..1f3801b 100644
 --- a/src/codec.ts
 +++ b/src/codec.ts
 @@ -891,6 +891,14 @@ export const guessDescriptionForAudio = (decoderConfig: AudioDecoderConfig): Uin
@@ -183,10 +174,10 @@ index 45b1599..fb87a1c 100644
  			blockOffset,
  			blockSize: frame.blockSize,
 diff --git a/src/input-format.ts b/src/input-format.ts
-index 0374cc5..2c1415c 100644
+index 915c0c8..dc8db56 100644
 --- a/src/input-format.ts
 +++ b/src/input-format.ts
-@@ -733,6 +733,30 @@ export const HLS_FORMATS: InputFormat[] = [HLS, MP4, QTFF, MP3, ADTS, MPEG_TS];
+@@ -708,6 +708,30 @@ export const HLS_FORMATS: InputFormat[] = [HLS, MP4, QTFF, MP3, ADTS, MPEG_TS];
   * @public
   */
  export type InputFormatOptions = {
@@ -217,7 +208,7 @@ index 0374cc5..2c1415c 100644
  	/** ISOBMFF-specific configuration. */
  	isobmff?: IsobmffInputFormatOptions;
  	/** HLS-specific configuration. */
-@@ -745,6 +769,9 @@ export type InputFormatOptions = {
+@@ -720,6 +744,9 @@ export type InputFormatOptions = {
   * @public
   */
  export type IsobmffInputFormatOptions = {
@@ -227,7 +218,7 @@ index 0374cc5..2c1415c 100644
  	/**
  	 * A callback that gets invoked for each key ID required for sample content decryption. The key ID is provided as a
  	 * 32-character lowercase hexadecimal string.
-@@ -789,10 +816,34 @@ export const validateInputFormatOptions = (options: InputFormatOptions, prefix:
+@@ -764,10 +791,34 @@ export const validateInputFormatOptions = (options: InputFormatOptions, prefix:
  	if (!options || typeof options !== 'object') {
  		throw new TypeError(`${prefix}, when provided, must be an object.`);
  	}
@@ -335,7 +326,7 @@ index 26dc60d..c6e98b3 100644
  	declare _backing: InputAudioTrackBacking;
  
 diff --git a/src/isobmff/isobmff-demuxer.ts b/src/isobmff/isobmff-demuxer.ts
-index 8e35c21..e15c350 100644
+index 4681d36..d33b31b 100644
 --- a/src/isobmff/isobmff-demuxer.ts
 +++ b/src/isobmff/isobmff-demuxer.ts
 @@ -125,6 +125,7 @@ import { AC3_SAMPLE_RATES } from '../../shared/ac3-misc';
@@ -597,7 +588,7 @@ index 8e35c21..e15c350 100644
  							}
  						}
  					}
-@@ -550,6 +743,523 @@ export class IsobmffDemuxer extends Demuxer {
+@@ -550,6 +743,531 @@ export class IsobmffDemuxer extends Demuxer {
  		})();
  	}
  
@@ -792,9 +783,17 @@ index 8e35c21..e15c350 100644
 +					: lowercaseBoxName;
 +				track.frmaCodecString = null;
 +
-+				if (codecName === 'avc1' || codecName === 'avc3') {
++				if (
++					codecName === 'avc1' // AVC, parameter sets only in avcC
++					|| codecName === 'avc3' // AVC, parameter sets in avcC and possibly in-band too
++					|| codecName === 'aivx' // XAVC Intra with parameter sets in-band
++					|| codecName === 'xalg' // XAVC Long GOP
++					|| codecName === 'avlg' // Panasonic AVC-LongG
++				) {
 +					track.info.codec = 'avc';
-+					track.info.avcType = codecName === 'avc1' ? 1 : 3;
++					track.info.avcType = codecName === 'avc3' || codecName === 'aivx'
++						? 3
++						: 1;
 +				} else if (codecName === 'hvc1' || codecName === 'hev1') {
 +					track.info.codec = 'hevc';
 +					track.info.hevcType = codecName;
@@ -1121,7 +1120,7 @@ index 8e35c21..e15c350 100644
  	private async copyMetadataFromInitInput(initInput: Input) {
  		const initDemuxer = (await initInput._getDemuxer()) as IsobmffDemuxer;
  		if (initDemuxer.constructor !== IsobmffDemuxer) {
-@@ -619,17 +1329,7 @@ export class IsobmffDemuxer extends Demuxer {
+@@ -619,17 +1337,7 @@ export class IsobmffDemuxer extends Demuxer {
  			return internalTrack.sampleTable;
  		}
  
@@ -1140,7 +1139,7 @@ index 8e35c21..e15c350 100644
  		internalTrack.sampleTable = sampleTable;
  
  		if (internalTrack.sampleTableByteOffset === null) {
-@@ -651,6 +1351,11 @@ export class IsobmffDemuxer extends Demuxer {
+@@ -651,6 +1359,11 @@ export class IsobmffDemuxer extends Demuxer {
  			this.currentTrack = null;
  		}
  
@@ -1152,7 +1151,7 @@ index 8e35c21..e15c350 100644
  		const lastTimingEntry = last(sampleTable.sampleTimingEntries);
  		const lastChunkEntryIndex = binarySearchLessOrEqual(
  			sampleTable.sampleToChunk,
-@@ -824,7 +1529,6 @@ export class IsobmffDemuxer extends Demuxer {
+@@ -824,7 +1537,6 @@ export class IsobmffDemuxer extends Demuxer {
  			}
  		}
  
@@ -1160,7 +1159,7 @@ index 8e35c21..e15c350 100644
  	}
  
  	readFragment(startPos: number) {
-@@ -1065,62 +1769,14 @@ export class IsobmffDemuxer extends Demuxer {
+@@ -1065,62 +1777,14 @@ export class IsobmffDemuxer extends Demuxer {
  			}; break;
  
  			case 'trak': {
@@ -1230,7 +1229,7 @@ index 8e35c21..e15c350 100644
  			}; break;
  
  			case 'tkhd': {
-@@ -1160,48 +1816,7 @@ export class IsobmffDemuxer extends Demuxer {
+@@ -1160,48 +1824,7 @@ export class IsobmffDemuxer extends Demuxer {
  			}; break;
  
  			case 'elst': {
@@ -1280,7 +1279,7 @@ index 8e35c21..e15c350 100644
  			}; break;
  
  			case 'mdhd': {
-@@ -1304,268 +1919,7 @@ export class IsobmffDemuxer extends Demuxer {
+@@ -1304,276 +1927,7 @@ export class IsobmffDemuxer extends Demuxer {
  			}; break;
  
  			case 'stsd': {
@@ -1331,9 +1330,17 @@ index 8e35c21..e15c350 100644
 -							: lowercaseBoxName;
 -						track.frmaCodecString = null;
 -
--						if (codecName === 'avc1' || codecName === 'avc3') {
+-						if (
+-							codecName === 'avc1' // AVC, parameter sets only in avcC
+-							|| codecName === 'avc3' // AVC, parameter sets in avcC and possibly in-band too
+-							|| codecName === 'aivx' // XAVC Intra with parameter sets in-band
+-							|| codecName === 'xalg' // XAVC Long GOP
+-							|| codecName === 'avlg' // Panasonic AVC-LongG
+-						) {
 -							track.info.codec = 'avc';
--							track.info.avcType = codecName === 'avc1' ? 1 : 3;
+-							track.info.avcType = codecName === 'avc3' || codecName === 'aivx'
+-								? 3
+-								: 1;
 -						} else if (codecName === 'hvc1' || codecName === 'hev1') {
 -							track.info.codec = 'hevc';
 -							track.info.hevcType = codecName;
@@ -1550,7 +1557,7 @@ index 8e35c21..e15c350 100644
  			}; break;
  
  			case 'frma': {
-@@ -2097,252 +2451,16 @@ export class IsobmffDemuxer extends Demuxer {
+@@ -2105,252 +2459,16 @@ export class IsobmffDemuxer extends Demuxer {
  				track.info.numberOfChannels = numberOfChannels;
  			}; break;
  
@@ -1812,7 +1819,7 @@ index 8e35c21..e15c350 100644
  			}; break;
  
  			case 'mvex': {
-@@ -2378,49 +2496,7 @@ export class IsobmffDemuxer extends Demuxer {
+@@ -2386,49 +2504,7 @@ export class IsobmffDemuxer extends Demuxer {
  			}; break;
  
  			case 'tfra': {
@@ -1863,7 +1870,7 @@ index 8e35c21..e15c350 100644
  			}; break;
  
  			case 'moof': {
-@@ -3785,7 +3861,7 @@ abstract class IsobmffTrackBacking implements InputTrackBacking {
+@@ -3848,7 +3924,7 @@ abstract class IsobmffTrackBacking implements InputTrackBacking {
  			let currentFragment: Fragment | null = null;
  
  			if (!startFragment) {
@@ -1885,10 +1892,10 @@ index 6c3cab0..117778b 100644
  	Cluster = 0x1f43b675,
  	Timestamp = 0xe7,
 diff --git a/src/matroska/matroska-demuxer.ts b/src/matroska/matroska-demuxer.ts
-index 932df9d..7bef6cb 100644
+index c9891fa..d6b04f2 100644
 --- a/src/matroska/matroska-demuxer.ts
 +++ b/src/matroska/matroska-demuxer.ts
-@@ -15,6 +15,7 @@ import {
+@@ -16,6 +16,7 @@ import {
  	extractHevcDecoderConfigurationRecord,
  	extractProresCodecInfoFromPacket,
  	extractVp9CodecInfoFromPacket,
@@ -1896,7 +1903,7 @@ index 932df9d..7bef6cb 100644
  } from '../codec-data';
  import {
  	AacCodecInfo,
-@@ -70,6 +71,7 @@ import {
+@@ -71,6 +72,7 @@ import {
  	assertDefinedSize,
  	CODEC_STRING_MAP,
  	EBMLId,
@@ -1904,7 +1911,7 @@ index 932df9d..7bef6cb 100644
  	LEVEL_0_AND_1_EBML_IDS,
  	LEVEL_0_EBML_IDS,
  	LEVEL_1_EBML_IDS,
-@@ -129,6 +131,8 @@ type SeekEntry = {
+@@ -130,6 +132,8 @@ type SeekEntry = {
  
  type Cluster = {
  	segment: Segment;
@@ -1913,15 +1920,15 @@ index 932df9d..7bef6cb 100644
  	elementStartPos: number;
  	elementEndPos: number;
  	dataStartPos: number;
-@@ -161,6 +165,7 @@ enum BlockLacing {
+@@ -163,6 +167,7 @@ enum BlockLacing {
  }
  
  type ClusterBlock = {
 +	discardPadding?: number;
  	timestamp: number;
  	duration: number;
- 	isKeyFrame: boolean;
-@@ -286,6 +291,7 @@ export class MatroskaDemuxer extends Demuxer {
+ 	isKeyFrame: boolean; // Whether any of its frames is a key frame
+@@ -296,6 +301,7 @@ export class MatroskaDemuxer extends Demuxer {
  	currentTrack: InternalTrack | null = null;
  	currentCluster: Cluster | null = null;
  	currentBlock: ClusterBlock | null = null;
@@ -1929,7 +1936,7 @@ index 932df9d..7bef6cb 100644
  	currentBlockAdditional: {
  		addId: number;
  		data: Uint8Array | null;
-@@ -526,7 +532,7 @@ export class MatroskaDemuxer extends Demuxer {
+@@ -536,7 +542,7 @@ export class MatroskaDemuxer extends Demuxer {
  				if (slice) {
  					this.readContiguousElements(slice);
  				}
@@ -1938,7 +1945,7 @@ index 932df9d..7bef6cb 100644
  				// Metadata found at the beginning of the segment, great, let's parse it
  				if (id === EBMLId.Tags) {
  					this.currentSegment.tagsSeen = true;
-@@ -689,7 +695,34 @@ export class MatroskaDemuxer extends Demuxer {
+@@ -699,7 +705,34 @@ export class MatroskaDemuxer extends Demuxer {
  		this.currentSegment = null;
  	}
  
@@ -1974,7 +1981,7 @@ index 932df9d..7bef6cb 100644
  		if (segment.lastReadCluster?.elementStartPos === startPos) {
  			return segment.lastReadCluster;
  		}
-@@ -703,10 +736,22 @@ export class MatroskaDemuxer extends Demuxer {
+@@ -713,10 +746,22 @@ export class MatroskaDemuxer extends Demuxer {
  		assert(elementHeader);
  
  		const id = elementHeader.id;
@@ -2001,7 +2008,7 @@ index 932df9d..7bef6cb 100644
  
  		if (size === undefined) {
  			// The cluster's size is undefined (can happen in livestreamed files). We'd still like to know the size of
-@@ -725,13 +770,17 @@ export class MatroskaDemuxer extends Demuxer {
+@@ -735,13 +780,17 @@ export class MatroskaDemuxer extends Demuxer {
  		// Load the entire cluster, or whatever's left of it in case the file got cut off
  		let dataSlice = this.reader.requestSliceRange(dataStartPos, 0, size);
  		if (isThenable(dataSlice)) dataSlice = await dataSlice;
@@ -2020,7 +2027,7 @@ index 932df9d..7bef6cb 100644
  			trackData: new Map(),
  		};
  		if (dataSlice) {
-@@ -776,7 +825,10 @@ export class MatroskaDemuxer extends Demuxer {
+@@ -802,7 +851,10 @@ export class MatroskaDemuxer extends Demuxer {
  					const nextEntry = trackData.presentationTimestamps[i + 1]!;
  					currentBlock.duration = nextEntry.timestamp - currentBlock.timestamp;
  				} else if (currentBlock.duration === 0) {
@@ -2029,10 +2036,10 @@ index 932df9d..7bef6cb 100644
 +						currentBlock.duration = parseOpusTocByte(currentBlock.data).durationInSamples
 +							* segment.timestampFactor / OPUS_SAMPLE_RATE;
 +					} else if (track.defaultDuration != null) {
- 						if (currentBlock.lacing === BlockLacing.None) {
- 							currentBlock.duration = Math.round(track.defaultDuration);
- 						} else {
-@@ -833,7 +885,7 @@ export class MatroskaDemuxer extends Demuxer {
+ 						currentBlock.duration = Math.round(currentBlock.frames.length * track.defaultDuration);
+ 					}
+ 				}
+@@ -824,7 +876,7 @@ export class MatroskaDemuxer extends Demuxer {
  			const nextEntry = track.clusterPositionCache[insertionIndex + 1];
  
  			// Only remember it if the timestamp order matches the cluster position order
@@ -2041,7 +2048,7 @@ index 932df9d..7bef6cb 100644
  				(!previousEntry || previousEntry.elementStartPos < elementStartPos)
  				&& (!nextEntry || nextEntry.elementStartPos > elementStartPos)
  			) {
-@@ -846,7 +898,7 @@ export class MatroskaDemuxer extends Demuxer {
+@@ -837,7 +889,7 @@ export class MatroskaDemuxer extends Demuxer {
  		}
  
  		segment.lastReadCluster = cluster;
@@ -2050,15 +2057,7 @@ index 932df9d..7bef6cb 100644
  			elementEndPos: cluster.elementEndPos,
  			trackIds: new Set(cluster.trackData.keys()),
  		});
-@@ -999,6 +1051,7 @@ export class MatroskaDemuxer extends Demuxer {
- 					decoded: originalBlock.decoded,
- 					postProcessed: false,
- 					mainAdditional: originalBlock.mainAdditional,
-+					discardPadding: originalBlock.discardPadding,
- 				});
- 			}
- 		}
-@@ -1836,11 +1889,17 @@ export class MatroskaDemuxer extends Demuxer {
+@@ -1818,11 +1870,17 @@ export class MatroskaDemuxer extends Demuxer {
  			case EBMLId.BlockGroup: {
  				if (!this.currentCluster) break;
  
@@ -2076,15 +2075,15 @@ index 932df9d..7bef6cb 100644
  			case EBMLId.Block: {
  				if (!this.currentCluster) break;
  
-@@ -2577,6 +2636,7 @@ abstract class MatroskaTrackBacking implements InputTrackBacking {
- 		const duration = block.duration / segment.timestampFactor;
+@@ -2709,6 +2767,7 @@ abstract class MatroskaTrackBacking implements InputTrackBacking {
+ 		const duration = (getBlockFrameTimestamp(block, frameIndex + 1) - frameTimestamp) / segment.timestampFactor;
  
  		const sideData: EncodedPacketSideData = {};
 +		if (block.discardPadding) Logging._warn('Matroska DiscardPadding cannot be preserved.');
- 		if (block.mainAdditional && this.internalTrack.info?.type === 'video' && this.internalTrack.info.alphaMode) {
+ 		if (block.mainAdditional && info?.type === 'video' && info.alphaMode) {
  			sideData.alpha = options.metadataOnly ? PLACEHOLDER_DATA : block.mainAdditional;
  			sideData.alphaByteLength = block.mainAdditional.byteLength;
-@@ -2674,6 +2734,7 @@ abstract class MatroskaTrackBacking implements InputTrackBacking {
+@@ -2812,6 +2871,7 @@ abstract class MatroskaTrackBacking implements InputTrackBacking {
  			}
  
  			const scanStartPos = currentCluster ? currentCluster.elementStartPos : currentPos;
@@ -2092,7 +2091,7 @@ index 932df9d..7bef6cb 100644
  
  			while (
  				(segment.elementEndPos === null || currentPos <= segment.elementEndPos - MIN_HEADER_SIZE)
-@@ -2703,6 +2764,7 @@ abstract class MatroskaTrackBacking implements InputTrackBacking {
+@@ -2841,6 +2901,7 @@ abstract class MatroskaTrackBacking implements InputTrackBacking {
  
  				const elementStartPos = currentPos;
  				const elementHeader = readElementHeader(slice);
@@ -2100,7 +2099,7 @@ index 932df9d..7bef6cb 100644
  
  				if (segment.elementEndPos === null && elementHeader && LEVEL_0_EBML_IDS.includes(elementHeader.id)) {
  					// A new file or segment begins here, so we now know where this segment ends. The new segment is
-@@ -2714,7 +2776,7 @@ abstract class MatroskaTrackBacking implements InputTrackBacking {
+@@ -2852,7 +2913,7 @@ abstract class MatroskaTrackBacking implements InputTrackBacking {
  
  				if (
  					!elementHeader
@@ -2109,7 +2108,7 @@ index 932df9d..7bef6cb 100644
  				) {
  					// There's an element here that shouldn't be here. Might be garbage. In this case, let's
  					// try and resync to the next valid element.
-@@ -2737,8 +2799,9 @@ abstract class MatroskaTrackBacking implements InputTrackBacking {
+@@ -2875,8 +2936,9 @@ abstract class MatroskaTrackBacking implements InputTrackBacking {
  				let size = elementHeader.size;
  				const dataStartPos = slice.filePos;
  
@@ -2122,7 +2121,7 @@ index 932df9d..7bef6cb 100644
  					// instead
  					size = currentCluster.elementEndPos - dataStartPos;
 diff --git a/src/media-sink.ts b/src/media-sink.ts
-index 91f5b43..374d7da 100644
+index 38827f7..d282203 100644
 --- a/src/media-sink.ts
 +++ b/src/media-sink.ts
 @@ -6,7 +6,9 @@
@@ -2153,7 +2152,7 @@ index 91f5b43..374d7da 100644
  	abstract close(): void;
  }
  
-@@ -630,7 +633,7 @@ export abstract class BaseMediaSampleSink<
+@@ -633,7 +636,7 @@ export abstract class BaseMediaSampleSink<
  			await packets.return();
  
  			if (!terminated && !this._track.input._disposed) {
@@ -2162,7 +2161,7 @@ index 91f5b43..374d7da 100644
  			}
  
  			if (!firstSampleQueued && lastSample) {
-@@ -2403,6 +2406,17 @@ export class CanvasSink {
+@@ -2439,6 +2442,17 @@ export class CanvasSink {
  
  class AudioDecoderWrapper extends DecoderWrapper<AudioSample> {
  	decoder: AudioDecoder | null = null;
@@ -2180,7 +2179,7 @@ index 91f5b43..374d7da 100644
  
  	customDecoder: CustomAudioDecoder | null = null;
  	customDecoderCallSerializer = new CallSerializer();
-@@ -2424,6 +2438,7 @@ class AudioDecoderWrapper extends DecoderWrapper<AudioSample> {
+@@ -2460,6 +2474,7 @@ class AudioDecoderWrapper extends DecoderWrapper<AudioSample> {
  		onError: (error: unknown) => unknown,
  		codec: AudioCodec,
  		decoderConfig: AudioDecoderConfig,
@@ -2188,7 +2187,7 @@ index 91f5b43..374d7da 100644
  	) {
  		super(onSample, onError);
  
-@@ -2434,6 +2449,10 @@ class AudioDecoderWrapper extends DecoderWrapper<AudioSample> {
+@@ -2470,6 +2485,10 @@ class AudioDecoderWrapper extends DecoderWrapper<AudioSample> {
  		const opusPreSkip = codec === 'opus' && decoderConfig.description
  			? parseOpusIdentificationHeader(toUint8Array(decoderConfig.description)).preSkip / OPUS_SAMPLE_RATE
  			: 0;
@@ -2199,7 +2198,7 @@ index 91f5b43..374d7da 100644
  
  		const sampleHandler = (sample: AudioSample) => {
  			if (sample.numberOfFrames === 0) {
-@@ -2466,6 +2485,43 @@ class AudioDecoderWrapper extends DecoderWrapper<AudioSample> {
+@@ -2502,6 +2521,43 @@ class AudioDecoderWrapper extends DecoderWrapper<AudioSample> {
  			const sampleRate = decoderConfig.sampleRate;
  			sample.setTimestamp(Math.round(preciseTimestamp * sampleRate) / sampleRate);
  
@@ -2243,7 +2242,7 @@ index 91f5b43..374d7da 100644
  			onSample(sample);
  		};
  
-@@ -2526,6 +2582,19 @@ class AudioDecoderWrapper extends DecoderWrapper<AudioSample> {
+@@ -2562,6 +2618,19 @@ class AudioDecoderWrapper extends DecoderWrapper<AudioSample> {
  	}
  
  	decode(packet: EncodedPacket) {
@@ -2263,7 +2262,7 @@ index 91f5b43..374d7da 100644
  		if (this.customDecoder) {
  			this.customDecoderQueueSize++;
  			void this.customDecoderCallSerializer
-@@ -2538,6 +2607,23 @@ class AudioDecoderWrapper extends DecoderWrapper<AudioSample> {
+@@ -2574,6 +2643,23 @@ class AudioDecoderWrapper extends DecoderWrapper<AudioSample> {
  		} else {
  			assert(this.decoder);
  
@@ -2287,7 +2286,7 @@ index 91f5b43..374d7da 100644
  			if (this.packetsSinceFlush === 0) {
  				this.inputTimestampShift = -packet.timestamp;
  			}
-@@ -2554,7 +2640,13 @@ class AudioDecoderWrapper extends DecoderWrapper<AudioSample> {
+@@ -2590,7 +2676,13 @@ class AudioDecoderWrapper extends DecoderWrapper<AudioSample> {
  		}
  	}
  
@@ -2302,7 +2301,7 @@ index 91f5b43..374d7da 100644
  		if (this.customDecoder) {
  			await this.customDecoderCallSerializer.call(() => this.customDecoder!.flush());
  		} else {
-@@ -2563,6 +2655,11 @@ class AudioDecoderWrapper extends DecoderWrapper<AudioSample> {
+@@ -2599,6 +2691,11 @@ class AudioDecoderWrapper extends DecoderWrapper<AudioSample> {
  		}
  
  		this.currentTimestamp = null;
@@ -2314,7 +2313,7 @@ index 91f5b43..374d7da 100644
  		this.expectedFirstTimestamp = null;
  		this.packetsSinceFlush = 0;
  		this.inputTimestampShift = 0;
-@@ -2595,14 +2692,13 @@ class PcmAudioDecoderWrapper extends DecoderWrapper<AudioSample> {
+@@ -2631,14 +2728,13 @@ class PcmAudioDecoderWrapper extends DecoderWrapper<AudioSample> {
  	outputFormat: 'u8' | 's16' | 's32' | 'f32';
  	writeOutputValue: (view: DataView, byteOffset: number, value: number) => void;
  
@@ -2331,7 +2330,7 @@ index 91f5b43..374d7da 100644
  	) {
  		super(onSample, onError);
  
-@@ -2745,23 +2841,21 @@ class PcmAudioDecoderWrapper extends DecoderWrapper<AudioSample> {
+@@ -2781,23 +2877,21 @@ class PcmAudioDecoderWrapper extends DecoderWrapper<AudioSample> {
  			this.writeOutputValue(outputView, outputIndex, value);
  		}
  
@@ -2363,7 +2362,7 @@ index 91f5b43..374d7da 100644
  			_doNotCopy: true,
  		});
  
-@@ -2769,7 +2863,7 @@ class PcmAudioDecoderWrapper extends DecoderWrapper<AudioSample> {
+@@ -2805,7 +2899,7 @@ class PcmAudioDecoderWrapper extends DecoderWrapper<AudioSample> {
  	}
  
  	async flush() {
@@ -2372,7 +2371,7 @@ index 91f5b43..374d7da 100644
  	}
  
  	close() {
-@@ -2818,9 +2912,11 @@ export class AudioSampleSink extends BaseMediaSampleSink<AudioSample> {
+@@ -2854,9 +2948,11 @@ export class AudioSampleSink extends BaseMediaSampleSink<AudioSample> {
  		assert(codec && decoderConfig);
  
  		if ((PCM_AUDIO_CODECS as readonly string[]).includes(decoderConfig.codec)) {

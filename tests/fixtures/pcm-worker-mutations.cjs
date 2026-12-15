@@ -43,7 +43,7 @@ const mutations = [
 const selected = mutations.filter(([name]) => filter.test(name));
 assert(selected.length, 'No PCM mutations matched.');
 function run(pattern, mutated = false, files = ['tests/AudioPreparation.unit.test.ts', 'tests/PcmWorkers.unit.test.ts', 'tests/Phase6Audio.unit.test.ts']) {
-  const generated = spawnSync(process.execPath, ['scripts/build-audio-workers.mjs'], { cwd: temporary, encoding: 'utf8' });
+  const generated = spawnSync(process.execPath, ['scripts/build-audio-workers.mjs', '--node-only'], { cwd: temporary, encoding: 'utf8' });
   assert.equal(generated.status, 0, generated.stdout + generated.stderr);
   const result = spawnSync(process.execPath, [path.join(workspace, 'node_modules/mocha/bin/mocha.js'), '--no-config',
     '--node-option', 'import=tsx/esm', '--node-option', 'conditions=casai-source', '--timeout', '15000', '--reporter', 'dot', '--fail-zero',

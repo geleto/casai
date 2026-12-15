@@ -113,7 +113,7 @@ const reviewMutations = [
 const selected = [...mutations, ...reviewMutations].filter(([name]) => new RegExp(process.argv[2] ?? '').test(name));
 assert(selected.length > 0, 'No matching native mutations.');
 function run(pattern, mutated = false, invert = false, review = false) {
-  const generated = spawnSync(process.execPath, ['scripts/build-audio-workers.mjs'], { cwd: temporary, encoding: 'utf8' });
+  const generated = spawnSync(process.execPath, ['scripts/build-audio-workers.mjs', '--node-only'], { cwd: temporary, encoding: 'utf8' });
   assert.equal(generated.status, 0, generated.stdout + generated.stderr);
   const args = review ? ['--import', 'tsx/esm', '--conditions=casai-source', '--test', '--test-reporter=tap',
     '--test-name-pattern', pattern, 'tests/fixtures/phase6-ab-evaluation.mjs'] : [path.join(workspace, 'node_modules/mocha/bin/mocha.js'), '--no-config',

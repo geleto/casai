@@ -1,0 +1,12 @@
+Mediabunny 1.66.8, Copyright (c) 2026-present, Vanilagy and contributors.
+https://github.com/Vanilagy/mediabunny/tree/4a470008c6ec73c0ae614d7446e84374f78770ac
+
+Casai modifies the container readers, track and packet timing, streaming
+input and sample delivery for recorded audio. The source in src/ and
+shared/ is covered by the Mozilla Public License 2.0. See LICENSE.
+
+The Casai build uses the pinned npm source, adds the upstream shared/
+files and tsconfig.json omitted from that package, and applies
+tests/fixtures/mediabunny-recorder-timing.patch before bundling.
+The installed dist/vendor/mediabunny/ directory contains that exact
+modified source. No patching is required by applications.

@@ -1,10 +1,10 @@
-// Qualify a candidate browser decoder before adding it to Casai's distributed worker.
+// Exercise the exact decoder sources bundled in Casai, or compare a different upstream build.
 // CASAI_MEDIABUNNY_ENTRY can name its published ESM entry or a checkout's src/index.ts.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { createRequire } from 'node:module';
+import { chromium, firefox } from 'playwright';
 import { resolve } from 'node:path';
 import { after, before, test } from 'node:test';
 import { build } from 'esbuild';
@@ -12,8 +12,7 @@ import { coarseClockPcm, fragmentedPcm, pcmWave } from './pcm-recordings.mjs';
 
 let server, browser, page;
 before(async () => {
-  const entry = process.env.CASAI_MEDIABUNNY_ENTRY;
-  assert.ok(entry, 'Set CASAI_MEDIABUNNY_ENTRY to the Mediabunny build under qualification.');
+  const entry = process.env.CASAI_MEDIABUNNY_ENTRY ?? 'dist/vendor/mediabunny/src/index.ts';
   const script = await build({ stdin: { contents: `
     import { Input, BufferSource, BlobSource, ReadableStreamSource, OGG, MP4, QTFF, MATROSKA, WEBM, WAVE, AudioSampleSink } from 'mediabunny';
     self.onmessage = async ({ data: { bytes, form, strictWave, skipMovieTags } }) => {
@@ -45,7 +44,6 @@ before(async () => {
     res.end(req.url === '/worker.js' ? script.outputFiles[0].contents : '<title>Recorder qualification</title>');
   });
   await new Promise(done => server.listen(0, '127.0.0.1', done));
-  const { chromium, firefox } = createRequire(import.meta.resolve('cascada-engine'))('playwright');
   const name = process.env.CASAI_RECORDER_BROWSER ?? 'chrome';
   browser = name === 'firefox' ? await firefox.launch() : await chromium.launch({ channel: name });
   page = await browser.newPage();

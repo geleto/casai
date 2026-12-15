@@ -1,4 +1,4 @@
-// Pre-integration codec worker. Bundle against the candidate under qualification.
+// The recording worker opens containers only for explicit browser audio preparation.
 import { Input, BufferSource, BlobSource, ReadableStreamSource, UrlSource, AudioSampleSink, EncodedPacketSink, Conversion, Output,
   StreamTarget, WebMOutputFormat, Mp4OutputFormat, WavOutputFormat, MP4, QTFF, WEBM, MATROSKA, OGG, WAVE, FLAC, MP3,
   PCM_AUDIO_CODECS, UnsupportedInputFormatError, Logging, LogLevel } from 'mediabunny';
