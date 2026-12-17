@@ -89,7 +89,7 @@ export function readWav(audio: AudioBytes, maxHeaders?: number, fileSize?: numbe
 	const bytes = bytesOf(audio);
 	const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 	const tag = (offset: number) => String.fromCharCode(...bytes.subarray(offset, offset + 4));
-	const invalid = () => new ValidationError('Invalid or unsupported PCM WAV container. Use .loadsAudio in Node.js for other WAV encodings.');
+	const invalid = () => new ValidationError('Invalid or unsupported PCM WAV container. Use .loadsAudio for supported recordings or supply decoded PCM.');
 	if (bytes.length < 12 || tag(0) !== 'RIFF' || tag(8) !== 'WAVE') throw invalid();
 	const riffSize = view.getUint32(4, true);
 	const openRiff = riffSize === 0 || riffSize === 0xffffffff;

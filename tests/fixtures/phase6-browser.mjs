@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import { launchRecorderBrowser } from './recorder-browser.mjs';
 import { createServer } from 'node:http';
 import { dirname, resolve, join } from 'node:path';
 
@@ -120,6 +121,8 @@ if (['allowed', 'shared', 'single'].includes(globalThis.workerMode)) {
   for (let i = 0; i < pcm.length; i += 2) { pcm[i] = .75; pcm[i + 1] = -.25; }
   const wav = await writeWav(new Uint8Array(pcm.buffer), { encoding: 'pcm_f32le', channels: 2, sampleRate: 48000 });
   if ((await create.Transcriber({ model, inputAudioFormat })(recording)).text !== 'heard') throw new Error('AudioBuffer transcription');
+  const prepared = create.Transcriber.loadsAudio({ model, inputAudioFormat });
+  if ((await prepared(new Blob([wav]))).text !== 'heard') throw new Error('Worker WAV transcription');
   const frame = document.body.appendChild(document.createElement('iframe'));
   try {
     const realm = frame.contentWindow;
@@ -179,10 +182,9 @@ const loaded = create.Transcriber.loadsAudio({ model: preflightModel, inputAudio
 for (const call of [() => loaded(samples), () => loaded(new File([samples], 'audio.wav'))]) {
   let failure;
   try { await call(); } catch (error) { failure = error; }
-  const hasCodec = ${process.env.CASAI_PACKED_RECORDER === '1'};
-  if (hasCodec && globalThis.workerMode === 'blocked') {
+  if (globalThis.workerMode === 'blocked') {
     if (!(failure instanceof Error) || !/worker|content security/i.test(failure.message)) throw failure ?? new Error('Expected worker startup failure');
-  } else if (!(failure instanceof (hasCodec && globalThis.workerMode !== 'unavailable' ? ValidationError : ConfigError))) {
+  } else if (!(failure instanceof (globalThis.workerMode !== 'unavailable' ? ValidationError : ConfigError))) {
     throw failure ?? new Error('Expected rejection for undescribed bytes');
   }
 }
@@ -195,12 +197,9 @@ assert(!inputs.some(name => /node_modules\/node-av|audio\/native\.[jt]s|pcm-work
 assert(inputs.some(name => /cascada.*browser\/index\.js/.test(name)), 'Use Cascada browser exports');
 await mkdir('.cache/phase6-browser', { recursive: true });
 await writeFile('.cache/phase6-browser/bundle.js', result.outputFiles[0].text);
-// Reuse the linked engine's existing browser-test installation, without adding a runtime dependency.
-const engineRequire = createRequire(import.meta.resolve('cascada-engine'));
-const { chromium } = engineRequire('playwright');
 const recordings = new Map(await Promise.all(Object.keys(recorders).map(async name =>
   ['/' + name, await readFile(new URL(name, import.meta.url))])));
-const browser = await chromium.launch({ headless: true, executablePath: process.env.CASAI_REVIEW_CHROMIUM });
+const browser = await launchRecorderBrowser({ chromiumOnly: true });
 const server = createServer((request, response) => {
   if (recordings.has(request.url)) {
     response.end(recordings.get(request.url));

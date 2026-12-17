@@ -1,3 +1,5 @@
+import { recorderManifest, stageDistribution } from '../../scripts/build-recording-worker.mjs';
+import { checkNativeLicense } from './native-license.mjs';
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
@@ -84,6 +86,44 @@ export default [{ files: ['**/*.js'], rules: {} }, { files: ['**/*.ts'],
   assert.equal(await lint(root), 1, 'An unchanged failing check must run again');
   assert.equal(readFileSync(stamp, 'utf8'), saved);
   assert.equal(readFileSync(consumer, 'utf8'), source);
+});
+
+test('the decoder distribution replaces stale content and preserves an identical snapshot', async () => {
+  const root = workspace(), output = join(root, 'dist/vendor/mediabunny');
+  const index = put(output, 'src/index.ts', 'tampered');
+  put(output, 'src/obsolete.ts', 'obsolete');
+  const expected = { 'src/index.ts': 'real', 'shared/helper.ts': 'required' };
+  async function build() {
+    const scratch = mkdtempSync(join(root, 'build-')), source = join(scratch, 'source');
+    for (const [name, content] of Object.entries(expected)) put(source, name, content);
+    const manifest = recorderManifest(source);
+    await stageDistribution(source, scratch, root);
+    assert.deepEqual(recorderManifest(output), manifest);
+  }
+  await build();
+  utimesSync(index, 1000000, 1000000);
+  const stamp = statSync(index).mtimeMs;
+  await build();
+  assert.equal(statSync(index).mtimeMs, stamp);
+});
+
+test('native license files cannot exchange headings even when LGPL includes GPL', () => {
+  const gpl = 'GNU GENERAL PUBLIC LICENSE\nVersion 3, 29 June 2007';
+  const lgpl = 'GNU LESSER GENERAL PUBLIC LICENSE\nVersion 3, 29 June 2007\n' + gpl;
+  checkNativeLicense('GPL-3.0.txt', gpl);
+  checkNativeLicense('LGPL-3.0.txt', lgpl);
+  assert.throws(() => checkNativeLicense('GPL-3.0.txt', lgpl), /Wrong license text/);
+  assert.throws(() => checkNativeLicense('LGPL-3.0.txt', gpl), /Wrong license text/);
+});
+
+test('every audio mutation still targets one location in the current source', () => {
+  // Catch drift without requiring node-av, FFmpeg or the isolated fault runs.
+  const require = createRequire(import.meta.url);
+  const mutations = [...require('./pcm-worker-mutations.cjs'), ...require('./phase6-native-mutations.cjs')];
+  for (const { name, file, before } of mutations) {
+    const source = readFileSync(new URL('../../src/audio/' + file, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+    assert.equal(source.split(before).length - 1, 1, `Expected one target for ${name} in ${file}`);
+  }
 });
 
 test('guide extraction preserves unchanged generated files and their timestamps', () => {

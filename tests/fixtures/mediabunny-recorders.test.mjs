@@ -1,10 +1,10 @@
-// Qualify a candidate browser decoder before adding it to Casai's distributed worker.
+// Exercise the exact decoder sources bundled in Casai, or compare a different upstream build.
 // CASAI_MEDIABUNNY_ENTRY can name its published ESM entry or a checkout's src/index.ts.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { createRequire } from 'node:module';
+import { launchRecorderBrowser } from './recorder-browser.mjs';
 import { resolve } from 'node:path';
 import { after, before, test } from 'node:test';
 import { build } from 'esbuild';
@@ -12,19 +12,19 @@ import { coarseClockPcm, fragmentedPcm, pcmWave } from './pcm-recordings.mjs';
 
 let server, browser, page;
 before(async () => {
-  const entry = process.env.CASAI_MEDIABUNNY_ENTRY;
-  assert.ok(entry, 'Set CASAI_MEDIABUNNY_ENTRY to the Mediabunny build under qualification.');
+  const entry = process.env.CASAI_MEDIABUNNY_ENTRY ?? 'dist/vendor/mediabunny/src/index.ts';
   const script = await build({ stdin: { contents: `
-    import { Input, BufferSource, BlobSource, ReadableStreamSource, OGG, MP4, QTFF, MATROSKA, WEBM, WAVE, AudioSampleSink } from 'mediabunny';
-    self.onmessage = async ({ data: { bytes, form, strictWave, skipMovieTags } }) => {
+    import { Input, BufferSource, BlobSource, ReadableStreamSource, OGG, MP4, QTFF, MATROSKA, WEBM, WAVE, FLAC, AudioSampleSink } from 'mediabunny';
+    self.onmessage = async ({ data: { bytes, form, strictWave, skipMovieTags, strict } }) => {
       let offset = 0;
       const source = form === 'bytes' ? new BufferSource(bytes) : form === 'blob' ? new BlobSource(new Blob([bytes]))
         : new ReadableStreamSource(new ReadableStream({ pull(c) {
           if (offset === bytes.length) return c.close();
           const chunk = bytes.subarray(offset, offset + 421); offset += chunk.length; c.enqueue(chunk);
         } }), { maxCacheSize: 65536 });
-      const input = new Input({ formats: [OGG, MP4, QTFF, MATROSKA, WEBM, WAVE], source,
-        formatOptions: { wave: { requireCompleteData: strictWave }, isobmff: { skipMetadataTags: skipMovieTags } } });
+      const input = new Input({ formats: [OGG, MP4, QTFF, MATROSKA, WEBM, WAVE, FLAC], source,
+        formatOptions: { flac: { requireCompleteData: strict }, wave: { requireCompleteData: strictWave }, isobmff: { skipMetadataTags: skipMovieTags, requireCompleteData: strict },
+          matroska: { progressiveOpus: strict, requireCompleteData: strict }, ogg: { requireCompleteData: strict } } });
       try {
         const track = await input.getPrimaryAudioTrack(), blocks = [];
         const firstPacketTime = skipMovieTags === undefined ? undefined : await track.getFirstTimestamp();
@@ -45,26 +45,24 @@ before(async () => {
     res.end(req.url === '/worker.js' ? script.outputFiles[0].contents : '<title>Recorder qualification</title>');
   });
   await new Promise(done => server.listen(0, '127.0.0.1', done));
-  const { chromium, firefox } = createRequire(import.meta.resolve('cascada-engine'))('playwright');
-  const name = process.env.CASAI_RECORDER_BROWSER ?? 'chrome';
-  browser = name === 'firefox' ? await firefox.launch() : await chromium.launch({ channel: name });
+  browser = await launchRecorderBrowser();
   page = await browser.newPage();
   await page.goto('http://127.0.0.1:' + server.address().port);
-  console.log(name, browser.version());
+  console.log(browser.browserType().name(), browser.version());
 });
 after(async () => {
   await browser?.close();
   if (server) await new Promise(done => server.close(done));
 });
 
-async function samples(bytes, form, rate = 48000, strictWave = false, skipMovieTags) {
-  return page.evaluate(async ({ bytes, form, rate, strictWave, skipMovieTags }) => {
+async function samples(bytes, form, rate = 48000, strictWave = false, skipMovieTags, strict = false) {
+  return page.evaluate(async ({ bytes, form, rate, strictWave, skipMovieTags, strict }) => {
     const worker = new Worker('/worker.js');
     try {
       const { blocks, error, firstPacketTime } = await new Promise((resolve, reject) => {
         worker.onmessage = event => resolve(event.data);
         worker.onerror = event => reject(Error(event.message));
-        worker.postMessage({ bytes: Uint8Array.fromBase64(bytes), form, strictWave, skipMovieTags });
+        worker.postMessage({ bytes: Uint8Array.fromBase64(bytes), form, strictWave, skipMovieTags, strict });
       });
       if (error) throw Error(error);
       const gaps = [], pcm = [];
@@ -80,7 +78,7 @@ async function samples(bytes, form, rate = 48000, strictWave = false, skipMovieT
       for (const block of pcm) { joined.set(block, offset); offset += block.length; }
       return { start: blocks[0]?.start, end, gaps, firstPacketTime, pcm: new Uint8Array(joined.buffer).toBase64() };
     } finally { worker.terminate(); }
-  }, { bytes: bytes.toString('base64'), form, rate, strictWave, skipMovieTags });
+  }, { bytes: bytes.toString('base64'), form, rate, strictWave, skipMovieTags, strict });
 }
 
 const fixture = name => readFile(new URL(name, import.meta.url));
@@ -114,6 +112,25 @@ test('incremental movie metadata retains timing tags past a descriptive leaf lar
   }
 });
 for (const form of ['bytes', 'blob', 'stream']) {
+  test(`strict recorder reads reject partial samples and corrupt endpoints (${form})`, async () => {
+    for (const [name, message] of [['review-chrome-aac.mp4', /Incomplete MP4 sample/],
+      ['review-chrome-opus.webm', /Incomplete Matroska recording block/]]) {
+      const original = await fixture(name);
+      await assert.rejects(samples(original.subarray(0, -1), form, 48000, false, true, true), message);
+    }
+    const movie = await fixture('review-safari-aac.mp4');
+    await assert.rejects(samples(movie.subarray(0, movie.lastIndexOf('moof') + 12), form, 48000, false, true, true),
+      /Incomplete MP4 fragment/);
+    const webm = await fixture('review-android-chrome-open-cluster.webm');
+    await assert.rejects(samples(Buffer.concat([webm, Buffer.of(0xa3)]), form, 48000, false, true, true),
+      /Incomplete Matroska recording block/);
+    const flac = await fixture('browser-spoken.flac');
+    flac[flac.length - 1] ^= 1;
+    await assert.rejects(samples(flac, form, 22050, false, true, true), /Incomplete or damaged FLAC frame/);
+    const ogg = await fixture('review-firefox-opus.ogg');
+    ogg[ogg.lastIndexOf('OggS') + 7] ^= 2;
+    await assert.rejects(samples(ogg, form, 48000, false, true, true), /Invalid Ogg page checksum/);
+  });
   test(`strict WAVE reads reject a short data chunk and the default returns the available frames (${form})`, async () => {
     const pcm = Buffer.alloc(8520, 3), short = pcmWave(pcm).subarray(0, -400);
     const available = await samples(short, form, 8000);

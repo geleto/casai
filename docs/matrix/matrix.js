@@ -109,7 +109,7 @@ const choices = {
   loadTemplate: { name: 'Template file', description: 'Loads a Cascada Template from the accompanying .cat file.', properties: ['loader'] },
   loadScript: { name: 'Script file', description: 'Loads a Cascada Script from the accompanying .cas file.', properties: ['loader'] },
   loadText: { name: 'Text file', description: 'Reads text from the accompanying .txt file.', properties: ['loader'] },
-  loadAudio: { name: 'Prepare media', description: 'Requires node-av in Node.js. FFmpeg opens a path, URL, encoded bytes or byte stream, selects an audio track and copies or converts it to the requested format.', properties: ['mediaSettings', 'inputAudioFormat'] },
+  loadAudio: { name: 'Prepare media', description: 'Prepare a recording from a File, Blob, bytes, byte stream or HTTP(S) URL. A browser worker opens the default audio track. Node.js uses node-av and also accepts local paths and track indexes.', properties: ['mediaSettings', 'inputAudioFormat'] },
 };
 const textSources = ['withTemplate', 'withScript', 'withFunction', 'loadText', 'loadTemplate', 'loadScript'];
 const audioSources = ['withAudio', 'withScript', 'withFunction', 'loadScript', 'loadAudio'];
@@ -135,12 +135,9 @@ const preparerTools = sources => tools({
 });
 const experimental = 'Uses an experimental AI SDK operation.';
 
-const browserAudio = 'Work in progress: browser .loadsAudio accepts Web Audio AudioBuffer and described PCM. It prepares raw mono PCM16 or a WAV file. Encoded recordings, compressed file copies and HTTP(S) URLs await codec qualification. Combined HTTP ranges require a consistent strong ETag. A playback fragment such as #t=1,2 selects the whole recording. Explicit track selection and FFmpeg settings apply on Node.';
-
 const component = (name, shortDescription, details = {}) => ({
   name, kind: 'component', file: `${name}.js`, ...(typeof shortDescription === 'string' ? { shortDescription } : shortDescription),
-  activeOptions: [], resources: [], groups: [], sourceDefault: 'default', descriptionSources: [], ...details,
-  workInProgress: details.kind === 'concept' ? [] : [...(['Transcriber', 'Translator'].includes(name) ? [browserAudio] : []), ...(details.workInProgress ?? [])],
+  activeOptions: [], resources: [], groups: [], sourceDefault: 'default', descriptionSources: [], workInProgress: [], ...details,
 });
 
 export const components = [
@@ -222,7 +219,7 @@ export const components = [
     ],
   }),
   component('Transcriber', sdk('transcribe', 'Turn recorded or streaming audio into text.'), {
-    description: 'Transcribe a recording in a format your provider accepts without installing node-av. Pass encoded bytes or a URL object for AI SDK file transcription. For a raw-input model, set inputAudioFormat and pass a WAV file, AudioBuffer, headerless samples or a raw stream. Casai converts WAV and described PCM in the browser or Node.js. Ordinary calls return a completed transcript. Select .asStream for live transcript events.\n\nUse .loadsAudio in Node.js when FFmpeg should open a recording, extract a track from video or convert its format. This requires node-av. Configure fileAudioTarget for file transcription or supply inputAudioFormat for raw audio. Use .withAudio to reset inherited preparation.',
+    description: 'Transcribe a recording in a format your provider accepts without installing node-av. Pass encoded bytes or a URL object for AI SDK file transcription. For a raw-input model, set inputAudioFormat and pass a WAV file, AudioBuffer, headerless samples or a raw stream. Casai converts WAV and described PCM in the browser or Node.js. Ordinary calls return a completed transcript. Select .asStream for live transcript events.\n\nUse .loadsAudio to open a recording, extract audio from video or convert its format. Browsers use a worker and select the default audio track. Node.js uses node-av and supports explicit track selection. Configure fileAudioTarget for file transcription or supply inputAudioFormat for raw audio. Use .withAudio to reset inherited preparation.',
     descriptionSources: [sdkGuide('36-transcription'), sdkDocs.experimental_streamTranscribe.source],
     resources: ['Transcriber.cas'], sourceDefault: 'audio',
     groups: [
@@ -248,7 +245,7 @@ export const components = [
     ],
   }),
   component('Translator', sdk('experimental_streamTranslate', 'Translate speech into audio and text in another language.'), {
-    description: 'Translate spoken content into audio and text in another language using a speech translation model. Ordinary calls and tools collect one AI SDK operation into audio bytes, final source text, translated text and metadata. Select .asStream for incremental events.\n\nSupply a WAV, AudioBuffer, headerless PCM or raw stream with the model target inputAudioFormat and targetLanguage. Casai prepares WAV and described PCM without node-av. For other encoded recordings or video, use .loadsAudio in Node.js with node-av installed. FFmpeg prepares the track in the requested inputAudioFormat. Use .withAudio to reset inherited preparation. For written-text translation, use LLMAgent with translation instructions.',
+    description: 'Translate spoken content into audio and text in another language using a speech translation model. Ordinary calls and tools collect one AI SDK operation into audio bytes, final source text, translated text and metadata. Select .asStream for incremental events.\n\nSupply a WAV, AudioBuffer, headerless PCM or raw stream with the model target inputAudioFormat and targetLanguage. Casai prepares WAV and described PCM without node-av. For supported encoded recordings or video, use .loadsAudio. The browser worker or Node.js with node-av prepares the track in the requested inputAudioFormat. Use .withAudio to reset inherited preparation. For written-text translation, use LLMAgent with translation instructions.',
     descriptionSources: [sdkDocs.experimental_streamTranslate.source],
     resources: ['Translator.cas'], experimental, sourceDefault: 'audio',
     groups: [tool({ excludes: ['asStream'] }), stream({ excludes: ['asTool'] }), source(audioSources), preparerTools(audioSources), invocation(), recordingExamples()],

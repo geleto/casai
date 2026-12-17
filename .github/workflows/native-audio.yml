@@ -6,28 +6,7 @@ on:
 permissions:
   contents: read
 jobs:
-  engine:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          repository: geleto/cascada
-          ref: 585b2d680cd75fc74c4beec250d39d56cca64f36
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24.14.1
-      - run: |
-          npm ci --ignore-scripts
-          npm run build
-          npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: cascada-candidate
-          path: ${{ runner.temp }}/cascada-engine-*.tgz
-          if-no-files-found: error
   native:
-    needs: engine
     name: ${{ matrix.target }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
@@ -49,10 +28,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          name: cascada-candidate
-          path: .cache/native-input
       - uses: actions/setup-node@v4
         if: ${{ !endsWith(matrix.target, '-musl') }}
         with:
@@ -73,6 +48,7 @@ jobs:
         if: endsWith(matrix.target, '-musl')
         run: |
           # Use the same independent decoder on Alpine. Only that executable uses the host's loader.
+          mkdir -p .cache/native-input
           printf '#!/bin/sh\nexec /oracle/lib/ld-linux*.so.* --library-path /oracle/lib /oracle/ffmpeg "$@"\n' > .cache/native-input/ffmpeg
           chmod +x .cache/native-input/ffmpeg
           docker run --rm -v "$PWD:/repo" -w /repo -e CASAI_REVIEW_NATIVE_TARGET \
@@ -83,10 +59,11 @@ jobs:
         if: always()
         with:
           name: native-${{ matrix.target }}
+          include-hidden-files: true
           path: |
             .cache/native-audio-release/*.json
             .cache/native-install/package-lock.json
             .cache/native-install/signatures.json
             .cache/native-gpl/package-lock.json
             .cache/native-gpl/signatures.json
-          if-no-files-found: warn
+          if-no-files-found: error

@@ -31,7 +31,7 @@ const assets = {
 	pg: dirname(requireDatabase.resolve('@electric-sql/pglite')),
 	vec: dirname(requireDatabase.resolve('@electric-sql/pglite-pgvector')),
 };
-const { chromium } = createRequire(import.meta.resolve('cascada-engine'))('playwright');
+const { chromium } = await import('playwright');
 const casai = await build({
 	stdin: { contents: "export { ModelMessageSchema } from 'casai';", resolveDir: process.cwd() },
 	platform: 'browser', bundle: true, format: 'esm', write: false,

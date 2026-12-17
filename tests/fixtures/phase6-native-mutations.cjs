@@ -4,7 +4,6 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const workspace = path.resolve(__dirname, '../..');
-const temporary = fs.mkdtempSync(path.join(workspace, '.phase6-native-mutations-'));
 const mutations = [
   ['edited movie conversion', 'const copy = editedMovie ? undefined :', 'const copy = false ? undefined :', 'applies movie playback edits'],
   ['discarded movie packets', 'if (packet && !(previous.flags & av.AV_PKT_FLAG_DISCARD)', 'if (false && !(previous.flags & av.AV_PKT_FLAG_DISCARD)', 'applies movie playback edits'],
@@ -50,14 +49,14 @@ const mutations = [
   ['source cancellation reason', 'upload?.close(reason ?? settings.abortSignal?.reason)', 'upload?.close()', 'closes abandoned and cancelled handles', 'native.ts'],
   ['cancellation before file delivery', 'await finished;\n\t\tsettings.abortSignal?.throwIfAborted();', 'await finished;', 'honors an abort between the native file result', 'native.ts'],
   ['source demuxer precedence', 'if (settings.sourceFormat && !format) {', 'if (settings.sourceFormat) {', 'uses encoded MIME|invalid settings'],
-  ['stream header classification', 'if (!audioContainer(pending)) applyRawLayout();', 'applyRawLayout();', 'classifies self-describing uploads'],
-  ['finite header classification', ' && !audioContainer(source))', ')', 'classifies self-describing uploads'],
+  ['stream header classification', 'if (!preparedContainer(pending)) applyRawLayout();', 'applyRawLayout();', 'classifies self-describing uploads'],
+  ['finite header classification', ' && !preparedContainer(source, declared))', ')', 'classifies self-describing uploads'],
   ['retained stream prefix', 'prefix: prefix.subarray(0, length), remainder, eof', 'prefix: new Uint8Array(0), remainder, eof', 'classifies self-describing uploads', 'upload.ts'],
   ['encoded upload MIME', 'settings.sourceFormat && !encodedAudioType(declared)', 'settings.sourceFormat', 'uses encoded MIME'],
   ['raw Blob layout', "if (declared === 'audio/pcm') checkMimeLayout", 'if (false) checkMimeLayout', 'checks headerless PCM Blob'],
   ['companded Blob routing', 'if (demuxer) {', 'if (false) {', 'checks headerless PCM Blob'],
-  ['empty upload cancellation', 'if (!buffer.length) {', 'while (!buffer.length) {', 'can abort a native upload', 'upload.ts'],
-  ['uploaded stream handoff', 'inputClaim(source, web || !!node || !!originalIterator)', 'inputClaim(source, false)', 'rejects reused uploaded streams', 'upload.ts'],
+  ['empty upload cancellation', 'if (!buffer) {', 'while (!buffer?.length) {', 'can abort a native upload', 'upload.ts'],
+  ['uploaded stream handoff', 'web || !!node || !!originalIterator', 'false', 'rejects reused uploaded streams', 'upload.ts'],
   ['raw frame layout validation', 'frame.channelLayout.nbChannels !== 1', 'false', 'rejects changing raw frame layouts'],
   ['pre-adoption native I/O disposal', 'await io?.[Symbol.asyncDispose]();', '', 'disposes native custom I/O'],
   ['native worker reuse', 'previous.filename === filename', 'false', 'reuses a cleaned native worker', 'native.ts'],
@@ -76,7 +75,7 @@ const reviewMutations = [
   ['automatic movie path selection', 'if (isMovieResource(av, source, format))', 'if (format && isMovieResource(av, source, format))', 'movie paths and URLs'],
   ['movie cursor after EOF', 'if (requested !== nextPacket)', 'if (offset !== start + block.length)', 'resumes at the next block after probing EOF', 'movie-resource.ts'],
   ['unknown-length movie index scan', "options.fflags = String(options.fflags ?? '') + '+ignidx';", '', 'fragmented HTTP response body'],
-  ['padded movie evidence', 'offset += size;', 'break;', 'file type box following a free box', 'source-evidence.ts'],
+  ['padded movie evidence', "['free', 'skip', 'wide', 'mdat']", "['skip', 'wide', 'mdat']", 'file type box following a free box', 'source-evidence.ts'],
   ['generated silence byte bound', 'checkPreparedAudioBytes(bytes, pcmBytesLeft);', '', 'larger file limit'],
   ['cumulative silence budget', 'pcmBytesLeft -= await writePcmPause', 'await writePcmPause', 'larger file limit'],
   ['incremental input release', 'if (!observed &&', 'if (false &&', 'drained incremental result', 'input.ts'],
@@ -85,7 +84,7 @@ const reviewMutations = [
   ['empty movie edit', 'if (movie && selected.nbFrames > 0n && selected.duration === 0n)', 'if (false)', 'empty edit and a nonempty edit'],
   ['HTTP forward seek without ranges', 'packet.pos > requested', 'packet.pos !== requested', 'server ignores ranges', 'movie-resource.ts'],
   ['PCM layout before script execution', 'if (settings.sourceFormat !== undefined) validatePcmLayout', 'if (false) validatePcmLayout', 'settings error precedes', 'input.ts'],
-  ...(process.env.CASAI_REVIEW_FFMPEG ? [
+  ...(require.main !== module || process.env.CASAI_REVIEW_FFMPEG ? [
     ['empty leading edit endpoint', 'if (edit.empty)', 'if (false)', 'leading empty edit ends'],
     ['AAC copy initial trim', 'const copiedSkip = skip &&', 'const copiedSkip = false &&', 'AAC skip spanning'],
     ['fragmented AAC declared end', 'bounds.verifyEnd = end + (bounds.fragmentPriming ?? 0n);', 'bounds.verifyEnd = stream.duration;', 'fragmented AAC priming'],
@@ -110,10 +109,17 @@ const reviewMutations = [
     ['streamed movie index size', 'const next = offset + size;', "if (type === 'moov' && size > movieHeaderBudget) return unverifiableMovie(); const next = offset + size;", 'four-minute fast-start', 'movie-header.ts'],
   ] : []),
 ];
-const selected = [...mutations, ...reviewMutations].filter(([name]) => new RegExp(process.argv[2] ?? '').test(name));
+const all = [...mutations, ...reviewMutations];
+if (require.main !== module) {
+  module.exports = all.map(([name, before, , , file = 'native-pipeline.ts']) => ({ name, file, before }));
+  return;
+}
+const filter = new RegExp(process.argv[2] ?? '');
+const selected = all.filter(([name]) => filter.test(name));
 assert(selected.length > 0, 'No matching native mutations.');
+const temporary = fs.mkdtempSync(path.join(workspace, '.phase6-native-mutations-'));
 function run(pattern, mutated = false, invert = false, review = false) {
-  const generated = spawnSync(process.execPath, ['scripts/build-audio-workers.mjs'], { cwd: temporary, encoding: 'utf8' });
+  const generated = spawnSync(process.execPath, ['scripts/build-audio-workers.mjs', '--node-only'], { cwd: temporary, encoding: 'utf8' });
   assert.equal(generated.status, 0, generated.stdout + generated.stderr);
   const args = review ? ['--import', 'tsx/esm', '--conditions=casai-source', '--test', '--test-reporter=tap',
     '--test-name-pattern', pattern, 'tests/fixtures/phase6-ab-evaluation.mjs'] : [path.join(workspace, 'node_modules/mocha/bin/mocha.js'), '--no-config',

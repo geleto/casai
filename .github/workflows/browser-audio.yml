@@ -1,0 +1,45 @@
+name: Browser audio
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: &audio-paths
+      - '.github/workflows/browser-audio.yml'
+      - 'package*.json'
+      - 'tsconfig*.json'
+      - 'scripts/*worker*'
+      - 'scripts/tsconfig.recorder.json'
+      - 'src/**'
+      - 'tests/fixtures/**'
+      - 'vendor/mediabunny/**'
+  push:
+    branches: [main]
+    paths: *audio-paths
+permissions:
+  contents: read
+jobs:
+  recordings:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    env:
+      CASAI_RECORDER_BROWSER: chrome
+      CASAI_LIVE_BROWSER_AUDIO: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.14.1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: npm ci --no-audit --no-fund
+      - name: Install independent FFmpeg
+        shell: bash
+        run: |
+          python -m pip install imageio-ffmpeg==0.8.1
+          python -c "import imageio_ffmpeg as f; print('CASAI_REVIEW_FFMPEG=' + f.get_ffmpeg_exe())" >> "$GITHUB_ENV"
+      - run: node scripts/build-audio-workers.mjs --check
+      - run: npm run test:media:decoder
+      - run: npm run test:media:browser
+      - run: npm run test:package

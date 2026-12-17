@@ -37,29 +37,24 @@ try {
       engine = candidate;
     }
   }
-  const pack = root => JSON.parse(npm(['pack', '--ignore-scripts', '--json', '--pack-destination', temporary], root))[0];
-  let root = workspace, packed = pack(root);
-  if (process.env.CASAI_MEDIABUNNY_ENTRY) {
-    root = path.join(temporary, 'recorder-candidate');
-    for (const { path: name } of packed.files) {
-      fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
-      fs.copyFileSync(path.join(workspace, name), path.join(root, name));
-    }
-    run(process.execPath, [path.join(workspace, 'scripts/build-recording-worker.mjs'), fs.realpathSync(process.env.CASAI_MEDIABUNNY_ENTRY), root], workspace);
-    packed = pack(root);
-    for (const name of ['LICENSE', 'NOTICE', 'tsconfig.json', 'src/index.ts', 'shared/aac-misc.ts']) assert.ok(packed.files.some(file => file.path === 'vendor/mediabunny/' + name));
-    assert.ok(fs.readFileSync(path.join(root, 'dist/audio/recording-worker-source.js'), 'utf8').includes('Mozilla Public'));
-    const artifacts = path.join(workspace, '.cache/6c-qualification');
-    fs.mkdirSync(artifacts, { recursive: true });
-    fs.copyFileSync(path.join(temporary, packed.filename), path.join(artifacts, packed.filename));
-    console.log('Local qualification archive:', path.join(artifacts, packed.filename));
-    delete process.env.CASAI_MEDIABUNNY_ENTRY;
-    process.env.CASAI_PACKED_RECORDER = '1';
-  }
+  const root = workspace;
+  const [packed] = JSON.parse(npm(['pack', '--ignore-scripts', '--json', '--pack-destination', temporary], root));
   const packagedPaths = new Set(packed.files.map(({ path: file }) => file));
   assert.ok(packagedPaths.has('LICENSE'), 'Missing LICENSE in the Casai package');
   assert.ok(packagedPaths.has('NOTICE'), 'Missing bundled SDK notice in the Casai package');
-  for (const file of ['dist/audio/worker-sources.js', 'dist/audio/browser-worker-source.js']) {
+  const covered = 'dist/vendor/mediabunny';
+  for (const name of ['LICENSE', 'NOTICE', 'package.json', 'tsconfig.json', 'src/index.ts', 'shared/aac-misc.ts']) {
+    assert.ok(packagedPaths.has(covered + '/' + name), 'Missing Mediabunny source or notice: ' + name);
+  }
+  const expectedSources = JSON.parse(run(process.execPath, ['--input-type=module', '-e', [
+    "import { withRecorderSource, recorderManifest } from './scripts/build-recording-worker.mjs';",
+    "await withRecorderSource(source => console.log(JSON.stringify(recorderManifest(source))));",
+  ].join('\n')], workspace));
+  assert.deepEqual([...packagedPaths].filter(file => file.startsWith(covered + '/')).sort(),
+    Object.keys(expectedSources).map(file => covered + '/' + file).sort());
+  const recorder = 'dist/audio/recording-worker-source.js';
+  assert.match(fs.readFileSync(path.join(root, recorder), 'utf8'), /Mozilla Public License 2.0/);
+  for (const file of ['dist/audio/worker-sources.js', 'dist/audio/browser-worker-source.js', recorder]) {
     assert.ok(packagedPaths.has(file), file);
     assert.match(fs.readFileSync(path.join(root, file), 'utf8'), /Copyright 2023 Vercel, Inc\./);
   }
@@ -84,6 +79,7 @@ try {
   const engineRoot = path.join(temporary, 'node_modules/cascada-engine');
   assert.equal(fs.realpathSync(engineRoot), engineRoot, 'The engine must be installed, not linked to a workspace.');
   const lock = JSON.parse(fs.readFileSync(path.join(temporary, 'package-lock.json'), 'utf8'));
+  assert.ok(!lock.packages['node_modules/mediabunny'], 'Casai must include the worker without installing a decoder dependency.');
   const entry = lock.packages['node_modules/cascada-engine'];
   assert.deepEqual(Object.keys(lock.packages).filter(key => key.endsWith('node_modules/cascada-engine')), ['node_modules/cascada-engine'],
     'Casai and its consumer must share one engine.');
@@ -95,6 +91,11 @@ try {
     console.log('Installed registry cascada-engine@' + entry.version + ' without an override.');
   }
   const installed = JSON.parse(fs.readFileSync(path.join(temporary, 'node_modules/casai/package.json'), 'utf8'));
+  const decoder = path.join(temporary, 'node_modules/casai', covered);
+  const { recorderManifest } = require(path.join(workspace, 'scripts/build-recording-worker.mjs'));
+  assert.deepEqual(recorderManifest(decoder), expectedSources, 'Installed decoder sources must exactly match the patched inputs.');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(decoder, 'package.json'), 'utf8')).version, installed.devDependencies.mediabunny);
+  assert.deepEqual(fs.readFileSync(path.join(decoder, 'LICENSE')), fs.readFileSync(path.join(workspace, 'node_modules/mediabunny/LICENSE')));
   assert.equal(installed.dependencies.typescript, undefined);
   assert.equal(installed.dependencies['ts-node'], undefined);
   assert.equal(installed.dependencies.zod, undefined);
@@ -360,11 +361,13 @@ for (const settings of [{ inputAudioFormat }, { fileAudioTarget: { format: 'wav'
     run(process.execPath, ['native-load-failure.mjs', expected]);
     console.log(`Installed native ${name} retains its original error for both targets.`);
   }
-  if (engine || process.env.CASAI_RECORDER_BROWSER) {
-    for (const fixture of ['phase6-browser.mjs', 'browser-media-contracts.test.mjs']) {
-      const fullRecorderSuite = fixture === 'browser-media-contracts.test.mjs' && process.env.CASAI_PACKED_RECORDER === '1';
-      console.log(run(process.execPath, [path.join(workspace, 'tests/fixtures', fixture), '--dist'], temporary, fullRecorderSuite ? 420000 : undefined));
-    }
+  const native = process.env.CASAI_REVIEW_NATIVE_TARGET;
+  const recordings = engine || process.env.CASAI_RECORDER_BROWSER || (!native && process.env.CASAI_REVIEW_CHROMIUM);
+  if (recordings || native) {
+    console.log(run(process.execPath, [path.join(workspace, 'tests/fixtures/phase6-browser.mjs'), '--dist']));
+  }
+  if (recordings) {
+    console.log(run(process.execPath, [path.join(workspace, 'tests/fixtures/browser-media-contracts.test.mjs'), '--dist'], temporary, 420000));
   }
   console.log('Packed consumer passed without workspace resolution.');
 } finally {

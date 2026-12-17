@@ -58,10 +58,9 @@ describe('Explicit PCM and WAV preparation', () => {
 		const inputAudioFormat = { type: 'audio/pcm', rate: 24000 };
 		const neutral = await import('../src/audio/unavailable.js');
 		await assert.rejects(neutral.openAudio(audio, { inputAudioFormat }), ConfigError);
-		await assert.rejects(openAudio(audio, { inputAudioFormat }), {
-			name: 'ConfigError',
-			message: /PCM samples.*\.loadsAudio on Node\.js/,
-		});
+		const noWorker = { name: 'ConfigError', message: /requires a dedicated worker/ };
+		await assert.rejects(openAudio(audio, { inputAudioFormat }), noWorker);
+		assert.equal(audio.locked, false);
 		for (const supplied of [undefined, { fileAudioTarget: {}, mediaSettings: {} }]) {
 			const ErrorClass = supplied ? ValidationError : ConfigError;
 			await assert.rejects(openAudio(audio, { fileAudioTarget: { format: 'flac', codec: 'flac' }, supplied }), ErrorClass);
@@ -71,8 +70,8 @@ describe('Explicit PCM and WAV preparation', () => {
 			await assert.rejects(openAudio(audio, { inputAudioFormat, mediaSettings: { options: { sample_rate: 8000 } }, supplied }), ErrorClass);
 		}
 		await assert.rejects(openAudio('./clip', { inputAudioFormat }), ValidationError);
-		await assert.rejects(openAudio(new URL('https://example.com/clip#t=1'), { inputAudioFormat, sourceFormat: { channels: 1, sampleRate: 24000 } }), ConfigError);
-		await assert.rejects(openAudio(new Int16Array([1]), { inputAudioFormat, sourceFormat: { channels: 1, sampleRate: 24000 } }), /dedicated worker/);
+		await assert.rejects(openAudio(new URL('https://example.com/clip#t=1'), { inputAudioFormat, sourceFormat: { channels: 1, sampleRate: 24000 } }), noWorker);
+		await assert.rejects(openAudio(new Int16Array([1]), { inputAudioFormat, sourceFormat: { channels: 1, sampleRate: 24000 } }), noWorker);
 		assert.equal(reads, 0);
 	});
 	it('converts unaligned bounded byte views and clips PCM16 samples', async () => {

@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-engine=(.cache/native-input/cascada-engine-*.tgz)
 npm ci --no-audit --no-fund
-npm install --no-save --no-audit --no-fund "${engine[0]}" playwright@1.61.0
 git diff --exit-code -- package.json package-lock.json
 install_peer() {
   mkdir -p "$1"
@@ -24,4 +22,6 @@ npm run test:matrix:native
 if [[ -z "${CASAI_REVIEW_CHROMIUM:-}" ]]; then
   npx --no-install playwright install chromium
 fi
-npm run test:package -- --engine "${engine[0]}"
+# Exercise the installed package and Chromium on each platform. The full recorder corpus
+# runs separately in browsers with the required WebCodecs configurations.
+npm run test:package

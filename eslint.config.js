@@ -3,12 +3,16 @@ import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-	{ ignores: ['src/audio/worker-sources.ts', 'src/audio/browser-worker-source.ts'] },
+	{ ignores: ['src/audio/worker-sources.ts', 'src/audio/browser-worker-source.ts', 'src/audio/recording-worker-source.ts', 'vendor/**'] },
 	{
-		files: ['docs/matrix/**/*.js', 'scripts/*matrix*.mjs', 'tests/fixtures/matrix-*.mjs', 'scripts/lint.mjs', 'tests/fixtures/check-workflow.test.mjs'],
+		files: ['docs/matrix/**/*.js', 'scripts/*matrix*.mjs', 'tests/fixtures/matrix-*.mjs', 'scripts/lint.mjs', 'scripts/build-*-worker*.mjs', 'tests/fixtures/check-workflow.test.mjs'],
 		ignores: ['docs/matrix/reference/api.js', 'docs/matrix/reference/sdk-docs.js', 'docs/matrix/reference/metadata.js', 'docs/matrix/resources.js'],
 		extends: [js.configs.recommended],
 		languageOptions: { globals: Object.fromEntries(['console', 'process', 'performance', 'structuredClone', 'URL', 'fetch', 'Request', 'ReadableStream', 'Buffer'].map(name => [name, 'readonly'])) },
+	},
+	{
+		files: ['scripts/recording-worker.entry.ts'],
+		extends: [js.configs.recommended, ...tseslint.configs.recommended],
 	},
 	{
 		files: ['src/**/*.ts', 'tests/**/*.ts'],

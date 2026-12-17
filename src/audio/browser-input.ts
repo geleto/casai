@@ -1,10 +1,10 @@
 import { readBlob } from '../runtime/web-input.js';
-import { ConfigError, ValidationError } from '../errors.js';
+import { ValidationError } from '../errors.js';
 import type { Open, Pipeline } from './browser-worker-server.js';
 import { prepareDecodedAudio } from './browser-pcm.js';
 import { audioMediaType, audioPrefixBytes, checkMimeLayout, encodedAudioType, nextPaddedPrefix, preparedContainer } from './source-evidence.js';
 import { sampleFormat } from './pcm-format.js';
-import { recordingUnavailable, type PrepareAudioSettings } from './preparation.js';
+import type { PrepareAudioSettings } from './preparation.js';
 import { readAudioPrefix } from './upload.js';
 
 async function finitePrefix(source: Uint8Array | Blob, signal: AbortSignal, probe?: typeof nextPaddedPrefix) {
@@ -25,16 +25,21 @@ async function finitePrefix(source: Uint8Array | Blob, signal: AbortSignal, prob
 	}
 }
 
+export interface RecordingOpen {
+	source: Exclude<Open['source'], Uint8Array[]>;
+	settings: PrepareAudioSettings;
+}
+
 /** Classify a described upload once, before selecting the PCM or container reader. */
-export async function* prepareBrowserInput(request: Open, signal: AbortSignal, recording?: (request: Open, signal: AbortSignal) => Pipeline) {
+export async function* prepareBrowserInput(request: Open, signal: AbortSignal, recording: (request: RecordingOpen, signal: AbortSignal) => Pipeline) {
 	const settings = { ...request.settings, abortSignal: signal } as PrepareAudioSettings;
 	let { source } = request;
-	if (request.layout && (source instanceof Uint8Array || Array.isArray(source))) return yield* prepareDecodedAudio(source, request.layout, settings);
+	if (request.layout || Array.isArray(source)) throw new Error('Decoded channel planes require the PCM worker.');
 	const layout = settings.sourceFormat;
 	let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
 	const cancel = () => { void reader?.cancel(signal.reason).catch(() => { /* May already be errored. */ }); };
 	try {
-		if (layout && typeof source !== 'string' && !Array.isArray(source)) {
+		if (layout && typeof source !== 'string') {
 			const mime = audioMediaType(source instanceof Blob ? source.type : settings.mediaType);
 			const probe = encodedAudioType(mime) ? undefined : nextPaddedPrefix;
 			let prefix: Uint8Array;
@@ -66,8 +71,7 @@ export async function* prepareBrowserInput(request: Open, signal: AbortSignal, r
 				throw new ValidationError('The browser cannot open this headerless audio encoding.');
 			}
 		}
-		if (!recording) throw new ConfigError(recordingUnavailable);
-		return yield* recording({ ...request, source }, signal);
+		return yield* recording({ source, settings }, signal);
 	} finally {
 		if (reader) {
 			signal.removeEventListener('abort', cancel);

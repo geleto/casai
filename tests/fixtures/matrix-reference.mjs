@@ -398,8 +398,14 @@ createMatrix('compact');
   for (const component of ['LLMAgent', 'Config', 'ImageGenerator', 'Embedder', 'Reranker', 'Decision']) {
     assert.deepEqual(describe(component).form.workInProgress, []);
   }
-  const browserProgress = describe('Transcriber', ['loadAudio']).form.workInProgress;
-  assert(browserProgress.some(text => text.includes('browser .loadsAudio') && text.includes('strong ETag')), 'Planned browser decoding must expose its URL compatibility limit');
+  for (const name of ['Transcriber', 'Translator']) {
+    const prepared = describe(name, ['loadAudio']);
+    assert.deepEqual(prepared.form.workInProgress, []);
+    assert.deepEqual((await render(name, ['loadAudio'])).workInProgress, []);
+    const media = prepared.concepts.find(concept => concept.id === 'media');
+    assert(media.paragraphs.some(text => text.includes('Browser .loadsAudio') && text.includes('strong ETag')),
+      'The media reference must keep the browser URL compatibility limit');
+  }
   const speechReference = describe('SpeechGenerator', ['asStream']);
   const speechExample = await render('SpeechGenerator', ['asStream']);
   assert.deepEqual(speechReference.form.workInProgress, []);

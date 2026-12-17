@@ -148,7 +148,7 @@ export const componentReference = {
     call: operationCall('generate', 'prompt?', 'n?'), positional: ['n'],
   },
   Transcriber: {
-    ...native('transcribe / experimental_streamTranscribe', 'Transcriber'), input: 'Pass an encoded file, bytes, base64 or a native URL for file transcription. For a raw-input model, Casai reads the source format from a WAV or AudioBuffer. For headerless sample arrays, supply the sample rate and channel count. A live adapter can receive a matching recording or ordered byte stream in its original format. Use .loadsAudio to decode a path, URL or upload with FFmpeg.', resultSummary: 'Completed transcript text, segments, language, duration and native metadata.',
+    ...native('transcribe / experimental_streamTranscribe', 'Transcriber'), input: 'Pass an encoded file, bytes, base64 or a native URL for file transcription. For a raw-input model, Casai reads the source format from a WAV or AudioBuffer. For headerless sample arrays, supply the sample rate and channel count. A live adapter can receive a matching recording or ordered byte stream in its original format. Use .loadsAudio to prepare a supported recording, upload or HTTP(S) URL in the browser, or use FFmpeg on Node.js for these inputs and local paths.', resultSummary: 'Completed transcript text, segments, language, duration and native metadata.',
     propertyShapes: ['TranscriberRaw_config', 'Transcriber_config', 'AudioPreparation_config'], settingsShapes: ['Transcriber_settings', 'TranscriberRaw_settings'],
     resultShapes: ['Transcriber'],
     inputTypes: { direct: 'string | URL | RawAudio | TranscriptionFile', prepared: 'string | URL | RawAudio | TranscriptionFile' },
@@ -165,7 +165,7 @@ export const componentReference = {
       descriptionSources: [sdkDocs.experimental_streamTranscribe.source],
       description: 'Produce transcript updates using a transcription model with streaming support. Use this for live captions, voice input or transcript updates from a recording. With a capable file adapter, pass recognizable finished bytes, a Blob or a File directly for transcript events. For live audio, supply a matching recording or ordered chunks with inputAudioFormat. Use .loadsAudio.asStream to prepare a path/URL, encoded bytes or a byte stream.\n\nThe result exposes transcript events and promises for the final transcript and metadata. Consume fullStream before awaiting the final values if you need the events. Stream the original encoding when the adapter accepts it. A PCM-only input needs samples in the requested layout.',
       summaryOperation: 'experimental_streamTranscribe', ...native('experimental_streamTranscribe', 'TranscriberStream'),
-      input: 'For file events, supply recognizable encoded bytes, a Blob, a File or an explicit recording description to a capable adapter. Select live input with inputAudioFormat. Use .loadsAudio to decode a path, URL or upload with FFmpeg.',
+      input: 'For file events, supply recognizable encoded bytes, a Blob, a File or an explicit recording description to a capable adapter. Select live input with inputAudioFormat. Use .loadsAudio to prepare a supported recording, upload or HTTP(S) URL in the browser, or use FFmpeg on Node.js for these inputs and local paths.',
       sourceDescriptions: { text: 'A matching recording or stream, WAV, AudioBuffer or headerless samples to transcribe.' },
       inputTypes: { direct: 'RawAudio | TranscriptionFile', prepared: 'RawAudio | TranscriptionFile' },
       operationForms: [{ operation: 'experimental_streamTranscribe', when: 'Every .asStream call; the model must support streaming.', shape: 'TranscriberStream_settings' }],
@@ -200,7 +200,7 @@ export const componentReference = {
   Translator: {
     ...native('experimental_streamTranslate (one execution, collected)', 'Translator'),
     propertyShapes: ['Translator_config', 'RawAudioPreparation_config'],
-    input: 'Supply an accepted recording or stream, a WAV, an AudioBuffer or headerless samples. Choose the model input format and target language. Use .loadsAudio to decode a path, URL or upload with FFmpeg.',
+    input: 'Supply an accepted recording or stream, a WAV, an AudioBuffer or headerless samples. Choose the model input format and target language. Use .loadsAudio to prepare a supported recording, upload or HTTP(S) URL in the browser, or use FFmpeg on Node.js for these inputs and local paths.',
     sourceDescriptions: { text: 'An accepted recording or finite stream, WAV, AudioBuffer or headerless samples to translate.' },
     resultSummary: 'Completed audio bytes, final source/translated text and native final metadata.',
     resultDescription: 'Returns `audio` as a Uint8Array together with final source text, translated text and native metadata. Use the provider’s actual output format to interpret the bytes. A provider may return empty audio for text-only output or empty translated text for audio-only output.\n\nThe call waits for audio collection. A stream failure rejects the call even if final-text promises have resolved. A nonfatal `error` event followed by a successful finish can still yield a completed result. Use `Translator.asStream` to inspect individual events in `fullStream`.',

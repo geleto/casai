@@ -1,6 +1,6 @@
 // Run with Node 24.5+ and an isolated installation of the packages listed in the review.
 import assert from 'node:assert/strict';
-import { createRequire, registerHooks } from 'node:module';
+import { registerHooks } from 'node:module';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
@@ -227,7 +227,7 @@ test('a Cascada voice reply delivers its first speech bytes before the final lan
 
 test('capture a late tool continuation while the next voice response is active', { timeout: 20000 }, async t => {
   const { build } = await import('esbuild');
-  const { chromium } = createRequire(import.meta.resolve('cascada-engine'))('playwright');
+  const { chromium } = await import('playwright');
   const browser = await chromium.launch({ executablePath: process.env.CASAI_REVIEW_CHROMIUM });
   t.after(() => browser.close());
   const page = await browser.newPage();

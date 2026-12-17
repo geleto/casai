@@ -1,4 +1,4 @@
-# Third-party material in the qualification patches
+# Third-party material in the audio patches
 
 ## Vercel AI SDK
 
@@ -6,4 +6,4 @@
 
 ## Mediabunny
 
-`mediabunny-recorder-timing.patch` includes source from Mediabunny v1.66.5. Copyright (c) 2026-present, Vanilagy and contributors. The covered source and its modifications are available under the Mozilla Public License 2.0. Casai's patch changes recorder input, timestamps and packet handling. The qualification build includes the corresponding modified source, license and source-location notice in `vendor/mediabunny/` alongside the compiled worker. [Upstream revision](https://github.com/Vanilagy/mediabunny/tree/52ca0157194bad6ae3f2a4238cf7cffaa7b8449a) · [Mozilla Public License 2.0](LICENSE-Mediabunny.txt)
+[The recorder patch](../../vendor/mediabunny/recorder-timing.patch) includes source from Mediabunny v1.66.8. Copyright (c) 2026-present, Vanilagy and contributors. The covered source and its modifications are available under the Mozilla Public License 2.0. Casai's patch changes recorder input, timestamps and packet handling. The [build](../../scripts/build-recording-worker.mjs) patches a copy of the pinned npm sources. [Shared TypeScript sources](../../vendor/mediabunny/) come from the same revision. Casai includes the corresponding modified source, license and source-location notice under `dist/vendor/mediabunny/` in the package. [Upstream revision](https://github.com/Vanilagy/mediabunny/tree/4a470008c6ec73c0ae614d7446e84374f78770ac) · [Mozilla Public License 2.0](../../vendor/mediabunny/LICENSE)

@@ -1,24 +1,26 @@
-// Pre-integration codec worker. Bundle against the candidate under qualification.
+// Type-checked against the same patched decoder that the worker build bundles.
 import { Input, BufferSource, BlobSource, ReadableStreamSource, UrlSource, AudioSampleSink, EncodedPacketSink, Conversion, Output,
   StreamTarget, WebMOutputFormat, Mp4OutputFormat, WavOutputFormat, MP4, QTFF, WEBM, MATROSKA, OGG, WAVE, FLAC, MP3,
-  PCM_AUDIO_CODECS, UnsupportedInputFormatError, Logging, LogLevel } from 'mediabunny';
-import { ConfigError, ValidationError } from '../src/errors.ts';
-import { browserTargetSupported, prepareDecodedAudio } from '../src/audio/browser-pcm.ts';
-import { sampleBytes } from '../src/audio/pcm-format.ts';
-import { browserFile } from '../src/audio/browser-file.ts';
-import { prepareBrowserInput } from '../src/audio/browser-input.ts';
-import { checkPreparedAudioBytes, defaultPreparedAudioBytes } from '../src/audio/preparation.ts';
-import { readMovieHeader, observeMovieHeader, selectedMovieEdit, unverifiableMovie } from '../src/audio/movie-header.ts';
-import { audioResourceFetch } from '../src/audio/browser-resource.ts';
-import { serveBrowserAudio } from '../src/audio/browser-worker-server.ts';
+  PCM_AUDIO_CODECS, UnsupportedInputFormatError, InvalidRecordingError, SourceCacheMissError, Logging, LogLevel, EncodedPacket, type ConversionAudioOptions } from 'mediabunny';
+import { ConfigError, ValidationError } from '../src/errors.js';
+import { browserTargetSupported, prepareDecodedAudio } from '../src/audio/browser-pcm.js';
+import { sampleBytes } from '../src/audio/pcm-format.js';
+import { browserFile } from '../src/audio/browser-file.js';
+import { prepareBrowserInput, type RecordingOpen } from '../src/audio/browser-input.js';
+import { type FileAudioFormat, checkPreparedAudioBytes, defaultPreparedAudioBytes } from '../src/audio/preparation.js';
+import { readMovieHeader, observeMovieHeader, selectedMovieEdit, unverifiableMovie } from '../src/audio/movie-header.js';
+import { audioResourceFetch } from '../src/audio/browser-resource.js';
+import { serveBrowserAudio } from '../src/audio/browser-worker-server.js';
 
 Logging.level = LogLevel.Silent;
 const maxCacheSize = 256 * 1024;
 const formats = [WAVE, MP3, FLAC, OGG, MATROSKA, WEBM, MP4, QTFF];
-const pcmCodecs = { pcm_u8: 'pcm-u8', pcm_s16le: 'pcm-s16', pcm_s24le: 'pcm-s24', pcm_s32le: 'pcm-s32', pcm_f32le: 'pcm-f32', pcm_f64le: 'pcm-f64' };
+const pcmCodecs = { pcm_u8: 'pcm-u8', pcm_s16le: 'pcm-s16', pcm_s24le: 'pcm-s24', pcm_s32le: 'pcm-s32', pcm_f32le: 'pcm-f32', pcm_f64le: 'pcm-f64' } as const;
+type PcmCodec = keyof typeof pcmCodecs;
+const pcmCodecKeys = Object.keys(pcmCodecs) as PcmCodec[];
 
 // The final check uses the bounded file that will be dispatched, including any padding introduced by the muxer.
-async function checkCopiedDuration(audio, limit) {
+async function checkCopiedDuration(audio: Uint8Array, limit: number | undefined) {
   if (limit === undefined) return;
   const file = new Input({ source: new BufferSource(audio), formats });
   try {
@@ -26,8 +28,8 @@ async function checkCopiedDuration(audio, limit) {
     if (!track || !await track.fitsPlaybackDuration(limit)) throw new ValidationError('Cannot guarantee playback within fileAudioTarget.maxDurationSeconds.');
   } finally { file.dispose(); }
 }
-function openSource(source, signal, observeMovieBytes) {
-  const observe = body => body.pipeThrough(new TransformStream({
+function openSource(source: RecordingOpen['source'], signal: AbortSignal, observeMovieBytes: (bytes: Uint8Array) => void) {
+  const observe = (body: ReadableStream<Uint8Array>) => body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
     transform(bytes, controller) { observeMovieBytes(bytes); controller.enqueue(bytes); },
   }), { signal });
   if (typeof source === 'string') return new UrlSource(source, { fetchFn: audioResourceFetch(signal, observe), maxCacheSize, parallelism: 1, getRetryDelay: () => null });
@@ -36,23 +38,17 @@ function openSource(source, signal, observeMovieBytes) {
   return new ReadableStreamSource(observe(source), { maxCacheSize });
 }
 
-async function* prepare({ source, settings }, signal) {
+async function* prepare({ source, settings }: RecordingOpen, signal: AbortSignal) {
   const movie = observeMovieHeader();
   let observedMovieBytes = false;
   const media = openSource(source, signal, bytes => { observedMovieBytes = true; movie.write(bytes); });
   const input = new Input({ source: media, formats, formatOptions: {
     flac: { requireCompleteData: true, skipMetadataTags: true }, wave: { requireCompleteData: true, skipMetadataTags: true },
     ogg: { requireSingleLink: true, requireCompleteData: true },
-    matroska: { skipMetadataTags: true, progressiveOpus: source instanceof ReadableStream || typeof source === 'string' },
-    isobmff: { skipMetadataTags: true },
+    matroska: { skipMetadataTags: true, progressiveOpus: true, requireCompleteData: true },
+    isobmff: { skipMetadataTags: true, requireCompleteData: true },
   } });
-  let output, conversion, playbackFailure;
-  const onWarning = Logging.on('warn', ([message]) => {
-    if (message === 'Some audio packets had to be dropped in order to produce correct output timestamps.' ||
-        message === 'Matroska DiscardPadding cannot be preserved.') {
-      playbackFailure = new ValidationError('Cannot preserve the selected audio packet or playback trim.');
-    }
-  });
+  let output: Output | undefined, conversion: Conversion | undefined;
   const stop = () => {
     input.dispose();
     if (conversion) void conversion.cancel().catch(() => {});
@@ -61,14 +57,16 @@ async function* prepare({ source, settings }, signal) {
   signal.addEventListener('abort', stop, { once: true });
   try {
     const container = await input.getFormat();
-    const track = await input.getPrimaryAudioTrack();
-    if (!track) throw new ValidationError('The recording has no audio track.');
+    const selected = await input.getPrimaryAudioTrack();
+    if (!selected) throw new ValidationError('The recording has no audio track.');
+    const track = selected;
     const codec = await track.getCodec(), channels = await track.getNumberOfChannels(), rate = await track.getSampleRate();
+    if (!codec) throw new ValidationError('Unsupported audio track configuration.');
     const target = settings.fileAudioTarget;
     const budget = settings.maxPreparedAudioBytes ?? defaultPreparedAudioBytes;
     const fileLimit = target?.maxBytes ?? budget;
     const rawRate = settings.inputAudioFormat?.rate;
-    if (rawRate >= rate && (container === FLAC || container === WAVE && PCM_AUDIO_CODECS.includes(codec))) {
+    if (rawRate !== undefined && rawRate >= rate && (container === FLAC || container === WAVE && PCM_AUDIO_CODECS.some(pcm => pcm === codec))) {
       const duration = await track.getDurationFromMetadata();
       if (duration !== null) checkPreparedAudioBytes(2 * Math.round(Math.round(duration * rate) * rawRate / rate), budget);
     }
@@ -82,28 +80,37 @@ async function* prepare({ source, settings }, signal) {
       const ids = header.tracks.map(t => t.id);
       if (ids.some(id => !id) || new Set(ids).size !== ids.length || header.tracks.some(t => !t.handler)
         || tracks.length !== audio.length || tracks[track.number - 1] !== track) unverifiableMovie();
-      const edit = selectedMovieEdit(header, audio[track.number - 1].id, false);
+      const trackId = audio[track.number - 1]?.id;
+      if (!trackId) unverifiableMovie();
+      const edit = selectedMovieEdit(header, trackId, false);
       // The demuxer already subtracts a bounded edit's media start from each timestamp.
+      if (edit === 'splice') unverifiableMovie();
       if (edit?.duration) end = Number(edit.duration) / edit.timescale;
       else if (edit) origin = await track.getFirstTimestamp() + Number(edit.mediaStart) / edit.mediaScale;
     }
     // In a movie or Matroska, even uncompressed packets carry a playback clock. A flat WAV muxer loses it.
-    const packed = container !== WAVE && Object.keys(pcmCodecs).find(key => pcmCodecs[key] === codec);
+    const pcm = pcmCodecKeys.find(key => pcmCodecs[key] === codec);
+    const packed = container !== WAVE && pcm;
+    // An empty WAVE has a valid layout but no first packet for the copy muxer.
+    if (container === WAVE && pcm && target?.format === 'wav'
+      && !await new EncodedPacketSink(track).getFirstPacket({ metadataOnly: true })) {
+      return yield* prepareDecodedAudio(new Uint8Array(0), { sampleRate: rate, channels, encoding: pcm }, settings);
+    }
     const encoding = packed || (codec === 'pcm-s16' ? 'pcm_s16le' : 'pcm_f32le');
     const layout = { sampleRate: rate, channels, encoding };
     async function* playbackSamples() {
       const stride = sampleBytes[encoding] * channels, block = Math.max(1, Math.floor(65536 / stride));
       const originFrame = Math.round(origin * rate), endFrame = Math.round(end * rate);
-      const clock = packed && await track.getTimeResolution();
+      const clock = packed ? await track.getTimeResolution() : 0;
       const samples = packed ? new EncodedPacketSink(track).packets() : new AudioSampleSink(track).samples();
-      let position = originFrame, nextPacketFrame;
+      let position = originFrame, nextPacketFrame: number | undefined;
       for await (const sample of samples) {
         try {
           signal.throwIfAborted();
-          if (playbackFailure) throw playbackFailure;
+
           let start = Math.round(sample.timestamp * rate);
-          const count = packed ? sample.data.byteLength / stride : sample.numberOfFrames;
-          if (packed) {
+          const count = sample instanceof EncodedPacket ? sample.data.byteLength / stride : sample.numberOfFrames;
+          if (sample instanceof EncodedPacket) {
             if (!Number.isInteger(count)) throw new ValidationError('PCM packet ends with an incomplete audio frame.');
             const tick = Math.round(sample.timestamp * clock);
             // Consecutive PCM may round either way at exactly half a coarse container tick.
@@ -125,7 +132,7 @@ async function* prepare({ source, settings }, signal) {
           }
           while (position < last) {
             const offset = position - start, frames = Math.min(block, last - position);
-            if (packed) yield sample.data.subarray(offset * stride, (offset + frames) * stride);
+            if (sample instanceof EncodedPacket) yield sample.data.subarray(offset * stride, (offset + frames) * stride);
             else {
               const data = new Uint8Array(frames * stride);
               sample.copyTo(data, { frameOffset: offset, frameCount: frames, format: encoding === 'pcm_s16le' ? 's16' : 'f32', planeIndex: 0 });
@@ -134,14 +141,14 @@ async function* prepare({ source, settings }, signal) {
             position += frames;
           }
           if (position === endFrame) return;
-        } finally { if (!packed) sample.close(); }
+        } finally { if (!(sample instanceof EncodedPacket)) sample.close(); }
       }
-      if (playbackFailure) throw playbackFailure;
+
     }
     if (packed) return yield* prepareDecodedAudio(playbackSamples(), layout, settings);
 
-    async function mux(profile, options, copy) {
-      let pcmStart;
+    async function mux(profile: FileAudioFormat, options: ConversionAudioOptions, copy: boolean) {
+      let pcmStart: number | undefined;
       // Native WAV conversion emits even-width PCM16 or float32 samples. Account for every data byte, including synthesized silence.
       const format = profile.format === 'wav' ? new WavOutputFormat(copy ? {} : { onHeader(data, start) { pcmStart = start + data.byteLength; } })
         : profile.format === 'webm' ? new WebMOutputFormat() : new Mp4OutputFormat({ fastStart: false });
@@ -163,17 +170,27 @@ async function* prepare({ source, settings }, signal) {
       delete metadata.name; delete metadata.languageCode; delete metadata.disposition;
       await output.start(); await conversion.execute();
       signal.throwIfAborted();
-      if (playbackFailure) throw playbackFailure;
+
       await output.finalize();
       const audio = buffer.bytes();
-      await checkCopiedDuration(audio, target.maxDurationSeconds);
+      await checkCopiedDuration(audio, target?.maxDurationSeconds);
       return { audio, format: { format: profile.format, codec: profile.codec, rate: options.sampleRate ?? rate, channels: options.numberOfChannels ?? channels } };
     }
     // A copy that starts and fails ends the invocation. Select the fallback before reading packets for the muxer.
     if (target) for (const profile of [target, ...target.alternatives ?? []]) {
       if (!browserTargetSupported(profile)) continue;
-      const wanted = pcmCodecs[profile.codec] ?? (profile.codec === 'libopus' ? 'opus' : profile.codec);
+      const wanted = profile.codec === 'libopus' ? 'opus' : profile.codec === 'aac' ? 'aac' : pcmCodecs[profile.codec as PcmCodec];
       if (wanted !== codec || profile.rate && profile.rate !== rate || profile.channels && profile.channels !== channels) continue;
+      if (wanted === 'opus' && container === OGG && target.format === 'wav') {
+        // Inspect the ending only for a seekable recording within the read budget.
+        // A sole forced copy checks every packet while muxing.
+        if (!canInspectPackets || (await media.getSizeOrNull() ?? Infinity) > maxCacheSize) continue;
+        let trimmed = false;
+        for await (const packet of new EncodedPacketSink(track).packets()) {
+          if (packet.sideData.audioEndTrimmed) { trimmed = true; break; }
+        }
+        if (trimmed) continue;
+      }
       if (wanted === 'aac' && Number.isFinite(end)) {
         // Forced copy checks the start boundary, but can still include an entire packet crossing the edit's end.
         if (!canInspectPackets && (await media.getSizeOrNull() ?? Infinity) > maxCacheSize) continue;
@@ -198,7 +215,7 @@ async function* prepare({ source, settings }, signal) {
     if (codec === 'vorbis') throw new ValidationError('Cannot verify Vorbis playback boundaries on this browser codec build.');
     const config = await track.getDecoderConfig();
     if (!config) throw new ValidationError('Unsupported audio track configuration.');
-    if (!PCM_AUDIO_CODECS.includes(codec)) {
+    if (!PCM_AUDIO_CODECS.some(pcm => pcm === codec)) {
       if (typeof AudioDecoder === 'undefined') throw new ConfigError('The recording requires WebCodecs AudioDecoder in a secure context.');
       if (!(await AudioDecoder.isConfigSupported(config)).supported) throw new ValidationError('The selected audio track cannot be decoded.');
     }
@@ -213,16 +230,14 @@ async function* prepare({ source, settings }, signal) {
     const primary = target ? { ...settings, fileAudioTarget: { ...target, alternatives: [] } } : settings;
     return yield* prepareDecodedAudio(playbackSamples(), layout, primary);
   } catch (error) {
-    if (error instanceof UnsupportedInputFormatError || error.message === 'Chained Ogg input is unsupported.') throw new ValidationError('Unsupported recording container or chained Ogg playback.');
-    if (['Incomplete WAVE data chunk.', 'Incomplete WAVE chunk header.', 'Unsupported WAVE sample layout.',
-      'Cannot verify a complete Ogg recording.', 'Ogg page sequence is discontinuous.',
-      'FLAC frames do not match the declared sample count.', 'FLAC frame numbering is discontinuous.'].includes(error.message)) {
-      throw new ValidationError(error.message);
+    if (error instanceof UnsupportedInputFormatError) throw new ValidationError('Unsupported recording container.');
+    if (error instanceof SourceCacheMissError) {
+      throw new ValidationError('This recording needs earlier bytes that the stream no longer holds. Pass a File or Blob, especially for MP4 or M4A with the index at the end.');
     }
-    throw playbackFailure ?? error;
+    if (error instanceof InvalidRecordingError) throw new ValidationError(error.message);
+    throw error;
   } finally {
     signal.removeEventListener('abort', stop);
-    onWarning();
     if (output && output.state !== 'finalized') await Promise.allSettled([conversion?.cancel(), output.cancel()]);
     input.dispose();
   }

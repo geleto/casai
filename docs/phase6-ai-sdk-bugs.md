@@ -264,4 +264,17 @@ With the packages listed above, install `typescript@7.0.2`. Save `export type { 
 
 TypeScript reports four TS2591 errors. The provider-utils declaration refers to `Buffer` and `node:http`, and the AI SDK declaration imports `http`. A browser entry that can type-check with DOM libraries alone would remove this dependency. An upstream maintainer can also confirm a documented requirement for Node types.
 
-These results qualify the pinned SDK only. Rerun the direct examples against an upstream candidate before closing these release gates.
+## Released SDK replay on December 15, 2026
+
+The same five examples reproduced on Node 24.14.1 and Chrome 158.0.8127.108 in the environments indicated below. The isolated installation used `ai@7.1.6`, `@ai-sdk/provider@4.0.41`, `@ai-sdk/provider-utils@5.0.93` and `zod@4.6.5`.
+
+| Example | Result |
+| --- | --- |
+| 1. Transcription telemetry, Node | With telemetry enabled both the finite and open input stayed locked. Without it both unlocked. Replacing the deprecated alias with `streamTranscription` gave the same result. |
+| 2. Cancellation before a provider response | After 300 ms Chrome still held the reader, metadata was pending and the provider signal was active. Node propagated the original reason and unlocked the input. |
+| 3. Listener retention, Node | Twelve settled calls left twelve abort listeners on the application signal. |
+| 4. Early speech completion, Node and Chrome | Both returned the expected audio. The early-finish input stayed locked with no cancellation. Explicit provider cancellation and EOF both released it. |
+| 5. Speech read-ahead, Node | Both runs aborted the provider and unlocked its stream. The first-pull case invoked cancellation once. The third-pull case never invoked it. |
+| Browser declarations, TypeScript 7.0.2 | The DOM-only check still produced four TS2591 errors for `Buffer` (twice), `node:http` and `http`. |
+
+Rerun these controls on the next SDK candidate. Casai's ownership controls remain necessary for the tested versions. [Phase 6 integration](phase6-implementation.md#phase-6-completion)

@@ -1,34 +1,25 @@
 import assert from 'node:assert/strict';
+import { gzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { mkdtemp, readFile, rm, rmdir } from 'node:fs/promises';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { buildRecordingWorker } from '../../scripts/build-recording-worker.mjs';
+import { launchRecorderBrowser } from './recorder-browser.mjs';
 import { after, before, test } from 'node:test';
 import { build } from 'esbuild';
 import { coarseClockPcm, fragmentedPcm, largeIndexedPcm, pcmWave } from './pcm-recordings.mjs';
 
 const audioEntry = "export { Transcriber, Translator, Config, ConfigError, ValidationError, z } from 'casai'; export { createOpenAI } from '@ai-sdk/openai';";
-const requireEngine = createRequire(import.meta.resolve('cascada-engine'));
 const bundles = new Map();
-const candidate = process.env.CASAI_MEDIABUNNY_ENTRY;
-const packedCodec = process.env.CASAI_PACKED_RECORDER === '1';
-const recordingTest = candidate || packedCodec ? test : test.skip;
-let browser, recordingWorker;
+let browser;
 before(async () => {
-  if (candidate) recordingWorker = await buildRecordingWorker(candidate);
-  const { chromium, firefox } = requireEngine('playwright');
-  browser = process.env.CASAI_RECORDER_BROWSER === 'firefox' ? await firefox.launch() : await chromium.launch({
-    executablePath: process.env.CASAI_REVIEW_CHROMIUM,
-    channel: process.env.CASAI_RECORDER_BROWSER,
-    args: ['--autoplay-policy=no-user-gesture-required'],
-  });
+  browser = await launchRecorderBrowser({ autoplay: true });
 });
 after(async () => { await browser?.close(); });
 
-test('a live provider transcribes the browser-prepared spoken recording', { skip: process.env.CASAI_LIVE_BROWSER_AUDIO !== '1' }, async t => {
+for (const encoded of [false, true]) test('a live provider transcribes a browser-prepared ' + (encoded ? 'FLAC recording' : 'decoded AudioBuffer'), { skip: process.env.CASAI_LIVE_BROWSER_AUDIO !== '1' }, async t => {
   await import('dotenv/config');
   assert.ok(process.env.OPENAI_API_KEY, 'Configure OPENAI_API_KEY for the paid transcription check.');
   const page = await openPage(t, audioEntry);
@@ -51,14 +42,13 @@ test('a live provider transcribes the browser-prepared spoken recording', { skip
     const model = createOpenAI({ baseURL: 'https://casai.test/provider', apiKey: 'host-relay' }).transcription('gpt-4o-mini-transcribe');
     const transcribe = Transcriber.loadsAudio({ model, maxRetries: 0, fileAudioTarget: { format: 'wav', codec: 'pcm_s16le', channels: 1, rate: 24000 } });
     return (await transcribe.run({ audio: source, abortSignal: AbortSignal.timeout(55000) })).text;
-  }, !!candidate || packedCodec);
+  }, encoded);
   assert.match(text, /blue notebook/i); assert.match(text, /twenty[- ]three|23/i);
 });
 
 async function openPage(t, entry, voiceRelay) {
   if (!bundles.has(entry)) {
     const result = await build({ stdin: { contents: entry, resolveDir: process.cwd() }, bundle: true, write: false,
-      plugins: candidatePlugins(),
       platform: 'browser', format: 'iife', globalName: 'consumer', conditions: process.argv.includes('--dist') ? [] : ['casai-source'] });
     bundles.set(entry, result.outputFiles[0].text);
   }
@@ -70,13 +60,6 @@ async function openPage(t, entry, voiceRelay) {
   await page.goto('https://casai.test/');
   await page.addScriptTag({ content: bundles.get(entry) });
   return page;
-}
-
-function candidatePlugins() {
-  return recordingWorker ? [{ name: 'candidate-recorder', setup(plugin) {
-    plugin.onResolve({ filter: /\/recording-worker-source\.js$/ }, () => ({ namespace: 'candidate', path: 'worker' }));
-    plugin.onLoad({ filter: /.*/, namespace: 'candidate' }, () => ({ contents: 'export const recordingWorkerSource = ' + JSON.stringify(recordingWorker) }));
-  } }] : [];
 }
 
 test('the PCM microphone example delivers captions and collected transcription while capture is open', { timeout: 30000 }, async t => {
@@ -267,7 +250,7 @@ test('a live adapter receives the original recording bytes without a codec worke
   assert.deepEqual(result, { text: 'heard', delta: 'heard', uploads: [['audio/webm', expected], ['audio/webm', expected]] });
 });
 
-recordingTest('an open Android Chrome WebM cluster delivers the first PCM before its tail', { timeout: 20000 }, async t => {
+test('an open Android Chrome WebM cluster delivers the first PCM before its tail', { timeout: 20000 }, async t => {
   const page = await openPage(t, audioEntry);
   const original = await readFile(new URL('review-android-chrome-open-cluster.webm', import.meta.url));
   const result = await page.evaluate(async encoded => {
@@ -319,7 +302,7 @@ recordingTest('an open Android Chrome WebM cluster delivers the first PCM before
   }
 });
 
-recordingTest('one HTTP 200 delivers Android recorder PCM while its response tail is held', { timeout: 20000 }, async t => {
+test('one HTTP 200 delivers Android recorder PCM while its response tail is held', { timeout: 20000 }, async t => {
   const { createServer } = await import('node:http');
   const original = await readFile(new URL('review-android-chrome-open-cluster.webm', import.meta.url));
   let requests = 0, sentTail = false, early = false;
@@ -356,7 +339,7 @@ recordingTest('one HTTP 200 delivers Android recorder PCM while its response tai
 });
 
 for (const mimeType of recorderFormats) {
-  recordingTest('live MediaRecorder ' + mimeType + ' reaches the caller before stop and matches the finished recording', { timeout: 30000 }, async t => {
+  test('live MediaRecorder ' + mimeType + ' reaches the caller before stop and matches the finished recording', { timeout: 30000 }, async t => {
     const page = await openPage(t, audioEntry);
     await page.evaluate(mimeType => {
       const button = document.createElement('button');
@@ -475,24 +458,46 @@ for (const mimeType of recorderFormats) {
   });
 }
 
+test('a named non-audio browser import excludes both audio workers and preserves component behavior', async t => {
+  const conditions = process.argv.includes('--dist') ? [] : ['casai-source'];
+  const app = await build({ stdin: { contents: "export { Template } from 'casai';", resolveDir: process.cwd() },
+    platform: 'browser', format: 'esm', bundle: true, minify: true, write: false, metafile: true, conditions });
+  const inputs = Object.keys(Object.values(app.metafile.outputs)[0].inputs);
+  assert.ok(inputs.some(name => name.includes('factories/Template.')));
+  assert.ok(!inputs.some(name => name.includes('worker-source')));
+  const bytes = app.outputFiles[0].contents;
+  t.diagnostic('Template-only browser bundle ' + bytes.length + ' bytes, ' + gzipSync(bytes).length + ' gzipped');
+  const page = await openPage(t, "export { Template, Script, Config, Function, LLMAgent } from 'casai';");
+  const values = await page.evaluate(async () => {
+    const { Template, Script, Function: fn, LLMAgent, Config } = consumer;
+    const model = { specificationVersion: 'v3', modelId: 'mock', provider: 'mock', supportedUrls: {},
+      async doGenerate() { return { content: [{ type: 'text', text: 'agent' }], finishReason: { unified: 'stop', raw: 'stop' },
+        usage: { inputTokens: { total: 1 }, outputTokens: { total: 1 } }, warnings: [] }; } };
+    return [await Template({ template: 'hello {{ value }}' })({ value: 'world' }), await Script({ script: 'return 2 + 3' })(),
+      await fn({ execute: () => 'fn' })(), (await LLMAgent({ prompt: 'test' }, Config({ model }))()).text];
+  });
+  assert.deepEqual(values, ['hello world', 5, 'fn', 'agent']);
+});
+
 test('a code-split consumer requests the prepared worker only when it opens its source', { timeout: 45000 }, async t => {
   const contents = `
     import { Transcriber } from 'casai';
     const model = { specificationVersion: 'v4', provider: 'test', modelId: 'test', async doGenerate() { return { text: 'received', segments: [], warnings: [] }; } };
     const ordinary = Transcriber({ model });
     const file = Transcriber.loadsAudio({ model, fileAudioTarget: { format: 'wav', codec: 'pcm_s16le' } });
+    export const load = file;
     export const prepare = () => file(new AudioBuffer({ length: 64, numberOfChannels: 1, sampleRate: 24000 }));
     export const record = async () => file(await (await fetch('/recording')).blob());
     export const send = async () => ordinary(await (await fetch('/recording')).blob());
   `;
   const buildResult = await build({ stdin: { contents, resolveDir: process.cwd(), sourcefile: 'app.js' }, platform: 'browser',
     format: 'esm', outdir: 'web', entryNames: 'app', bundle: true, splitting: true, minify: true, write: false, metafile: true,
-    conditions: process.argv.includes('--dist') ? [] : ['casai-source'], plugins: candidatePlugins() });
+    conditions: process.argv.includes('--dist') ? [] : ['casai-source'] });
   const paths = Object.entries(buildResult.metafile.outputs);
   const chunk = pattern => paths.find(([, output]) => Object.keys(output.inputs).some(name => pattern.test(name)))?.[0].split('/').pop();
-  const pcm = chunk(/\/browser-worker-source\.[jt]s$/), codec = packedCodec ? chunk(/\/recording-worker-source\.[jt]s$/) : chunk(/candidate:worker$/);
+  const pcm = chunk(/\/browser-worker-source\.[jt]s$/), codec = chunk(/\/recording-worker-source\.[jt]s$/);
   assert.ok(pcm && pcm !== 'app.js');
-  if (candidate || packedCodec) assert.ok(codec && codec !== pcm && codec !== 'app.js');
+  assert.ok(codec && codec !== pcm && codec !== 'app.js');
   const page = await browser.newPage(); t.after(() => page.close());
   const requests = new Set();
   await page.route('https://casai.test/**', async route => {
@@ -505,13 +510,57 @@ test('a code-split consumer requests the prepared worker only when it opens its 
   });
   await page.goto('https://casai.test/');
   await page.evaluate(async () => { globalThis.app = await import('/app.js'); await app.send(); });
-  assert.equal(requests.has(pcm), false); if (codec) assert.equal(requests.has(codec), false);
+  assert.equal(requests.has(pcm), false); assert.equal(requests.has(codec), false);
+  const preflight = await page.evaluate(async () => {
+    const original = Worker, clone = structuredClone, failures = [];
+    let pulls = 0, cancels = 0;
+    const upload = new ReadableStream({ pull() { pulls++; }, cancel() { cancels++; } }, { highWaterMark: 0 });
+    const attempt = async call => {
+      try { await call(); failures.push('accepted'); } catch (error) { failures.push(error.name); }
+    };
+    await attempt(() => app.load.run({ audio: upload, abortSignal: AbortSignal.abort() }));
+    globalThis.Worker = undefined;
+    await attempt(() => app.load(upload));
+    globalThis.Worker = original;
+    globalThis.structuredClone = () => { throw Error('transfer disabled'); };
+    await attempt(() => app.load(upload));
+    globalThis.structuredClone = clone;
+    await attempt(() => app.load.run({ audio: {} }));
+    return [failures, pulls, cancels, upload.locked];
+  });
+  assert.deepEqual(preflight, [['AbortError', 'ConfigError', 'ConfigError', 'ValidationError'], 0, 0, false]);
+  assert.equal(requests.has(codec), false);
+  await page.evaluate(() => {
+    const original = Worker;
+    const urls = new Set(), revoke = URL.revokeObjectURL;
+    globalThis.leases = { started: 0, stopped: 0, revoked: 0 };
+    URL.revokeObjectURL = url => {
+      if (urls.delete(url)) leases.revoked++;
+      revoke.call(URL, url);
+    };
+    globalThis.Worker = class extends original {
+      constructor(...args) { super(...args); leases.started++; urls.add(args[0]); }
+      terminate() { leases.stopped++; return super.terminate(); }
+    };
+  });
   await page.evaluate(() => app.prepare()); assert.equal(requests.has(pcm), true);
-  if (codec) {
-    assert.equal(requests.has(codec), false); await page.evaluate(() => app.record()); assert.equal(requests.has(codec), true);
-  }
+  assert.equal(requests.has(codec), false);
+  await page.evaluate(() => app.record()); assert.equal(requests.has(codec), true);
+  const leases = await page.evaluate(async () => {
+    await app.record(); await app.record();
+    await app.prepare(); await app.prepare();
+    return globalThis.leases;
+  });
+  assert.deepEqual(leases, { started: 3, stopped: 2, revoked: 2 });
+  const concurrent = await page.evaluate(async () => {
+    await Promise.all([app.prepare(), app.prepare()]);
+    return globalThis.leases;
+  });
+  assert.deepEqual(concurrent, { started: 4, stopped: 3, revoked: 3 });
+  await page.waitForFunction(() => leases.stopped === 4, undefined, { timeout: 10000 });
+  assert.deepEqual(await page.evaluate(() => leases), { started: 4, stopped: 4, revoked: 4 });
   t.diagnostic(`Prepared PCM asset ${paths.find(([name]) => name.endsWith('/' + pcm))[1].bytes} bytes`
-    + (codec ? `, qualified recorder asset ${paths.find(([name]) => name.endsWith('/' + codec))[1].bytes} bytes` : ''));
+    + `, recorder asset ${paths.find(([name]) => name.endsWith('/' + codec))[1].bytes} bytes`);
 });
 
 async function transcribeRecording(t, recording, { label = '', target, changeInput, sampleWindow, referencePCM } = {}) {
@@ -764,7 +813,7 @@ test('browser native-only settings and invalid URLs fail before source ownership
   assert.equal(result.pulls, 0); assert.equal(result.locked, false);
 });
 
-recordingTest('native stereo WAV conversion applies independent PCM and file byte limits', async t => {
+test('native stereo WAV conversion applies independent PCM and file byte limits', async t => {
   const page = await openPage(t, audioEntry);
   const wav = pcmWave(Buffer.from(Int16Array.from([8192, -16384, 8192, -16384, 8192, -16384, 8192, -16384]).buffer));
   wav.writeUInt16LE(2, 22); wav.writeUInt32LE(32000, 28); wav.writeUInt16LE(4, 32);
@@ -1048,7 +1097,7 @@ for (const [recording, frames, mayReject] of [
   ['review-chrome-opus.webm', 46080, false],
   ['review-chrome-opus-trimmed.webm', 45840, true],
 ]) {
-  recordingTest(`6C copies ${frames} Chrome frames to WebM${mayReject ? ' or rejects the edit before dispatch' : ''}`, async t => {
+  test(`6C copies ${frames} Chrome frames to WebM${mayReject ? ' or rejects the edit before dispatch' : ''}`, async t => {
     const { text, files, validationError } = await transcribeRecording(t, recording, {
       label: 'audio/mp4', target: { format: 'webm', codec: 'libopus' },
     });
@@ -1115,7 +1164,7 @@ async function checkPcmPlayback(page, recording, expected, expectedError, rate =
   }
 }
 
-recordingTest('indexed PCM edits stop at the authored frame inside or between packets', async t => {
+test('indexed PCM edits stop at the authored frame inside or between packets', async t => {
   const page = await openPage(t, audioEntry);
   const movie = await readFile(new URL('review-indexed.mov', import.meta.url));
   const edit = movie.indexOf('elst');
@@ -1126,7 +1175,7 @@ recordingTest('indexed PCM edits stop at the authored frame inside or between pa
   }
 });
 
-recordingTest('an indexed movie uses the chosen microphone and its own edit', async t => {
+test('an indexed movie uses the chosen microphone and its own edit', async t => {
   const page = await openPage(t, audioEntry);
   const movie = await readFile(new URL('review-indexed.mov', import.meta.url));
   const first = movie.indexOf('tkhd'), second = movie.indexOf('tkhd', first + 4);
@@ -1140,7 +1189,7 @@ recordingTest('an indexed movie uses the chosen microphone and its own edit', as
   await checkPcmPlayback(page, movie, pcm);
 });
 
-recordingTest('fragmented PCM preserves the pause and the first resumed sample on both provider routes', { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
+test('fragmented PCM preserves the pause and the first resumed sample on both provider routes', { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
   const page = await openPage(t, audioEntry);
   for (const [frames, gap] of [[4096, 0], [4096, 640], [4608, 800]]) {
     const { movie, playback } = fragmentedPcm(frames, gap);
@@ -1150,7 +1199,7 @@ recordingTest('fragmented PCM preserves the pause and the first resumed sample o
   await checkPcmPlayback(page, recording, pcm);
 });
 
-recordingTest('a movie edit preserves leading silence carried by fragment clocks', { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
+test('a movie edit preserves leading silence carried by fragment clocks', { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
   const page = await openPage(t, audioEntry);
   const { movie, pcm } = fragmentedPcm(4096, 0);
   const leadingFrames = 640;
@@ -1175,7 +1224,7 @@ recordingTest('a movie edit preserves leading silence carried by fragment clocks
   await checkPcmPlayback(page, edited, expected);
 });
 
-recordingTest('finalized WAV data must be complete and streaming size placeholders remain usable', async t => {
+test('finalized WAV data must be complete and streaming size placeholders remain usable', async t => {
   const page = await openPage(t, audioEntry);
   const pcm = Buffer.from(Int16Array.from({ length: 4260 }, (_, i) => i + 1000).buffer);
   const complete = pcmWave(pcm), short = complete.subarray(0, -400);
@@ -1188,7 +1237,14 @@ recordingTest('finalized WAV data must be complete and streaming size placeholde
   }
 });
 
-recordingTest('WAV plays every data chunk in order across padding and metadata', async t => {
+test('zero-frame and single-frame WAV copies preserve the declared length', async t => {
+  const page = await openPage(t, audioEntry);
+  for (const pcm of [Buffer.alloc(0), Buffer.from([1, 2])]) {
+    await checkPcmPlayback(page, pcmWave(pcm), pcm);
+  }
+});
+
+test('WAV plays every data chunk in order across padding and metadata', async t => {
   const page = await openPage(t, audioEntry);
   const pcm = Buffer.from(Int16Array.from({ length: 4307 }, (_, i) => -1000 - i).buffer);
   const junk = Buffer.from('4a554e4b03000000abcdef00', 'hex');
@@ -1201,7 +1257,7 @@ recordingTest('WAV plays every data chunk in order across padding and metadata',
   }
 });
 
-recordingTest('playback inspection bounds reads across large descriptive and movie padding boxes', async t => {
+test('playback inspection bounds reads across large descriptive and movie padding boxes', async t => {
   const page = await openPage(t, audioEntry);
   const text = Buffer.alloc(2 * 1024 * 1024, 65);
   const pcm = Buffer.from(Int16Array.from({ length: 8000 }, (_, i) => i - 4000).buffer);
@@ -1223,6 +1279,15 @@ recordingTest('playback inspection bounds reads across large descriptive and mov
   const taggedFlac = Buffer.concat([flac.subarray(0, metadataOffset), comment, Buffer.from('COMMENT='), text.subarray(8),
     flac.subarray(metadataOffset + 4 + oldComment)]);
   const inputs = [wav, taggedWav, flac, taggedFlac];
+  const opus = await readFile(new URL('review-chrome-opus.webm', import.meta.url));
+  const firstBlock = opus.indexOf(Buffer.from('1f43b67501ffffffffffffffe78100', 'hex')) + 15;
+  assert.ok(firstBlock >= 15);
+  for (const length of [256 * 1024, 2 * 1024 * 1024, 8 * 1024 * 1024]) {
+    const skip = Buffer.alloc(length + 5);
+    skip[0] = 0xec; // Void inside the open cluster.
+    skip.writeUInt32BE(0x10000000 + length, 1);
+    inputs.push(opus, Buffer.concat([opus.subarray(0, firstBlock), skip, opus.subarray(firstBlock)]));
+  }
   if (process.env.CASAI_REVIEW_FFMPEG) {
     const webm = await readFile(new URL('review-chrome-opus.webm', import.meta.url));
     const mkv = execFileSync(process.env.CASAI_REVIEW_FFMPEG, ['-v', 'error', '-i', 'pipe:0', '-map', '0:a:0', '-c', 'copy', '-f', 'matroska', 'pipe:1'], { input: webm });
@@ -1349,7 +1414,47 @@ recordingTest('playback inspection bounds reads across large descriptive and mov
   if (indexed) assert.ok(Buffer.from(files[indexed.input][1], 'base64').subarray(44).equals(indexed.pcm));
 });
 
-recordingTest('a known-length HTTP 200 movie opens without seeking to its end', { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
+test('a trailing M4A index beyond the stream cache recommends a seekable File or Blob',
+  { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
+    const page = await openPage(t, audioEntry);
+    const directory = await mkdtemp(join(tmpdir(), 'casai-trailing-index-'));
+    t.after(() => rm(directory, { recursive: true, force: true }));
+    const path = join(directory, 'recording.m4a');
+    execFileSync(process.env.CASAI_REVIEW_FFMPEG, ['-v', 'error', '-f', 'lavfi', '-i', 'sine=sample_rate=48000:duration=24',
+      '-c:a', 'aac', '-b:a', '128k', '-use_editlist', '0', path]);
+    const input = await readFile(path);
+    assert.ok(input.indexOf('moov') - input.indexOf('mdat') > 256 * 1024);
+    const result = await page.evaluate(async encoded => {
+      const data = Uint8Array.fromBase64(encoded);
+      let files = 0;
+      const model = consumer.createOpenAI({ apiKey: 'fixture', fetch: async () => {
+        files++;
+        return Response.json({ text: 'heard' });
+      } }).transcription('whisper-1');
+      const load = consumer.Transcriber.loadsAudio({ model, maxRetries: 0, fileAudioTarget: { format: 'wav', codec: 'pcm_s16le' } });
+      const failures = [];
+      for (const size of [421, 65536]) {
+        let pos = 0;
+        const upload = new ReadableStream({ pull(controller) {
+          if (pos >= data.length) return controller.close();
+          controller.enqueue(data.subarray(pos, pos + size));
+          pos += size;
+        } });
+        try { await load(upload); }
+        catch (error) { failures.push([error instanceof consumer.ValidationError, error.message, files, upload.locked]); }
+      }
+      await load(new Blob([data], { type: 'audio/mp4' }));
+      return { failures, files };
+    }, input.toString('base64'));
+    assert.equal(result.files, 1);
+    assert.equal(result.failures.length, 2);
+    for (const [validation, message, files, locked] of result.failures) {
+      assert.deepEqual([validation, files, locked], [true, 0, false]);
+      assert.match(message, /File or Blob.*index at the end/);
+    }
+  });
+
+test('a known-length HTTP 200 movie opens without seeking to its end', { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
   const page = await openPage(t, audioEntry);
   const pcm = Buffer.from(Int16Array.from({ length: 320000 }, (_, i) => 1000 + i % 7919).buffer);
   const movie = execFileSync(process.env.CASAI_REVIEW_FFMPEG, ['-v', 'error', '-f', 's16le', '-ar', '8000', '-ac', '1',
@@ -1377,7 +1482,7 @@ recordingTest('a known-length HTTP 200 movie opens without seeking to its end', 
   assert.ok(Buffer.from(actual, 'base64').equals(pcmWave(pcm)));
 });
 
-recordingTest('WAV uses the declared sample storage and rejects conflicting layouts', async t => {
+test('WAV uses the declared sample storage and rejects conflicting layouts', async t => {
   const page = await openPage(t, audioEntry);
   const pcm = Buffer.from(Int16Array.of(-8192, -16384, -4096).buffer);
   const wave = pcmWave(Buffer.from(Int32Array.of(-0x20000000, -0x40000000, -0x10000000).buffer));
@@ -1393,7 +1498,7 @@ recordingTest('WAV uses the declared sample storage and rejects conflicting layo
   await checkPcmPlayback(page, valid, Buffer.alloc(0), error);
 });
 
-recordingTest('known WAV and FLAC frame counts enforce the raw byte budget before provider dispatch', async t => {
+test('known WAV and FLAC frame counts enforce the raw byte budget before provider dispatch', async t => {
   const page = await openPage(t, audioEntry);
   const flac = await readFile(new URL('browser-spoken.flac', import.meta.url));
   for (const [recording, rate, frames] of [[pcmWave(Buffer.alloc(8)), 8000, 4], [flac, 22050, 90921]]) {
@@ -1422,7 +1527,7 @@ recordingTest('known WAV and FLAC frame counts enforce the raw byte budget befor
   }
 });
 
-recordingTest('FLAC checks a declared sample count at a clean frame boundary and accepts an unknown count',
+test('FLAC checks a declared sample count at a clean frame boundary and accepts an unknown count',
   { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
     const page = await openPage(t, audioEntry);
     const pcm = Buffer.from(Int16Array.from({ length: 4209 }, (_, i) => -1000 - i % 701).buffer);
@@ -1434,6 +1539,11 @@ recordingTest('FLAC checks a declared sample count at a clean frame boundary and
     assert.equal(frames, 113);
     const cut = flac.subarray(0, -bytes), prefix = pcm.subarray(0, -frames * 2);
     assert.equal(flac.readUInt32BE(22), 0);
+    const damaged = Buffer.from(flac);
+    damaged[damaged.length - 1] ^= 1;
+    for (const broken of [damaged, flac.subarray(0, -1)]) {
+      await checkPcmPlayback(page, broken, prefix, 'Incomplete or damaged FLAC frame.');
+    }
     await checkPcmPlayback(page, cut, prefix);
     const first = flac.length - packets.reduce((sum, packet) => sum + packet[4], 0);
     const next = first + packets[0][4];
@@ -1469,7 +1579,7 @@ test('an externally locked audio upload can be retried after its reader releases
   assert.match(result.reused, /already been handed off/); assert.equal(result.locked, false);
 });
 
-recordingTest('an abort during raw EOF cleanup reaches the pending provider read', { timeout: 15000 }, async t => {
+test('an abort during raw EOF cleanup reaches the pending provider read', { timeout: 15000 }, async t => {
   const page = await openPage(t, audioEntry);
   const wav = pcmWave(Buffer.alloc(65536, 3));
   const result = await page.evaluate(async encoded => {
@@ -1502,7 +1612,7 @@ recordingTest('an abort during raw EOF cleanup reaches the pending provider read
   assert.deepEqual(result, { held: true, error: true, read: true, delivered: 65536, cancellations: 1, locked: false });
 });
 
-recordingTest('compressed sampleFormat fails before ownership and an ineligible alternative falls back to WAV', async t => {
+test('compressed sampleFormat fails before ownership and an ineligible alternative falls back to WAV', async t => {
   const page = await openPage(t, audioEntry);
   const bytes = await readFile(new URL('review-chrome-opus.webm', import.meta.url));
   const result = await page.evaluate(async encoded => {
@@ -1524,7 +1634,7 @@ recordingTest('compressed sampleFormat fails before ownership and an ineligible 
   assert.deepEqual(result, { errors: [['ConfigError', 0, false], ['ValidationError', 0, false]], mime: ['audio/webm', 'audio/wav'], pulls: 1, locked: false });
 });
 
-recordingTest('6C preserves the recorded AAC gap and endpoint after Chrome MediaRecorder resumes', async t => {
+test('6C preserves the recorded AAC gap and endpoint after Chrome MediaRecorder resumes', async t => {
   // Independent packet timing places the next audible frame at 32,127. Inspect the provider WAV at that boundary.
   const { text, files } = await transcribeRecording(t, 'review-chrome-aac-recorder-pause.mp4', {
     target: { format: 'wav', codec: 'pcm_s16le', rate: 48000, channels: 1 },
@@ -1542,7 +1652,7 @@ recordingTest('6C preserves the recorded AAC gap and endpoint after Chrome Media
   assert.ok(file.samples.slice(128 + 383).some(sample => Math.abs(sample) > 0.01));
 });
 
-recordingTest('6C keeps every playable Opus packet on a backward clock or rejects before file dispatch', async t => {
+test('6C keeps every playable Opus packet on a backward clock or rejects before file dispatch', async t => {
   const { text, validationError, nativeError, files } = await transcribeRecording(t, 'review-chrome-opus.webm', {
     target: { format: 'webm', codec: 'libopus' },
     changeInput(bytes) {
@@ -1570,7 +1680,7 @@ for (const [recording, format, codec] of [
   ['review-safari-aac.mp4', 'ipod', 'aac'],
   ['review-firefox-opus.ogg', 'webm', 'libopus'],
 ]) {
-  recordingTest(`a sole ${format}/${codec} target rejects ${recording} before file dispatch`, async t => {
+  test(`a sole ${format}/${codec} target rejects ${recording} before file dispatch`, async t => {
     const { validationError, files } = await transcribeRecording(t, recording, { label: 'audio/webm', target: { format, codec } });
     assert.ok(validationError);
     assert.deepEqual(files, []);
@@ -1591,7 +1701,7 @@ async function capturePreparedFile(page, input, target, split = false) {
   return { type, bytes: Buffer.from(encoded, 'base64') };
 }
 
-recordingTest('a sequential Opus cluster larger than the worker cache preserves WAV and WebM playback',
+test('a sequential Opus cluster larger than the worker cache preserves WAV and WebM playback',
   { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
     const page = await openPage(t, audioEntry);
     const recording = await readFile(new URL('review-android-chrome-open-cluster.webm', import.meta.url));
@@ -1646,7 +1756,7 @@ function disableWorkerAudioDecoder(page) {
   });
 }
 
-recordingTest('strict M4A copy respects the selected track edit at the last packet', { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
+test('strict M4A copy respects the selected track edit at the last packet', { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
   const page = await openPage(t, audioEntry);
   const directory = await mkdtemp(join(tmpdir(), 'casai-aac-edit-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
@@ -1702,7 +1812,7 @@ const cappedAacRecordings = [
   ['review-chrome-aac-recorder-pause.mp4', 63855, 63871],
 ];
 
-recordingTest('a sole M4A target keeps AAC copies within the playback cap without a decoder', { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
+test('a sole M4A target keeps AAC copies within the playback cap without a decoder', { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
   const page = await openPage(t, audioEntry);
   await disableWorkerAudioDecoder(page);
   const clock = ['-af', 'aresample=async=1:min_hard_comp=0.00001:first_pts=0'];
@@ -1723,7 +1833,7 @@ recordingTest('a sole M4A target keeps AAC copies within the playback cap withou
   }
 });
 
-recordingTest('a playable AAC profile without a verified frame bound is ineligible for a capped copy', { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
+test('a playable AAC profile without a verified frame bound is ineligible for a capped copy', { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
   const name = 'review-chrome-aac.mp4', source = await readFile(new URL(name, import.meta.url));
   const main = Buffer.from(source), asc = main.indexOf(Buffer.from('05808080021190', 'hex'));
   assert.notEqual(asc, -1);
@@ -1735,7 +1845,7 @@ recordingTest('a playable AAC profile without a verified frame bound is ineligib
   assert.deepEqual(rejected.files, []);
 });
 
-recordingTest('AAC duration caps include full access units and pauses and select WAV before an unsafe copy', async t => {
+test('AAC duration caps include full access units and pauses and select WAV before an unsafe copy', async t => {
   const page = await openPage(t, audioEntry);
   for (const [name, authored, bound] of cappedAacRecordings) {
     const source = await readFile(new URL(name, import.meta.url));
@@ -1782,7 +1892,7 @@ recordingTest('AAC duration caps include full access units and pauses and select
   }
 });
 
-recordingTest('a copied WebM drops its track name, language and role flags and preserves every sample', { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
+test('a copied WebM drops its track name, language and role flags and preserves every sample', { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
   const chrome = await readFile(new URL('review-chrome-opus.webm', import.meta.url));
   const name = Buffer.from('Workshop microphone');
   // Add Name, Language (fra), FlagHearingImpaired and FlagCommentary to the recorder's single TrackEntry.
@@ -1804,7 +1914,7 @@ recordingTest('a copied WebM drops its track name, language and role flags and p
   assert.deepEqual(copy.pcm, original.pcm);
 });
 
-recordingTest('prepared WAVs select audio after subtitle and video tracks and drop artwork and codec-header comments', { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
+test('prepared WAVs select audio after subtitle and video tracks and drop artwork and codec-header comments', { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
   const ff = (args, input) => execFileSync(process.env.CASAI_REVIEW_FFMPEG, ['-v', 'error', ...args], { input });
   const artwork = ff(['-f', 'lavfi', '-i', 'color=c=blue:s=8x8', '-frames:v', '1', '-c:v', 'png', '-f', 'image2pipe', 'pipe:1']);
   const flac = ff(['-f', 'lavfi', '-i', 'sine=frequency=530:sample_rate=48000:duration=0.6', '-i', 'pipe:0', '-map', '0:a', '-map', '1:v',
@@ -1852,7 +1962,7 @@ recordingTest('prepared WAVs select audio after subtitle and video tracks and dr
   }
 });
 
-recordingTest('edited WebM and chained Ogg stop the existing raw execution before affected samples', async t => {
+test('edited WebM and chained Ogg stop the existing raw execution before affected samples', async t => {
   const page = await openPage(t, audioEntry);
   for (const name of ['review-chrome-opus-trimmed.webm', 'review-chained-opus.ogg']) {
     const bytes = await readFile(new URL(name, import.meta.url));
@@ -1886,7 +1996,177 @@ recordingTest('edited WebM and chained Ogg stop the existing raw execution befor
   }
 });
 
-recordingTest('a lost Ogg page or incomplete endpoint cannot become a complete provider file', async t => {
+function updateOggChecksum(page) {
+  page.writeUInt32LE(0, 22);
+  let crc = 0;
+  for (const byte of page) {
+    crc ^= byte << 24;
+    for (let i = 0; i < 8; i++) crc = (crc << 1) ^ (crc < 0 ? 0x04c11db7 : 0);
+  }
+  page.writeUInt32LE(crc >>> 0, 22);
+}
+
+async function checkRejectedCopy(page, recording, target, message) {
+  const failures = await page.evaluate(async ({ encoded, target }) => {
+    const bytes = Uint8Array.fromBase64(encoded);
+    const result = [];
+    for (const form of ['bytes', 'blob', 'split']) {
+      let files = 0, position = 0;
+      const model = consumer.createOpenAI({ apiKey: 'fixture', fetch: async () => {
+        files++;
+        return Response.json({ text: 'unexpected' });
+      } }).transcription('whisper-1');
+      const audio = form === 'bytes' ? bytes : form === 'blob' ? new Blob([bytes]) : new ReadableStream({ pull(c) {
+        if (position >= bytes.length) return c.close();
+        c.enqueue(bytes.subarray(position, position + 421));
+        position += 421;
+      } }, { highWaterMark: 0 });
+      let failure;
+      try { await consumer.Transcriber.loadsAudio({ model, fileAudioTarget: target, maxRetries: 0 })(audio); }
+      catch (error) { if (error instanceof consumer.ValidationError) failure = error.message; }
+      result.push([failure, files, !!audio.locked]);
+    }
+    return result;
+  }, { encoded: recording.toString('base64'), target });
+  assert.deepEqual(failures, Array(3).fill([message, 0, false]));
+}
+
+test('FFmpeg WebM fails a copy at pre-skip and WAV preparation at discard padding',
+  { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
+    const page = await openPage(t, audioEntry);
+    const input = execFileSync(process.env.CASAI_REVIEW_FFMPEG, ['-v', 'error', '-f', 'lavfi', '-i', 'sine=duration=3:sample_rate=48000',
+      '-c:a', 'libopus', '-f', 'webm', 'pipe:1']);
+    await checkRejectedCopy(page, input, { format: 'wav', codec: 'pcm_s16le' },
+      'The browser cannot preserve WebM or Matroska DiscardPadding. Supply a WAV file or prepare this recording on Node.js.');
+    // A forced copy can already rule out the first packet without reading the final block.
+    await checkRejectedCopy(page, input, { format: 'webm', codec: 'libopus' },
+      'The recording cannot be copied to the requested file target.');
+  });
+
+test('an out-of-order interior AAC packet fails a copy before dispatch even with logging disabled', async t => {
+  const page = await openPage(t, audioEntry);
+  const input = await readFile(new URL('review-chrome-aac.mp4', import.meta.url));
+  const aac = { format: 'ipod', codec: 'aac' };
+  const second = input.indexOf('tfdt', input.indexOf('tfdt') + 4);
+  // Move the second fragment back two access units without changing the final fragment.
+  assert.equal(input.readBigUInt64BE(second + 8), 9216n);
+  input.writeBigUInt64BE(7168n, second + 8);
+  for (const target of [aac, { format: 'wav', codec: 'pcm_s16le', alternatives: [aac] }]) {
+    await checkRejectedCopy(page, input, target, 'Cannot preserve the selected audio packet or playback trim.');
+  }
+});
+
+test('zero pre-skip does not authorize copying a trimmed Ogg endpoint to WebM', async t => {
+  const page = await openPage(t, audioEntry);
+  const input = await readFile(new URL('review-firefox-opus.ogg', import.meta.url));
+  input.writeUInt16LE(0, input.indexOf('OpusHead') + 10);
+  updateOggChecksum(input.subarray(0, input.indexOf('OggS', 1)));
+  const frameCount = data => execFileSync(process.env.CASAI_REVIEW_FFMPEG,
+    ['-v', 'error', '-i', 'pipe:0', '-ac', '1', '-f', 's16le', 'pipe:1'], { input: data }).length / 2;
+  if (process.env.CASAI_REVIEW_FFMPEG) assert.equal(frameCount(input), 64696);
+  const webm = { format: 'webm', codec: 'libopus' };
+  const wav = { format: 'wav', codec: 'pcm_s16le', channels: 1 };
+  const expected = await capturePreparedFile(page, input, wav);
+  assert.equal(expected.bytes.length, 44 + 64696 * 2);
+  await checkRejectedCopy(page, input, webm, 'Cannot copy a trimmed audio packet.');
+  for (const split of [false, true]) {
+    for (const maxDurationSeconds of [undefined, 64696 / 48000]) {
+      const result = await capturePreparedFile(page, input, { ...wav, alternatives: [webm], maxDurationSeconds }, split);
+      assert.deepEqual(result, expected);
+    }
+    await assert.rejects(capturePreparedFile(page, input, { ...wav, alternatives: [webm], maxDurationSeconds: 64695 / 48000 }, split),
+      /maxDurationSeconds/);
+  }
+  // An untrimmed last page is still eligible for lossless copy.
+  const last = input.lastIndexOf('OggS');
+  input.writeBigInt64LE(65280n, last + 6);
+  updateOggChecksum(input.subarray(last));
+  const file = await capturePreparedFile(page, input, { ...wav, alternatives: [webm] });
+  assert.equal(file.type, 'audio/webm');
+  if (process.env.CASAI_REVIEW_FFMPEG) assert.equal(frameCount(file.bytes), 65280);
+});
+
+test('a large seekable Ogg stays on the WAV path when alternative inspection would exceed the cache',
+  { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
+    const page = await openPage(t, audioEntry);
+    const input = execFileSync(process.env.CASAI_REVIEW_FFMPEG, ['-v', 'error', '-f', 'lavfi', '-i', 'sine=sample_rate=48000:duration=18',
+      '-c:a', 'libopus', '-frame_duration', '20', '-b:a', '160k', '-vbr', 'off', '-f', 'ogg', 'pipe:1']);
+    assert.ok(input.length > 256 * 1024);
+    // Make both boundaries packet-aligned. Each audio packet is 20 ms, including the encoder delay.
+    input.writeUInt16LE(0, input.indexOf('OpusHead') + 10);
+    updateOggChecksum(input.subarray(0, input.indexOf('OggS', 1)));
+    const end = input.lastIndexOf('OggS');
+    const frames = Math.ceil(Number(input.readBigInt64LE(end + 6)) / 960) * 960;
+    input.writeBigInt64LE(BigInt(frames), end + 6);
+    updateOggChecksum(input.subarray(end));
+    const webm = { format: 'webm', codec: 'libopus' };
+    const wav = { format: 'wav', codec: 'pcm_s16le', channels: 1, alternatives: [webm] };
+    assert.equal((await capturePreparedFile(page, input, webm)).type, 'audio/webm');
+    const file = await capturePreparedFile(page, input, wav);
+    assert.equal(file.type, 'audio/wav');
+    assert.equal(file.bytes.length, 44 + frames * 2);
+  });
+
+test('partial MP4 and WebM headers cannot end an otherwise playable recording', { timeout: 60000 }, async t => {
+  const page = await openPage(t, audioEntry);
+  const wav = { format: 'wav', codec: 'pcm_s16le', channels: 1 };
+  for (const name of ['review-chrome-aac.mp4', 'review-safari-aac.mp4', 'review-ios-safari-aac.mp4']) {
+    const input = await readFile(new URL(name, import.meta.url));
+    const last = input.lastIndexOf('moof') - 4;
+    assert.ok(last > input.indexOf('moof'));
+    const prefix = (await capturePreparedFile(page, input.subarray(0, last), wav)).bytes.subarray(44);
+    assert.ok(prefix.length);
+    for (const cut of [1, 7, 8, input.readUInt32BE(last) - 1]) {
+      await checkPcmPlayback(page, input.subarray(0, last + cut), prefix, 'Incomplete MP4 fragment.', 48000);
+    }
+    const large = Buffer.concat([input.subarray(0, last), Buffer.from('000000016d6f6f6600000000', 'hex')]);
+    await checkPcmPlayback(page, large, prefix, 'Incomplete MP4 fragment.', 48000);
+  }
+
+  const webm = await readFile(new URL('review-android-chrome-open-cluster.webm', import.meta.url));
+  const prefix = (await capturePreparedFile(page, webm, wav)).bytes.subarray(44);
+  // An open cluster can end after a complete block, but not partway through the next ID or size.
+  for (const header of ['a3', 'a343', '1f43b6']) {
+    await checkPcmPlayback(page, Buffer.concat([webm, Buffer.from(header, 'hex')]), prefix,
+      'Incomplete Matroska recording block.', 48000);
+  }
+});
+
+test('incomplete movie samples and WebM blocks reject finite and sequential delivery', { timeout: 60000 }, async t => {
+  const page = await openPage(t, audioEntry);
+  const target = { format: 'wav', codec: 'pcm_s16le', channels: 1 };
+  for (const [name, frames] of [
+    ['review-chrome-aac.mp4', 63469], ['review-safari-aac.mp4', 78784],
+    ['review-chrome-opus.webm', 46080], ['review-android-chrome-open-cluster.webm', 452160],
+  ]) {
+    const input = await readFile(new URL(name, import.meta.url));
+    const intact = await capturePreparedFile(page, input, target);
+    const pcm = intact.bytes.subarray(44);
+    assert.equal(pcm.length / 2, frames, name);
+    const movie = name.endsWith('mp4');
+    const message = movie ? 'Incomplete MP4 sample.' : 'Incomplete Matroska recording block.';
+    await checkPcmPlayback(page, input.subarray(0, -1), pcm, message, 48000);
+    if (movie) {
+      // Both captures end at mdat and the final field of trun holds the last sample size.
+      const run = input.lastIndexOf('trun') - 4;
+      const size = input.readUInt32BE(run + input.readUInt32BE(run) - 4);
+      await checkPcmPlayback(page, input.subarray(0, -size), pcm, message, 48000);
+    }
+  }
+  const indexed = await readFile(new URL('review-indexed.mov', import.meta.url));
+  const main = await capturePreparedFile(page, indexed, target);
+  // The last 1,024 bytes are the other microphone's final chunk.
+  assert.deepEqual(await capturePreparedFile(page, indexed.subarray(0, -1), target), main);
+  for (const missing of [1, 1024]) {
+    await checkPcmPlayback(page, indexed.subarray(0, -1024 - missing), main.bytes.subarray(44), 'Incomplete MP4 sample.');
+  }
+  const group = await readFile(new URL('review-chrome-opus-trimmed.webm', import.meta.url));
+  const untrimmed = await readFile(new URL('review-chrome-opus.webm', import.meta.url));
+  const pcm = (await capturePreparedFile(page, untrimmed, target)).bytes.subarray(44);
+  await checkPcmPlayback(page, group.subarray(0, -1), pcm, 'Incomplete Matroska recording block.', 48000);
+});
+
+test('a lost Ogg page or incomplete endpoint cannot become a complete provider file', async t => {
   const page = await openPage(t, audioEntry);
   const ogg = await readFile(new URL('review-firefox-opus.ogg', import.meta.url));
   const intact = await capturePreparedFile(page, ogg, { format: 'wav', codec: 'pcm_s16le', channels: 1 });
@@ -1908,11 +2188,30 @@ recordingTest('a lost Ogg page or incomplete endpoint cannot become a complete p
   for (const truncated of [ogg.subarray(0, pages.at(-1)), ogg.subarray(0, -5)]) {
     await checkPcmPlayback(page, truncated, pcm.subarray(0, 61128 * 2), 'Cannot verify a complete Ogg recording.', 48000);
   }
+  const finalPage = pages.at(-1);
+  // VLC-style empty final packet. Its zero lace must not hide an impossible granule.
+  const offset = finalPage + 27 + ogg[finalPage + 26];
+  const zeroLace = Buffer.concat([ogg.subarray(0, offset), Buffer.of(0), ogg.subarray(offset)]);
+  zeroLace[finalPage + 26]++;
+  updateOggChecksum(zeroLace.subarray(finalPage));
+  await checkPcmPlayback(page, zeroLace, pcm, undefined, 48000);
+  zeroLace.writeBigInt64LE(70000n, finalPage + 6);
+  updateOggChecksum(zeroLace.subarray(finalPage));
+  await checkPcmPlayback(page, zeroLace, pcm, 'Invalid final Ogg granule.', 48000);
+  for (const byte of [7, 22]) {
+    const damaged = Buffer.from(ogg);
+    damaged[finalPage + byte] ^= 2;
+    await checkPcmPlayback(page, damaged, pcm.subarray(0, 61128 * 2), 'Invalid Ogg page checksum.', 48000);
+  }
+  const noEnd = Buffer.from(ogg);
+  noEnd.writeBigInt64LE(-1n, finalPage + 6);
+  updateOggChecksum(noEnd.subarray(finalPage));
+  await checkPcmPlayback(page, noEnd, pcm.subarray(0, 61128 * 2), 'Invalid final Ogg granule.', 48000);
   const missing = Buffer.concat([ogg.subarray(0, pages[5]), ogg.subarray(pages[6])]);
   await checkPcmPlayback(page, missing, pcm.subarray(0, 36936 * 2), 'Ogg page sequence is discontinuous.', 48000);
 });
 
-recordingTest('stereo Opus resamples both channels into the provider WAV', { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
+test('stereo Opus resamples both channels into the provider WAV', { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
   const name = 'review-chrome-opus.webm';
   const ff = (args, input) => execFileSync(process.env.CASAI_REVIEW_FFMPEG, ['-v', 'error', ...args], { input });
   const tones = ff(['-f', 'lavfi', '-i', 'aevalsrc=0.2*sin(2*PI*403*t)|0.6*sin(2*PI*913*t):s=48000:d=0.4',
@@ -1929,7 +2228,7 @@ recordingTest('stereo Opus resamples both channels into the provider WAV', { ski
   }
 });
 
-recordingTest('browser WAV preserves stereo during resampling and float64 low bits during copying', async t => {
+test('browser WAV preserves stereo during resampling and float64 low bits during copying', async t => {
   const page = await openPage(t, audioEntry);
   const result = await page.evaluate(async () => {
     const { Transcriber, createOpenAI } = consumer;
@@ -1974,7 +2273,7 @@ recordingTest('browser WAV preserves stereo during resampling and float64 low bi
   assert.deepEqual(result.slice(2), ['ValidationError', 'ValidationError']);
 });
 
-recordingTest('a WebM copy respects inclusive size and playable-duration limits without a decoder', async t => {
+test('a WebM copy respects inclusive size and playable-duration limits without a decoder', async t => {
   const page = await openPage(t, audioEntry);
   const bytes = await readFile(new URL('review-chrome-opus.webm', import.meta.url));
   await page.route('https://casai.test/recording', route => route.fulfill({ body: bytes }));
@@ -2001,7 +2300,7 @@ recordingTest('a WebM copy respects inclusive size and playable-duration limits 
   assert.deepEqual(result.errors.map(([name]) => name), ['ValidationError', 'ValidationError']);
 });
 
-recordingTest('bounded movie and EBML headers take precedence over a reusable PCM layout', async t => {
+test('bounded movie and EBML headers take precedence over a reusable PCM layout', async t => {
   const movie = await readFile(new URL('review-safari-aac.mp4', import.meta.url));
   const moov = movie.readUInt32BE(0);
   assert.equal(movie.toString('ascii', moov + 4, moov + 8), 'moov');
@@ -2120,7 +2419,7 @@ test('plausible movie padding keeps the browser prefix bounded and accepts expli
   assert.equal(result.released, true);
 });
 
-recordingTest('browser lookahead recognizes movie and EBML headers after long padding', async t => {
+test('browser lookahead recognizes movie and EBML headers after long padding', async t => {
   const movie = await readFile(new URL('review-safari-aac.mp4', import.meta.url));
   const moov = movie.readUInt32BE(0);
   assert.equal(movie.toString('ascii', moov + 4, moov + 8), 'moov');
@@ -2184,7 +2483,7 @@ recordingTest('browser lookahead recognizes movie and EBML headers after long pa
   for (const wav of uploads.slice(10)) assert.deepEqual(wav, uploads[10]);
 });
 
-recordingTest('HTTP audio uses one representation and never follows a playlist child', async t => {
+test('HTTP audio uses one representation and never follows a playlist child', async t => {
   const bytes = await readFile(new URL('review-chrome-opus.webm', import.meta.url));
   const page = await openPage(t, audioEntry);
   const requests = new Map(), logs = [];
@@ -2241,7 +2540,7 @@ recordingTest('HTTP audio uses one representation and never follows a playlist c
   assert.doesNotMatch(logs.join('\n'), /private-recording-token/);
 });
 
-recordingTest('extensionless URLs inspect their content with a reusable PCM layout and reject unverified MP3 ends', async t => {
+test('extensionless URLs inspect their content with a reusable PCM layout and reject unverified MP3 ends', async t => {
   const page = await openPage(t, audioEntry);
   const pcm = Buffer.alloc(128, 0x25), wav = Buffer.alloc(44 + pcm.length);
   wav.write('RIFF'); wav.writeUInt32LE(wav.length - 8, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16);
@@ -2287,7 +2586,7 @@ recordingTest('extensionless URLs inspect their content with a reusable PCM layo
   assert.deepEqual(requests, [...recordings.keys()].flatMap(name => [name, name]));
 });
 
-recordingTest('6C leaves a split recording reusable after a worker startup failure', async t => {
+test('6C leaves a split recording reusable after a worker startup failure', async t => {
   const page = await openPage(t, audioEntry);
   const bytes = await readFile(new URL('review-chrome-opus.webm', import.meta.url));
   await page.route('https://casai.test/recording', route => route.fulfill({ body: bytes }));
@@ -2328,7 +2627,7 @@ recordingTest('6C leaves a split recording reusable after a worker startup failu
   });
 });
 
-recordingTest('6C sends a WAV ending at the final recorded Firefox Opus sample', async t => {
+test('6C sends a WAV ending at the final recorded Firefox Opus sample', async t => {
   const name = 'review-firefox-opus.ogg';
   const referencePCM = process.env.CASAI_REVIEW_FFMPEG && execFileSync(process.env.CASAI_REVIEW_FFMPEG,
     ['-v', 'error', '-c:a', 'libopus', '-request_sample_fmt', 'flt', '-i', 'pipe:0', '-f', 's16le', 'pipe:1'], { input: await readFile(new URL(name, import.meta.url)) });
@@ -2350,7 +2649,7 @@ for (const [name, frames, gap] of [
   ['review-chrome-aac-recorder-pause.mp4', 63855, [31744, 32127]],
   ['review-firefox-opus.ogg', 64384], ['shortened-firefox', 64144],
 ]) {
-  recordingTest(`raw translation and multipart mono WAV play the same ${frames} frames from ${name}`, async t => {
+  test(`raw translation and multipart mono WAV play the same ${frames} frames from ${name}`, async t => {
     const bytes = await readFile(new URL(name === 'shortened-firefox' ? 'review-firefox-opus.ogg' : name, import.meta.url));
     if (name === 'shortened-firefox') {
       const last = bytes.lastIndexOf('OggS'); bytes.writeBigUInt64LE(64456n, last + 6); bytes.writeUInt32LE(0xfe20860c, last + 22);

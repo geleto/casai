@@ -25,12 +25,12 @@ function terminate(lease: Lease) {
 	URL.revokeObjectURL(lease.url);
 }
 function acquire(code: string): Lease {
-	if (idle?.lease.code === code) {
+	if (idle) {
 		const { lease, timer } = idle;
 		clearTimeout(timer); idle = undefined;
-		return lease;
+		if (lease.code === code) return lease;
+		terminate(lease);
 	}
-	if (typeof Worker === 'undefined') throw new ConfigError('Browser audio preparation requires a dedicated worker.');
 	const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
 	try { return { worker: new Worker(url), url, code }; }
 	catch (error) { URL.revokeObjectURL(url); throw error; }
@@ -57,15 +57,24 @@ export function browserResourceURL(source: string | URL): string {
 }
 
 /** One initialized port per call. Keep the original reader and its cancellation promise in this realm. */
-export async function openBrowserWorker<T extends PrepareAudioSettings>(source: Exclude<AudioSource, URL>, settings: T, layout: PcmFormat | undefined, code: string): Promise<PreparedAudioFor<T>> {
+export async function openBrowserWorker<T extends PrepareAudioSettings>(source: Exclude<AudioSource, URL>, settings: T, layout: PcmFormat | undefined): Promise<PreparedAudioFor<T>> {
 	const { abortSignal: signal, fileAudioTarget, inputAudioFormat, maxPreparedAudioBytes, sourceFormat } = settings;
 	signal?.throwIfAborted();
-	if (isWebStream(source) || isAsyncIterable(source)) {
+	if (typeof Worker === 'undefined') throw new ConfigError('Browser audio preparation requires a dedicated worker.');
+	const uploading = isWebStream(source) || isAsyncIterable(source);
+	if (uploading) {
 		const probe = new ReadableStream<Uint8Array>({ start(controller) { controller.close(); } });
 		try { await structuredClone(probe, { transfer: [probe] }).cancel(); }
 		catch { throw new ConfigError('Browser recording uploads require transferable ReadableStreams.'); }
 		signal?.throwIfAborted();
+	} else if (typeof source !== 'string' && !isWebBlob(source) && !isAudioBufferSource(source)
+		&& !ArrayBuffer.isView(source) && !isArrayBuffer(source)) {
+		throw new ValidationError('Unsupported browser audio source.');
 	}
+	const code = layout
+		? (await import('./browser-worker-source.js')).browserWorkerSource
+		: (await import('./recording-worker-source.js')).recordingWorkerSource;
+	signal?.throwIfAborted();
 	const lease = acquire(code), { worker } = lease;
 	const { port1: port, port2 } = new MessageChannel();
 	let pending: ReturnType<typeof deferred<unknown>> | undefined = deferred<unknown>();
@@ -135,7 +144,7 @@ export async function openBrowserWorker<T extends PrepareAudioSettings>(source: 
 		await ready;
 		signal?.throwIfAborted();
 		let input: BrowserSource, transfer: Transferable[] = [];
-		if (isWebStream(source) || isAsyncIterable(source)) {
+		if (uploading) {
 			const acquired = audioChunks(source, 'transfer');
 			upload = acquired;
 			input = acquired.stream; transfer = [input];

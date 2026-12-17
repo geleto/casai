@@ -3,7 +3,6 @@ import { isAudioBufferSource, isWebURL } from '../runtime/web-input.js';
 import { browserTargetSupported } from './browser-pcm.js';
 import { browserResourceURL, openBrowserWorker } from './browser-worker.js';
 import { isPcmSamples, sampleFormat } from './pcm-format.js';
-import { recordingUnavailable } from './preparation.js';
 import type { AudioSource, PrepareAudioSettings } from './preparation.js';
 
 export async function openAudio<T extends PrepareAudioSettings>(source: AudioSource, settings: T & { supplied?: object | undefined }) {
@@ -20,7 +19,5 @@ export async function openAudio<T extends PrepareAudioSettings>(source: AudioSou
 	if (isAudioBufferSource(source)) layout = { channels: source.numberOfChannels, sampleRate: source.sampleRate, encoding: 'pcm_f32le' } as const;
 	else if (isPcmSamples(source) && settings.sourceFormat) layout = sampleFormat(settings.sourceFormat, source);
 	if (typeof source === 'string' || isWebURL(source)) source = browserResourceURL(source);
-	const codec = layout ? undefined : (await import('./recording-worker-source.js')).recordingWorkerSource;
-	if (!layout && !codec && (!settings.sourceFormat || typeof source === 'string')) throw new ConfigError(recordingUnavailable);
-	return openBrowserWorker(source, settings, layout, codec ?? (await import('./browser-worker-source.js')).browserWorkerSource);
+	return openBrowserWorker(source, settings, layout);
 }

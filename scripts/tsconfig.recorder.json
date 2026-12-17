@@ -1,0 +1,13 @@
+{
+	"extends": "../tsconfig.json",
+	"compilerOptions": {
+		"noEmit": true,
+		"customConditions": ["casai-source"],
+		"types": ["node"],
+		"lib": ["ES2022", "DOM", "DOM.Iterable"],
+		"paths": {
+			"mediabunny": ["../.cache/recorder-types/src/index.d.ts"]
+		}
+	},
+	"include": ["recording-worker.entry.ts"]
+}

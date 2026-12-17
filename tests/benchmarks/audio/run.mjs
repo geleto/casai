@@ -42,8 +42,7 @@ if (!process.argv.includes('--browser-only')) {
   console.log('Saved Node results.');
 }
 if (!process.argv.includes('--node-only')) {
-  const engineRequire = createRequire(import.meta.resolve('cascada-engine'));
-  const { chromium } = engineRequire('playwright');
+  const { chromium } = await import('playwright');
   const files = new Map(await Promise.all(['linear.wasm', 'browser-core.mjs', 'browser-worker.mjs'].map(async name => [name, await readFile(resolve(directory, name))])));
   const server = createServer((request, response) => {
     if (request.url === '/') { response.setHeader('content-type', 'text/html'); response.end('<!doctype html><title>Audio benchmark</title>'); return; }

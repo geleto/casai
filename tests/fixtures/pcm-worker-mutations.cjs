@@ -5,14 +5,9 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { availableParallelism } = require('node:os');
 const workspace = path.resolve(__dirname, '../..');
-assert(availableParallelism() >= 2, 'Worker-budget mutation requires at least two available processors.');
-const cache = path.join(workspace, '.cache');
-fs.mkdirSync(cache, { recursive: true });
-const temporary = fs.mkdtempSync(path.join(cache, 'pcm-mutations-'));
-const filter = new RegExp(process.argv[2] ?? '');
 const mutations = [
   ['extensible integer precision', 'pcm-operations.ts', 'precision > bits', 'precision !== bits', 'reads padded ancillary chunks'],
-  ['completed audio cancellation', '../factories/Translator.ts', 'await concatAudio(chunks, signal)', 'await concatAudio(chunks)', 'honors cancellation during completed translation'],
+  ['completed audio cancellation', '../factories/Translator.ts', 'concatAudio(chunks, signal, { owned: true })', 'concatAudio(chunks, undefined, { owned: true })', 'honors cancellation during completed translation'],
   ['Float32 rounding', 'pcm-resample.ts', 'Math.fround(a * (1 - fraction) + b * fraction)', 'a * (1 - fraction) + b * fraction', 'matches native SDK interpolation'],
   ['partition phase', 'pcm-resample.ts', '(outputStart + i) * ratio', 'i * ratio', 'partitions fractional rates'],
   ['default worker budget', 'pcm-pool.ts', 'maxWorkers = 4', 'maxWorkers = 1', 'honors the default budget'],
@@ -25,9 +20,9 @@ const mutations = [
   ['copy task yielding', 'buffer-copy.ts', 'await yieldAudioWork();', 'await Promise.resolve();', 'bounds preparation'],
   ['large input allocation', 'buffer-copy.ts', 'await allocate(input.byteLength)', 'new Uint8Array(input.byteLength)', 'bounds preparation'],
   ['shared input reuse', 'buffer-copy.ts', '!isArrayBuffer(input.buffer)', 'false', 'reuses read-only shared input'],
-  ['explicit shared output copy', '../audio.ts', "return runPcm('concatAudio', async copy => {", "if (chunks.length === 1 && chunks[0] instanceof Uint8Array) return Promise.resolve(chunks[0] as Uint8Array<ArrayBuffer>); return runPcm('concatAudio', async copy => {", 'copies shared audio in a worker'],
-  ['empty audio assembly', '../audio.ts', 'if (chunks.length === 0) return new Uint8Array(0);', '', 'completes text-only translation'],
-  ['empty audio encoding', '../audio.ts', "if (audio.byteLength === 0) return '';", '', 'completes text-only translation'],
+  ['explicit shared output copy', '../audio.ts', 'const single =', 'if (!base64 && chunks.length === 1 && chunks[0] instanceof Uint8Array) return chunks[0]; const single =', 'copies shared audio in a worker'],
+  ['empty audio assembly', '../audio.ts', 'if (!chunks.length)', 'if (base64 && !chunks.length)', 'completes text-only translation'],
+  ['empty audio encoding', '../audio.ts', 'if (!chunks.length)', 'if (!base64 && !chunks.length)', 'completes text-only translation'],
   ['copied stream carry', 'pcm-resample.ts', 'firstSample.set(input.subarray(start, start + 2));', '', 'copies a Buffer chunk remainder'],
   ['bounded streaming work', 'pcm.ts', 'pending.subarray(0, 32768)', 'pending', 'streams bounded chunks'],
   ['shared streaming input', 'pcm-pool.ts', "typeof input !== 'string' && isArrayBuffer(input.buffer)", "typeof input !== 'string'", 'uses bounded shared chunks'],
@@ -40,10 +35,19 @@ const mutations = [
   ['idle Node worker references', 'pcm-worker.node.ts', 'worker.unref(); receive(response);', 'receive(response);', 'keeps Node alive'],
   ['active Node worker references', 'pcm-worker.node.ts', 'worker.ref(); worker.postMessage(request, transfer);', 'worker.postMessage(request, transfer);', 'keeps Node alive'],
 ];
+if (require.main !== module) {
+  module.exports = mutations.map(([name, file, before]) => ({ name, file, before }));
+  return;
+}
+assert(availableParallelism() >= 2, 'Worker-budget mutation requires at least two available processors.');
+const filter = new RegExp(process.argv[2] ?? '');
 const selected = mutations.filter(([name]) => filter.test(name));
 assert(selected.length, 'No PCM mutations matched.');
+const cache = path.join(workspace, '.cache');
+fs.mkdirSync(cache, { recursive: true });
+const temporary = fs.mkdtempSync(path.join(cache, 'pcm-mutations-'));
 function run(pattern, mutated = false, files = ['tests/AudioPreparation.unit.test.ts', 'tests/PcmWorkers.unit.test.ts', 'tests/Phase6Audio.unit.test.ts']) {
-  const generated = spawnSync(process.execPath, ['scripts/build-audio-workers.mjs'], { cwd: temporary, encoding: 'utf8' });
+  const generated = spawnSync(process.execPath, ['scripts/build-audio-workers.mjs', '--node-only'], { cwd: temporary, encoding: 'utf8' });
   assert.equal(generated.status, 0, generated.stdout + generated.stderr);
   const result = spawnSync(process.execPath, [path.join(workspace, 'node_modules/mocha/bin/mocha.js'), '--no-config',
     '--node-option', 'import=tsx/esm', '--node-option', 'conditions=casai-source', '--timeout', '15000', '--reporter', 'dot', '--fail-zero',
@@ -72,7 +76,7 @@ try {
     run('', false, ['tests/Phase6Audio.unit.test.ts']);
   }
   for (const [name, file, before, after, pattern] of selected) {
-    const filename = path.join(temporary, 'src/audio', file), original = fs.readFileSync(filename, 'utf8');
+    const filename = path.join(temporary, 'src/audio', file), original = fs.readFileSync(filename, 'utf8').replace(/\r\n/g, '\n');
     assert.equal(original.split(before).length, 2, name);
     try { fs.writeFileSync(filename, original.replace(before, after)); run(pattern, true); }
     finally { fs.writeFileSync(filename, original); }
