@@ -1765,7 +1765,7 @@ Use `output` for the completed value. Choose a stream according to what the cons
 | Execution activity for a UI or custom consumer | `stream` | SDK events for text, reasoning, tools, step boundaries, errors, and completion. |
 | Completed parsed output | `output` | A promise for the final step's value, parsed by the configured Output. |
 
-OpenAI and Azure Responses can send a progress message and a JSON answer in the same step. With a JSON-format Output, use `elementStream` for the answer's array elements, `partialOutputStream` for snapshots, and `await result.output` for the final validated value. A block labeled as the answer can stream immediately. If its phase arrives at the end of the block, delivery waits for that label. When a step contains multiple final answers, the first eligible block supplies live updates and the last labeled answer supplies the completed value.
+OpenAI and Azure Responses can send commentary and a JSON answer in the same step. Casai keeps commentary out of `elementStream` and `partialOutputStream`. If a block starts with the `final_answer` label, structured updates can stream immediately. If the label arrives late or never arrives, Casai waits for the end of the block before parsing it. A single unlabeled block can therefore deliver the whole list at once. When a step contains multiple final answers, the first eligible block supplies live updates and the last labeled answer supplies the completed value.
 
 On affected SDK versions, phase selection follows the model used for each step. If a tool step uses Chat and `prepareStep` switches to Responses for the answer, the answer step uses Responses phase labels. This also applies to registered model IDs that resolve to Responses and wrappers that preserve its provider ID. A gateway that exposes only an opaque provider ID such as `company.proxy` uses the SDK's native parsing. [Streaming plan](../api-surface-improvements-plan.md#1-preserve-structured-output-across-model-steps)
 
@@ -1792,24 +1792,27 @@ const text = await result.output; // Completed final string; the same execution.
 
 In a tool loop, `textStream` might show "Let me check." followed by "It is 18 C."; native `output` contains the final step's text. See [final-answer streaming in tool loops](#guide-final-answer-streaming-in-tool-loops) for an explicit writer phase.
 
-For structured output, await `.output` for the completed parsed value. An array output gives an ordinary array, so iterate it with `for`, after awaiting:
+Use `elementStream` to display each item as it arrives. The [default `openai('gpt-4o-mini')` call](https://ai-sdk.dev/providers/ai-sdk-providers/openai) uses Responses. With a model that supports [structured outputs in Chat Completions](https://developers.openai.com/api/docs/guides/structured-outputs?api-mode=chat#streaming), use `openai.chat('gpt-4o-mini')` to stream list items without waiting for a phase label.
 
 <!-- typecheck: explicit-array -->
 ```typescript
+import { openai } from '@ai-sdk/openai';
+
 const list = create.LLMAgent.asStream({
-  model,
+  model: openai.chat('gpt-4o-mini'),
   output: Output.array({ element: z.object({ title: z.string() }) }),
 });
 const items = await list('Suggest three titles for an article about recycling.');
 
-try {
-  for (const item of await items.output) {
-    console.log(item.title);
-  }
-} catch (error) {
-  console.error('No valid final list is available:', error);
+for await (const item of items.elementStream) {
+  console.log(item.title);
 }
+
+const titles = await items.output;
+console.log(titles.length, 'titles in total');
 ```
+
+If you only need the final array, skip the stream and use `for (const item of await items.output)`. Reading both views runs the agent once. Individual items can appear before the final array passes validation. Wait for `items.output` before committing changes that depend on the complete list.
 
 Stream consumption drives completion. Read a stream, forward an HTTP response, call `consumeStream()`, or await `output`, `usage` or `steps`. Each native stream handle keeps its consumption and locking rules. These views reuse one execution and parsed output; accessing the result again does not reset a custom iterator returned by its parser.
 

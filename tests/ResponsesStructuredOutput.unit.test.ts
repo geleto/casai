@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { customProvider, experimental_streamTextLowMemory, isStepCount, NoObjectGeneratedError, Output, streamText, tool, UnsupportedFunctionalityError, wrapLanguageModel } from 'ai';
+import { createOpenAI } from '@ai-sdk/openai';
 import type { LanguageModelV4StreamPart } from '@ai-sdk/provider';
 import { convertArrayToReadableStream, MockLanguageModelV4 } from 'ai/test';
 import { z } from 'zod';
@@ -42,6 +43,34 @@ describe('Responses structured streams', () => {
 			assert.deepEqual(await history, [{ role: 'user', content: 'Make cards.' }, ...messages]);
 		});
 	}
+
+	it('can deliver the first Chat Completions array item while the rest of the list is pending', async () => {
+		let calls = 0;
+		let output!: ReadableStreamDefaultController<Uint8Array>;
+		const body = new ReadableStream<Uint8Array>({ start(controller) { output = controller; } });
+		const send = (content: string, finish = false) => {
+			const chunk = { id: 'chatcmpl-test', model: 'gpt-4o-mini', object: 'chat.completion.chunk', created: 1,
+				choices: [{ index: 0, delta: { content }, finish_reason: finish ? 'stop' : null }] };
+			output.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(chunk)}\n\n`));
+		};
+		const openai = createOpenAI({ apiKey: 'fixture', fetch: async input => {
+			const url = new URL(input instanceof Request ? input.url : input);
+			assert.equal(url.pathname, '/v1/chat/completions');
+			calls++;
+			return new Response(body, { headers: { 'content-type': 'text/event-stream' } });
+		} });
+		const list = create.LLMAgent.asStream({ model: openai.chat('gpt-4o-mini'), output: cards });
+		const result = await list.run({ prompt: 'Suggest two titles.', abortSignal: AbortSignal.timeout(3000) });
+		const reader = result.elementStream.getReader();
+		send('{"elements":[{"title":"one"},{"title":"');
+		assert.deepEqual((await reader.read()).value, { title: 'one' });
+		send('two"}]}', true);
+		output.close();
+		assert.deepEqual((await reader.read()).value, { title: 'two' });
+		assert.equal((await reader.read()).done, true);
+		assert.deepEqual(await result.output, [{ title: 'one' }, { title: 'two' }]);
+		assert.equal(calls, 1);
+	});
 
 	it('uses Responses phases when middleware preserves the provider', async () => {
 		await verifyResponsesStream(({ model, ...settings }) => create.LLMAgent.asStream({ ...settings,
