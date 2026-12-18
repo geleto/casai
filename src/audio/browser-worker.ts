@@ -2,6 +2,7 @@ import { isArrayBuffer } from '@ai-sdk/provider-utils';
 import { ConfigError, ValidationError } from '../errors.js';
 import { isAsyncIterable, isAudioBufferSource, isWebBlob, isWebStream, withAbort } from '../runtime/web-input.js';
 import { createAudioInput, copyAudioPlanes } from './buffer-copy.js';
+import { finitePcmLayout } from './browser-input.js';
 import { audioChunks } from './upload.js';
 import type { PcmFormat } from './pcm.js';
 import { checkPcmOutput, type AudioSource, type PrepareAudioSettings, type PreparedAudio, type PreparedAudioFor } from './preparation.js';
@@ -62,14 +63,18 @@ export async function openBrowserWorker<T extends PrepareAudioSettings>(source: 
 	signal?.throwIfAborted();
 	if (typeof Worker === 'undefined') throw new ConfigError('Browser audio preparation requires a dedicated worker.');
 	const uploading = isWebStream(source) || isAsyncIterable(source);
+	const planes = !uploading && isAudioBufferSource(source);
+	const bytes = ArrayBuffer.isView(source) ? new Uint8Array(source.buffer, source.byteOffset, source.byteLength)
+		: isArrayBuffer(source) ? new Uint8Array(source) : undefined;
 	if (uploading) {
 		const probe = new ReadableStream<Uint8Array>({ start(controller) { controller.close(); } });
 		try { await structuredClone(probe, { transfer: [probe] }).cancel(); }
 		catch { throw new ConfigError('Browser recording uploads require transferable ReadableStreams.'); }
 		signal?.throwIfAborted();
-	} else if (typeof source !== 'string' && !isWebBlob(source) && !isAudioBufferSource(source)
-		&& !ArrayBuffer.isView(source) && !isArrayBuffer(source)) {
-		throw new ValidationError('Unsupported browser audio source.');
+	} else if (typeof source !== 'string' && !planes) {
+		const finite = isWebBlob(source) ? source : bytes;
+		if (!finite) throw new ValidationError('Unsupported browser audio source.');
+		if (!layout && sourceFormat) layout = await finitePcmLayout(finite, sourceFormat, settings.mediaType, signal);
 	}
 	const code = layout
 		? (await import('./browser-worker-source.js')).browserWorkerSource
@@ -150,14 +155,12 @@ export async function openBrowserWorker<T extends PrepareAudioSettings>(source: 
 			const acquired = audioChunks(source, 'transfer');
 			upload = acquired;
 			input = acquired.stream; transfer = [input];
-		} else if (isWebBlob(source)) input = source;
-		else if (typeof source === 'string') input = source;
+		} else if (typeof source === 'string' || isWebBlob(source)) input = source;
 		else {
-			const planes = isAudioBufferSource(source);
 			if (layout && inputAudioFormat) {
 				const stride = pcmFrameSize(layout);
-				const frames = planes ? source.length : ArrayBuffer.isView(source) ? source.byteLength / stride : undefined;
-				if (frames !== undefined && Number.isSafeInteger(frames) && frames >= 0) {
+				const frames = planes ? source.length : bytes!.byteLength / stride;
+				if (Number.isSafeInteger(frames) && frames >= 0) {
 					checkPcmOutput(frames * stride, layout, inputAudioFormat, maxPreparedAudioBytes);
 				}
 			}
@@ -165,9 +168,7 @@ export async function openBrowserWorker<T extends PrepareAudioSettings>(source: 
 			if (planes) {
 				const channels = await copyAudioPlanes(source, staging.copy);
 				input = channels.length === 1 ? channels[0] : channels;
-			} else if (ArrayBuffer.isView(source)) input = await staging.copy(new Uint8Array(source.buffer, source.byteOffset, source.byteLength));
-			else if (isArrayBuffer(source)) input = await staging.copy(new Uint8Array(source));
-			else throw new ValidationError('Unsupported browser audio source.');
+			} else input = await staging.copy(bytes!);
 			transfer = staging.transfer;
 		}
 		const metadata = await request({ type: 'open', source: input, layout, settings: { inputAudioFormat, fileAudioTarget, sourceFormat, maxPreparedAudioBytes, mediaType: settings.mediaType } }, transfer) as { format: PreparedAudio['format']; audio?: Uint8Array<ArrayBuffer> };

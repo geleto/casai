@@ -159,6 +159,31 @@ test('a WebM Opus clock reset starts a new epoch for the next pause', { skip: !r
   comparePcm(raw.requests.pop(), expected, 2);
 });
 
+test('WebM video with Opus on track 1 supplies the same audio to raw, WAV and packet-copy providers', { skip: !referenceFfmpeg }, async () => {
+  const video = execFileSync(referenceFfmpeg, ['-v', 'error', '-f', 'lavfi', '-i', 'color=size=16x16:rate=2:duration=2.5',
+    '-itsoffset', '1.5', '-f', 'lavfi', '-i', 'sine=frequency=733:sample_rate=48000:duration=1', '-map', '0:v', '-map', '1:a',
+    '-c:v', 'libvpx', '-threads', '1', '-c:a', 'libopus', '-f', 'webm', 'pipe:1']);
+  const expected = await referencePcm(video, '-map', '0:1');
+  assert.equal(expected.length, rate * 2);
+  const raw = capture(), files = captureMultipart();
+  const transcribe = Transcriber.loadsAudio({ model: raw.model, inputAudioFormat: target });
+  const wav = Transcriber.loadsAudio({ model: files.model, mediaSettings: { track: 1 }, fileAudioTarget: { format: 'wav', codec: 'pcm_s16le' } });
+  for (const source of [() => video, () => new Blob([video]), () => splitRecording(video)]) {
+    await transcribe(source());
+    comparePcm(raw.requests.pop(), expected, 2);
+    await wav(source());
+    comparePcm(await referencePcm(files.uploads.pop().audio), expected, 2);
+  }
+  for (const format of ['webm', 'ogg']) {
+    await Transcriber.loadsAudio({ model: files.model, fileAudioTarget: { format, codec: 'libopus' } })(video);
+    const output = files.uploads.pop().audio;
+    comparePcm(await referencePcm(output), expected, 2);
+    await using media = await av.Demuxer.open(output);
+    assert.equal(media.audio().startTime, 0n, format);
+    assert.deepEqual((await readAudioPackets(output)).map(p => p.data), (await readAudioPackets(video)).map(p => p.data));
+  }
+});
+
 test('a primed WebM Opus packet clock preserves exact pauses and fractional end padding', { skip: !referenceFfmpeg }, async () => {
   const raw = capture(), files = captureMultipart();
   const transcribe = Transcriber.loadsAudio({ model: raw.model, inputAudioFormat: target });

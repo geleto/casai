@@ -20,7 +20,7 @@ function opusPacketSamples(packet: NativePacket) {
 
 // Place the coded packets on the Opus sample clock. Compare each observed WebM
 // timestamp to the rounded expected position; only their difference is a pause.
-export async function* webmOpusPackets(av: NativeAv, stream: NativeStream, packets: AsyncIterable<NativePacket | null>, copy?: FileAudioFormat) {
+export async function* webmOpusPackets(av: NativeAv, stream: NativeStream, sampleStreamIndex: number, packets: AsyncIterable<NativePacket | null>, copy?: FileAudioFormat) {
 	const clock = stream.timeBase, preSkip = BigInt(stream.codecpar.initialPadding);
 	const ticks = (samples: bigint) => av.avRescaleQ(samples, opusTime, clock);
 	let end: bigint | undefined, previous: bigint | undefined, jitter = false;
@@ -37,6 +37,8 @@ export async function* webmOpusPackets(av: NativeAv, stream: NativeStream, packe
 		position += gap;
 		previous = packet.pts;
 		end = end === undefined ? undefined : end + gap + samples;
+		// The sample clock belongs to a new AVStream. node-av filters packets by that stream's index.
+		packet.streamIndex = sampleStreamIndex;
 		packet.timeBase = opusTime;
 		packet.pts = packet.dts = position;
 		// The Ogg muxer writes its final granule from the packet duration.

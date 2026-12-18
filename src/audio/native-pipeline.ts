@@ -56,7 +56,8 @@ async function* moviePackets(av: NativeAv, stream: NativeStream, packets: AsyncI
 interface MovieBounds { end?: bigint; unedited?: true; leadingEmpty?: true; aacSkip?: number; fragmentPriming?: bigint; verifyEnd?: bigint }
 function movieBounds(av: NativeAv, header: MovieHeader, stream: NativeStream, context: ReturnType<NativeInput['getFormatContext']>): MovieBounds {
 	const enabled = context.getOption('ignore_editlist') === 'false';
-	const edit = selectedMovieEdit(header, stream.id, enabled && context.getOption('advanced_editlist') === 'true');
+	const advanced = enabled && context.getOption('advanced_editlist') === 'true';
+	const edit = selectedMovieEdit(header, stream.id, advanced ? 'advanced' : 'single');
 	if (!edit) return { unedited: true };
 	const bounds: MovieBounds = {};
 	if (edit === 'splice') return bounds;
@@ -336,7 +337,7 @@ export async function* prepareNativeAudio(av: NativeAv, source: NativeAudioSourc
 			packets(destination) {
 				const copy = 'format' in destination ? destination : undefined;
 				if (codec === 'opus' && formats.includes('ogg')) return oggOpusPackets(av, input!, selected, 'frames' in destination ? destination : undefined, settings.abortSignal);
-				if (webmOpus && copy?.format !== 'webm') return webmOpusPackets(av, selected, packets, copy);
+				if (webmOpus && copy?.format !== 'webm') return webmOpusPackets(av, selected, sampleStream.index, packets, copy);
 				return packets;
 			},
 		};
@@ -514,7 +515,7 @@ async function prepareFile(av: NativeAv, movie: boolean, track: NativeTrack, tar
 			if (vorbisHeaders && selected.format !== 'ogg') copiedStream.codecpar.extradata = vorbisHeaders;
 		}
 		let start: bigint | undefined, durationTicks = 0n, summedTicks = 0n;
-		let wrotePacket = false;
+		let wrotePacket = false, copyOrigin = fragmentOrigin;
 		const oggComments = (selected.format === 'ogg' || selected.format === 'opus') && ['vorbis', 'opus', 'flac'].includes(sourceCodec);
 		const next = { value: av.AV_NOPTS_VALUE };
 		let exactEnd: bigint | undefined;
@@ -575,9 +576,14 @@ async function prepareFile(av: NativeAv, movie: boolean, track: NativeTrack, tar
 					exactEnd = rounding > 0n && packet.pts !== av.AV_NOPTS_VALUE && wholeTicks(codecSamples, source.sampleRate, stream)
 						? packet.pts + av.avRescaleQ(BigInt(codecSamples), sampleTime, stream.timeBase) : undefined;
 				}
-				if (copy && fragmentOrigin) {
-					if (packet.pts !== av.AV_NOPTS_VALUE) packet.pts -= fragmentOrigin;
-					if (packet.dts !== av.AV_NOPTS_VALUE) packet.dts -= fragmentOrigin;
+				// Start a standalone track at its first playable sample. Keep codec priming before zero.
+				if (copy && !wrotePacket && bounds.fragmentPriming === undefined && packet.pts > 0n) {
+					const skip = packet.getSideData(av.AV_PKT_DATA_SKIP_SAMPLES)?.readUInt32LE(0) ?? source.initialPadding;
+					copyOrigin = packet.pts + av.avRescaleQ(BigInt(skip), sampleTime, stream.timeBase);
+				}
+				if (copy && copyOrigin) {
+					if (packet.pts !== av.AV_NOPTS_VALUE) packet.pts -= copyOrigin;
+					if (packet.dts !== av.AV_NOPTS_VALUE) packet.dts -= copyOrigin;
 				}
 				await output.writePacket(packet, index);
 				wrotePacket = true;

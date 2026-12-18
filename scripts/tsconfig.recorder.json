@@ -3,11 +3,13 @@
 	"compilerOptions": {
 		"noEmit": true,
 		"customConditions": ["casai-source"],
-		"types": ["node"],
-		"lib": ["ES2022", "DOM", "DOM.Iterable"],
+		"types": [],
+		"lib": ["ES2022", "WebWorker", "WebWorker.Iterable", "WebWorker.AsyncIterable"],
+		"tsBuildInfoFile": "../.cache/recorder.tsbuildinfo",
 		"paths": {
 			"mediabunny": ["../.cache/recorder-types/src/index.d.ts"]
 		}
 	},
+	"references": [{ "path": "../tsconfig.build.json" }],
 	"include": ["recording-worker.entry.ts"]
 }

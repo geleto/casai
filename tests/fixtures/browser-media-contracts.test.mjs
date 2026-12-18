@@ -460,13 +460,17 @@ for (const mimeType of recorderFormats) {
 
 test('a named non-audio browser import excludes both audio workers and preserves component behavior', async t => {
   const conditions = process.argv.includes('--dist') ? [] : ['casai-source'];
-  const app = await build({ stdin: { contents: "export { Template } from 'casai';", resolveDir: process.cwd() },
+  const bundle = contents => build({ stdin: { contents, resolveDir: process.cwd() },
     platform: 'browser', format: 'esm', bundle: true, minify: true, write: false, metafile: true, conditions });
+  const app = await bundle("export { Template } from 'casai';");
   const inputs = Object.keys(Object.values(app.metafile.outputs)[0].inputs);
   assert.ok(inputs.some(name => name.includes('factories/Template.')));
   assert.ok(!inputs.some(name => name.includes('worker-source')));
   const bytes = app.outputFiles[0].contents;
   t.diagnostic('Template-only browser bundle ' + bytes.length + ' bytes, ' + gzipSync(bytes).length + ' gzipped');
+  const create = await bundle("import { create } from 'casai'; export const Template = create.Template;");
+  const factory = create.outputFiles[0].contents;
+  t.diagnostic('create.Template browser bundle ' + factory.length + ' bytes, ' + gzipSync(factory).length + ' gzipped');
   const page = await openPage(t, "export { Template, Script, Config, Function, LLMAgent } from 'casai';");
   const values = await page.evaluate(async () => {
     const { Template, Script, Function: fn, LLMAgent, Config } = consumer;
@@ -544,6 +548,13 @@ test('a code-split consumer requests the prepared worker only when it opens its 
     };
   });
   await page.evaluate(() => app.prepare()); assert.equal(requests.has(pcm), true);
+  await page.evaluate(async () => {
+    const bytes = Uint8Array.of(7, 2, 9, 5);
+    const sourceFormat = { sampleRate: 8000, channels: 1, encoding: 'pcm_s16le' };
+    for (const audio of [bytes, bytes.buffer, new Blob([bytes]), new Blob([bytes], { type: 'audio/pcm' })]) {
+      await app.load.run({ audio, sourceFormat });
+    }
+  });
   assert.equal(requests.has(codec), false);
   await page.evaluate(() => app.record()); assert.equal(requests.has(codec), true);
   const leases = await page.evaluate(async () => {
@@ -811,6 +822,46 @@ test('browser native-only settings and invalid URLs fail before source ownership
   assert.deepEqual(result.outcomes.map(([kind]) => kind), ['config', 'validation', 'validation', 'validation', 'config']);
   assert.match(result.outcomes[3][1], /translate\(undefined, undefined, 'fr'\).*\.run/);
   assert.equal(result.pulls, 0); assert.equal(result.locked, false);
+});
+
+test('mono and stereo WAV and FLAC convert to float32 at the requested rate, including empty WAV', async t => {
+  const page = await openPage(t, audioEntry);
+  async function verify(input, channels, rate, frames, expectedChannels) {
+    const target = { format: 'wav', codec: 'pcm_f32le', channels, rate };
+    for (const split of [false, true]) {
+      const { type, bytes } = await capturePreparedFile(page, input, target, split);
+      assert.equal(type, 'audio/wav');
+      const format = bytes.indexOf('fmt ') + 8, data = bytes.indexOf('data', format);
+      assert.ok(format >= 16 && data > format);
+      assert.equal(bytes.readUInt16LE(format), 3);
+      assert.equal(bytes.readUInt16LE(format + 2), channels);
+      assert.equal(bytes.readUInt32LE(format + 4), rate);
+      assert.equal(bytes.readUInt16LE(format + 14), 32);
+      assert.equal(bytes.readUInt32LE(data + 4), frames * channels * 4);
+      if (frames) assert.ok(bytes.subarray(data + 8).some(byte => byte !== 0));
+      if (expectedChannels) {
+        const middle = data + 8 + Math.floor(frames / 2) * channels * 4;
+        for (const [i, sample] of expectedChannels.entries()) assert.ok(Math.abs(bytes.readFloatLE(middle + i * 4) - sample) < 0.001);
+      }
+    }
+  }
+  for (const channels of [1, 2]) {
+    for (const frames of [0, 4800]) {
+      const levels = [0.25, -0.5].slice(0, channels);
+      const pcm = Int16Array.from({ length: frames * channels }, (_, i) => levels[i % channels] * 32768);
+      const wav = pcmWave(Buffer.from(pcm.buffer), 48000);
+      wav.writeUInt16LE(channels, 22);
+      wav.writeUInt32LE(48000 * channels * 2, 28);
+      wav.writeUInt16LE(channels * 2, 32);
+      await verify(wav, channels, 16000, frames / 3, frames ? levels : undefined);
+      if (frames && process.env.CASAI_REVIEW_FFMPEG) {
+        const flac = execFileSync(process.env.CASAI_REVIEW_FFMPEG, ['-v', 'error', '-i', 'pipe:0', '-f', 'flac', 'pipe:1'], { input: wav });
+        await verify(flac, channels, 16000, frames / 3, levels);
+      }
+    }
+  }
+  const flac = await readFile(new URL('browser-spoken.flac', import.meta.url));
+  await verify(flac, 1, 22050, flac.readUInt32BE(22));
 });
 
 test('native stereo WAV conversion applies independent PCM and file byte limits', async t => {
@@ -1168,7 +1219,7 @@ for (const [recording, frames, mayReject] of [
 }
 
 // Compare the real multipart sample payload and the raw provider stream against independently authored PCM.
-async function checkPcmPlayback(page, recording, expected, expectedError, rate = 8000) {
+async function checkPcmPlayback(page, recording, expected, expectedError, rate = 8000, tolerance = 0) {
   const results = await page.evaluate(async ({ encoded, rate }) => {
     const bytes = Uint8Array.fromBase64(encoded), output = [];
     for (const form of ['bytes', 'blob', 'split']) for (const raw of [false, true]) {
@@ -1210,7 +1261,16 @@ async function checkPcmPlayback(page, recording, expected, expectedError, rate =
     } else {
       assert.equal(error, undefined, label + ' ' + error);
       assert.equal(actual.length, expected.length, label);
-      assert.ok(actual.equals(expected), label + ' samples');
+      if (tolerance) {
+        let peak = 0, squares = 0;
+        for (let i = 0; i < actual.length; i += 2) {
+          const delta = actual.readInt16LE(i) - expected.readInt16LE(i);
+          peak = Math.max(peak, Math.abs(delta));
+          squares += delta * delta;
+        }
+        const rms = Math.sqrt(2 * squares / actual.length);
+        assert.ok(peak <= tolerance && rms <= 3, `${label} PCM16 peak ${peak}, RMS ${rms}`);
+      } else assert.ok(actual.equals(expected), label + ' samples');
     }
   }
 }
@@ -1224,6 +1284,28 @@ test('indexed PCM edits stop at the authored frame inside or between packets', a
     const pcm = Buffer.from(Int16Array.from({ length: frames }, (_, i) => 1000 + (start + i) % 31).buffer);
     await checkPcmPlayback(page, movie, pcm);
   }
+});
+
+test('a leading empty movie edit leaves the selected media range intact', async t => {
+  const page = await openPage(t, audioEntry);
+  const movie = await readFile(new URL('review-indexed.mov', import.meta.url));
+  const edit = movie.indexOf('elst'), empty = Buffer.from('00002ee0ffffffff00010000', 'hex'); // 1.5 s at 8 kHz
+  for (const box of ['moov', 'trak', 'edts', 'elst']) {
+    const pos = movie.indexOf(box) - 4;
+    movie.writeUInt32BE(movie.readUInt32BE(pos) + empty.length, pos);
+  }
+  for (let table = movie.indexOf('stco'); table >= 0; table = movie.indexOf('stco', table + 4)) {
+    for (let i = 0; i < movie.readUInt32BE(table + 8); i++) {
+      const pos = table + 12 + 4 * i;
+      movie.writeUInt32BE(movie.readUInt32BE(pos) + empty.length, pos);
+    }
+  }
+  movie.writeUInt32BE(2, edit + 8);
+  movie.writeUInt32BE(250, edit + 12);
+  movie.writeInt32BE(333, edit + 16);
+  const delayed = Buffer.concat([movie.subarray(0, edit + 12), empty, movie.subarray(edit + 12)]);
+  const pcm = Buffer.from(Int16Array.from({ length: 250 }, (_, i) => 1000 + (333 + i) % 31).buffer);
+  await checkPcmPlayback(page, delayed, pcm);
 });
 
 test('an indexed movie uses the chosen microphone and its own edit', async t => {
@@ -1250,29 +1332,28 @@ test('fragmented PCM preserves the pause and the first resumed sample on both pr
   await checkPcmPlayback(page, recording, pcm);
 });
 
-test('a movie edit preserves leading silence carried by fragment clocks', { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
+test('a late fragment clock starts at the first sample with or without a movie edit', { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
   const page = await openPage(t, audioEntry);
   const { movie, pcm } = fragmentedPcm(4096, 0);
   const leadingFrames = 640;
   for (let i = movie.indexOf('tfdt'); i >= 0; i = movie.indexOf('tfdt', i + 4)) {
     movie.writeBigUInt64BE(movie.readBigUInt64BE(i + 8) + BigInt(leadingFrames), i + 8);
   }
-  const expected = Buffer.concat([Buffer.alloc(leadingFrames * 2), pcm]);
-  await checkPcmPlayback(page, movie, expected);
+  await checkPcmPlayback(page, movie, pcm);
   // One unit-rate edit from media time zero through the last sample, on an 8 kHz movie clock.
   const edit = Buffer.from('00000024656474730000001c656c73740000000000000001000000000000000000010000', 'hex');
   assert.equal(movie.readUInt32BE(movie.indexOf('mvhd') + 16), 8000);
-  edit.writeUInt32BE(expected.length / 2, 24);
+  edit.writeUInt32BE(leadingFrames + pcm.length / 2, 24);
   for (const type of ['moov', 'trak']) {
     const start = movie.indexOf(type) - 4;
     movie.writeUInt32BE(movie.readUInt32BE(start) + edit.length, start);
   }
   const insertion = movie.indexOf('mdia') - 4;
   const edited = Buffer.concat([movie.subarray(0, insertion), edit, movie.subarray(insertion)]);
-  const reference = execFileSync(process.env.CASAI_REVIEW_FFMPEG, ['-v', 'error', '-copyts', '-i', 'pipe:0', '-map', '0:a:0',
-    '-af', 'aresample=async=1:first_pts=0', '-f', 's16le', 'pipe:1'], { input: edited });
-  assert.ok(reference.equals(expected));
-  await checkPcmPlayback(page, edited, expected);
+  const reference = execFileSync(process.env.CASAI_REVIEW_FFMPEG, ['-v', 'error', '-i', 'pipe:0', '-map', '0:a:0',
+    '-f', 's16le', 'pipe:1'], { input: edited });
+  assert.ok(reference.equals(pcm));
+  await checkPcmPlayback(page, edited, pcm);
 });
 
 test('finalized WAV data must be complete and streaming size placeholders remain usable', async t => {
@@ -1281,6 +1362,13 @@ test('finalized WAV data must be complete and streaming size placeholders remain
   const complete = pcmWave(pcm), short = complete.subarray(0, -400);
   await checkPcmPlayback(page, complete, pcm);
   await checkPcmPlayback(page, short, pcm.subarray(0, -400), 'Incomplete WAVE data chunk.');
+  for (const [delta, message] of [[-4, 'Incomplete WAVE data chunk.'], [8, 'Incomplete WAVE chunk header.']]) {
+    const legacy = Buffer.from(complete);
+    legacy.writeUInt32LE(legacy.length - 8 + delta, 4);
+    await checkPcmPlayback(page, legacy, pcm, message);
+    legacy.writeUInt32LE(legacy.length - 8, 4);
+    assert.deepEqual(legacy, complete);
+  }
   for (const [riffSize, dataSize] of [[0xffffffff, 0xffffffff], [0xffffffff, 0], [0, 0]]) {
     short.writeUInt32LE(riffSize, 4); short.writeUInt32LE(dataSize, 40);
     await checkPcmPlayback(page, short, pcm.subarray(0, -400));
@@ -1475,6 +1563,7 @@ test('a trailing M4A index beyond the stream cache recommends a seekable File or
       '-c:a', 'aac', '-b:a', '128k', '-use_editlist', '0', path]);
     const input = await readFile(path);
     assert.ok(input.indexOf('moov') - input.indexOf('mdat') > 256 * 1024);
+    await page.route('https://casai.test/no-ranges.m4a', route => route.fulfill({ status: 200, body: input }));
     const result = await page.evaluate(async encoded => {
       const data = Uint8Array.fromBase64(encoded);
       let files = 0;
@@ -1484,7 +1573,7 @@ test('a trailing M4A index beyond the stream cache recommends a seekable File or
       } }).transcription('whisper-1');
       const load = consumer.Transcriber.loadsAudio({ model, maxRetries: 0, fileAudioTarget: { format: 'wav', codec: 'pcm_s16le' } });
       const failures = [];
-      for (const size of [421, 65536]) {
+      for (const size of [421, 65536, data.length]) {
         let pos = 0;
         const upload = new ReadableStream({ pull(controller) {
           if (pos >= data.length) return controller.close();
@@ -1494,14 +1583,16 @@ test('a trailing M4A index beyond the stream cache recommends a seekable File or
         try { await load(upload); }
         catch (error) { failures.push([error instanceof consumer.ValidationError, error.message, files, upload.locked]); }
       }
+      try { await load('https://casai.test/no-ranges.m4a'); }
+      catch (error) { failures.push([error instanceof consumer.ValidationError, error.message, files, false]); }
       await load(new Blob([data], { type: 'audio/mp4' }));
       return { failures, files };
     }, input.toString('base64'));
     assert.equal(result.files, 1);
-    assert.equal(result.failures.length, 2);
+    assert.equal(result.failures.length, 4);
     for (const [validation, message, files, locked] of result.failures) {
       assert.deepEqual([validation, files, locked], [true, 0, false]);
-      assert.match(message, /File or Blob.*index at the end/);
+      assert.match(message, /256 KiB.*File or Blob.*URL.*byte ranges.*interleaved video.*index at the end/);
     }
   });
 
@@ -2047,16 +2138,18 @@ test('prepared WAVs select audio after subtitle and video tracks and drop artwor
   }
 });
 
-test('edited WebM and chained Ogg stop the existing raw execution before affected samples', async t => {
+test('interior WebM padding and chained Ogg stop the existing raw execution before affected samples', async t => {
   const page = await openPage(t, audioEntry);
   for (const name of ['review-chrome-opus-trimmed.webm', 'review-chained-opus.ogg']) {
     const bytes = await readFile(new URL(name, import.meta.url));
-    await page.route('https://casai.test/' + name, route => route.fulfill({ body: bytes }));
+    const tail = name.endsWith('.webm') ? Buffer.from(bytes.subarray(bytes.lastIndexOf(Buffer.from('1f43b675', 'hex')))) : Buffer.alloc(0);
+    if (tail.length) tail.writeUInt16BE(960, 8);
+    await page.route('https://casai.test/' + name, route => route.fulfill({ body: Buffer.concat([bytes, tail]) }));
   }
   const result = await page.evaluate(async () => {
     const { Transcriber, ValidationError } = consumer;
     const results = [];
-    for (const [name, verifiedFrames] of [['review-chrome-opus-trimmed.webm', 45840], ['review-chained-opus.ogg', 48000]]) {
+    for (const [name, verifiedFrames] of [['review-chrome-opus-trimmed.webm', 43200], ['review-chained-opus.ogg', 48000]]) {
       const blob = await (await fetch('/' + name)).blob();
       let files = 0, frames = 0, rawCalls = 0;
       const model = { provider: 'fixture', modelId: 'fixture', specificationVersion: 'v4',
@@ -2116,16 +2209,49 @@ async function checkRejectedCopy(page, recording, target, message) {
   assert.deepEqual(failures, Array(3).fill([message, 0, false]));
 }
 
-test('FFmpeg WebM fails a copy at pre-skip and WAV preparation at discard padding',
+test('late Matroska AAC starts after priming and keeps the last short block on the sample clock',
   { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
     const page = await openPage(t, audioEntry);
-    const input = execFileSync(process.env.CASAI_REVIEW_FFMPEG, ['-v', 'error', '-f', 'lavfi', '-i', 'sine=duration=3:sample_rate=48000',
-      '-c:a', 'libopus', '-f', 'webm', 'pipe:1']);
-    await checkRejectedCopy(page, input, { format: 'wav', codec: 'pcm_s16le' },
-      'The browser cannot preserve WebM or Matroska DiscardPadding. Supply a WAV file or prepare this recording on Node.js.');
-    // A forced copy can already rule out the first packet without reading the final block.
-    await checkRejectedCopy(page, input, { format: 'webm', codec: 'libopus' },
-      'The recording cannot be copied to the requested file target.');
+    const ff = (args, input) => execFileSync(process.env.CASAI_REVIEW_FFMPEG, ['-v', 'error', ...args, 'pipe:1'], { input });
+    for (const duration of [2.5, 2.56]) {
+      const input = ff(['-f', 'lavfi', '-i', 'color=size=16x16:rate=2:duration=4.5', '-itsoffset', '1.5',
+        '-f', 'lavfi', '-i', 'sine=frequency=617:sample_rate=48000:duration=' + duration, '-map', '0:v', '-map', '1:a',
+        '-c:v', 'libvpx', '-threads', '1', '-c:a', 'aac', '-f', 'matroska']);
+      const reference = ff(['-i', 'pipe:0', '-map', '0:a:0', '-ac', '1', '-f', 's16le'], input);
+      const frames = duration * 48000;
+      assert.ok(reference.length >= frames * 2);
+      // WebCodecs AAC decoders differ slightly. Allow <0.1% peak error, with exact frame boundaries and RMS <= 3.
+      await checkPcmPlayback(page, input, reference.subarray(0, frames * 2), undefined, 48000, 32);
+      const aac = { format: 'ipod', codec: 'aac' };
+      await checkRejectedCopy(page, input, aac, 'The recording cannot be copied to the requested file target.');
+    }
+  });
+
+test('FFmpeg WebM and a final Opus trim preserve playback and prohibit unsafe copies',
+  { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
+    const page = await openPage(t, audioEntry);
+    const webm = { format: 'webm', codec: 'libopus' };
+    const wav = { format: 'wav', codec: 'pcm_s16le', channels: 1 };
+    const ff = (args, input) => execFileSync(process.env.CASAI_REVIEW_FFMPEG, ['-v', 'error', ...args, 'pipe:1'], { input });
+    const input = ff(['-f', 'lavfi', '-i', 'color=size=16x16:rate=2:duration=4', '-itsoffset', '1',
+      '-f', 'lavfi', '-i', 'sine=duration=3:sample_rate=48000', '-map', '0:v', '-map', '1:a',
+      '-c:v', 'libvpx', '-threads', '1', '-c:a', 'libopus', '-f', 'webm']);
+    const trimmed = await readFile(new URL('review-chrome-opus-trimmed.webm', import.meta.url));
+    for (const [bytes, count] of [[input, 144000], [trimmed, 45840]]) {
+      const expected = ff(['-i', 'pipe:0', '-map', '0:a:0', '-ac', '1', '-f', 's16le'], bytes);
+      assert.equal(expected.length, count * 2);
+      await checkPcmPlayback(page, bytes, expected, undefined, 48000, 6);
+    }
+    await checkRejectedCopy(page, trimmed, webm, 'Cannot copy a trimmed audio packet.');
+    const inspected = await capturePreparedFile(page, trimmed, { ...wav, alternatives: [webm] });
+    assert.equal(inspected.type, 'audio/wav');
+    assert.equal(inspected.bytes.length, 44 + 45840 * 2);
+    await checkRejectedCopy(page, input, webm, 'The recording cannot be copied to the requested file target.');
+    for (const split of [false, true]) {
+      const file = await capturePreparedFile(page, input, { ...wav, alternatives: [webm], maxDurationSeconds: 3 }, split);
+      assert.equal(file.type, 'audio/wav');
+      assert.equal(file.bytes.length, 44 + 144000 * 2);
+    }
   });
 
 test('a packet earlier than the copy start cannot silently disappear from WebM or AAC', async t => {
@@ -2221,6 +2347,15 @@ test('a large seekable Ogg stays on the WAV path when alternative inspection wou
     assert.equal(file.bytes.length, 44 + frames * 2);
   });
 
+test('malformed container headers return ValidationError before dispatch', async t => {
+  const page = await openPage(t, audioEntry), target = { format: 'wav', codec: 'pcm_s16le' };
+  const movie = await readFile(new URL('review-chrome-aac.mp4', import.meta.url));
+  await checkRejectedCopy(page, movie.subarray(0, movie.indexOf('moov') - 4), target, 'No "moov" box found; the file is invalid or incomplete.');
+  const wave = pcmWave(Buffer.alloc(10));
+  wave.write('JUNK', 12);
+  await checkRejectedCopy(page, wave, target, 'Invalid WAVE file - missing "fmt " or "data" chunk');
+});
+
 test('partial MP4 and WebM headers cannot end an otherwise playable recording', { timeout: 60000 }, async t => {
   const page = await openPage(t, audioEntry);
   const wav = { format: 'wav', codec: 'pcm_s16le', channels: 1 };
@@ -2299,10 +2434,33 @@ test('a lost Ogg page or incomplete endpoint cannot become a complete provider f
     offset += size;
   }
   assert.equal(ogg[pages.at(-1) + 5] & 4, 4);
+  const live = Buffer.from(ogg);
+  for (const [i, start] of pages.entries()) {
+    if (i < 2) continue;
+    live.writeBigInt64LE(live.readBigInt64LE(start + 6) + 7200n * 48000n, start + 6);
+    updateOggChecksum(live.subarray(start, pages[i + 1]));
+  }
+  await checkPcmPlayback(page, live, pcm, undefined, 48000);
   for (const truncated of [ogg.subarray(0, pages.at(-1)), ogg.subarray(0, -5)]) {
     await checkPcmPlayback(page, truncated, pcm.subarray(0, 61128 * 2), 'Cannot verify a complete Ogg recording.', 48000);
   }
   const finalPage = pages.at(-1);
+  // A separate empty page cannot retroactively trim the previous page.
+  for (const granule of [64696n, 90000n, 65280n]) {
+    const audio = Buffer.from(ogg), eos = Buffer.alloc(28);
+    audio.writeBigInt64LE(granule, finalPage + 6);
+    audio.copy(eos, 0, finalPage, finalPage + 27);
+    eos.writeUInt32LE(eos.readUInt32LE(18) + 1, 18);
+    eos[26] = 1;
+    updateOggChecksum(eos);
+    audio[finalPage + 5] &= ~4;
+    updateOggChecksum(audio.subarray(finalPage));
+    const separate = Buffer.concat([audio, eos]);
+    const wav = { format: 'wav', codec: 'pcm_s16le', channels: 1 };
+    if (granule === 65280n) {
+      assert.equal((await capturePreparedFile(page, separate, wav)).bytes.length, 44 + (65280 - 312) * 2);
+    } else await checkRejectedCopy(page, separate, wav, 'Invalid final Ogg granule.');
+  }
   // VLC-style empty final packet. Its zero lace must not hide an impossible granule.
   const offset = finalPage + 27 + ogg[finalPage + 26];
   const zeroLace = Buffer.concat([ogg.subarray(0, offset), Buffer.of(0), ogg.subarray(offset)]);
@@ -2466,7 +2624,10 @@ test('bounded movie and EBML headers take precedence over a reusable PCM layout'
   assert.equal(uploads.length, 9);
   for (const [index, frames] of [[0, 78784], [4, 46080]]) {
     assert.equal(uploads[index].length, 44 + frames * 2);
-    for (let i = 1; i <= 3; i++) assert.deepEqual(uploads[index + i], uploads[index]);
+    for (let i = 1; i <= 3; i++) {
+      const received = uploads[index + i];
+      assert.ok(received.equals(uploads[index]), `Input ${index + i} changed the recording (${received.length} bytes, expected ${uploads[index].length})`);
+    }
   }
   assert.deepEqual(uploads.at(-1).subarray(44), raw);
 });

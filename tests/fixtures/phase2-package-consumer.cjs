@@ -21,7 +21,7 @@ function npm(args, cwd) {
   assert.ok(process.env.npm_execpath, 'Run this check through npm run test:package');
   return run(process.execPath, [process.env.npm_execpath, ...args], cwd);
 }
-try {
+async function checkPackage() {
   const args = process.argv.slice(2);
   assert.ok(args.length === 0 || (args.length === 2 && args[0] === '--engine'),
     'Usage: npm run test:package -- [--engine <built-engine-directory-or-tarball>]');
@@ -46,10 +46,9 @@ try {
   for (const name of ['LICENSE', 'NOTICE', 'package.json', 'tsconfig.json', 'src/index.ts', 'shared/aac-misc.ts']) {
     assert.ok(packagedPaths.has(covered + '/' + name), 'Missing Mediabunny source or notice: ' + name);
   }
-  const expectedSources = JSON.parse(run(process.execPath, ['--input-type=module', '-e', [
-    "import { withRecorderSource, recorderManifest } from './scripts/build-recording-worker.mjs';",
-    "await withRecorderSource(source => console.log(JSON.stringify(recorderManifest(source))));",
-  ].join('\n')], workspace));
+  assert.ok(![...packagedPaths].some(file => /^dist\/audio\/.*-worker\.entry\./.test(file)), 'Bundled worker entries must stay out of the archive.');
+  const { withRecorderSource, recorderManifest } = require('../../scripts/build-recording-worker.mjs');
+  const expectedSources = await withRecorderSource(recorderManifest);
   assert.deepEqual([...packagedPaths].filter(file => file.startsWith(covered + '/')).sort(),
     Object.keys(expectedSources).map(file => covered + '/' + file).sort());
   const recorder = 'dist/audio/recording-worker-source.js';
@@ -92,7 +91,7 @@ try {
   }
   const installed = JSON.parse(fs.readFileSync(path.join(temporary, 'node_modules/casai/package.json'), 'utf8'));
   const decoder = path.join(temporary, 'node_modules/casai', covered);
-  const { recorderManifest } = require(path.join(workspace, 'scripts/build-recording-worker.mjs'));
+  assert.equal(installed.license, '(Apache-2.0 AND MPL-2.0)');
   assert.deepEqual(recorderManifest(decoder), expectedSources, 'Installed decoder sources must exactly match the patched inputs.');
   assert.equal(JSON.parse(fs.readFileSync(path.join(decoder, 'package.json'), 'utf8')).version, installed.devDependencies.mediabunny);
   assert.deepEqual(fs.readFileSync(path.join(decoder, 'LICENSE')), fs.readFileSync(path.join(workspace, 'node_modules/mediabunny/LICENSE')));
@@ -370,8 +369,10 @@ for (const settings of [{ inputAudioFormat }, { fileAudioTarget: { format: 'wav'
     console.log(run(process.execPath, [path.join(workspace, 'tests/fixtures/browser-media-contracts.test.mjs'), '--dist'], temporary, 420000));
   }
   console.log('Packed consumer passed without workspace resolution.');
-} finally {
+}
+
+checkPackage().finally(() => {
   assert.equal(path.dirname(fixtureRoot), tempRoot);
   assert.ok(path.basename(fixtureRoot).startsWith('casai-package-'));
   fs.rmSync(fixtureRoot, { recursive: true, force: true });
-}
+});

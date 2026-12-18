@@ -8,6 +8,33 @@ The [Phase 6 and 7 framework comparison](phase6-7-langgraph-review.md#what-survi
 
 **December 15, 2026.** The codebase implements all four deliverables. A covers streaming modifiers and tools, B covers native audio preparation, C covers browser audio preparation and D covers input composition. This is the development build after 0.7.0. The [publication checks](#outstanding-release-gates) apply to the next release.
 
+### Recording review follow-up
+
+**December 18, 2026.** The [December 15 device run](#browser-and-device-verification) covers the earlier decoder. Repeat Safari, the iOS Simulator and Android Emulator on the next publication candidate. The local browser checks below use Windows. The new [Linux Firefox job](../.github/workflows/browser-audio.yml) still needs a hosted run.
+
+| Reproduction | Expected result |
+| --- | --- |
+| Select Opus on stream 1 of a WebM video in Node | The sample-clock stream uses its own index. Raw PCM and WAV match independent playback. Ogg and WebM copies preserve packet payloads. |
+| Start audio late in a video or join an Ogg stream two hours in | Start at the first playable sample and keep internal pauses. Add the track offset to caption timestamps for video playback. The Ogg output matches the original recording without the two-hour clock offset. |
+| Decode an FFmpeg WebM with a final Opus trim | Keep 144,000 frames in the three-second test. A 5 ms trim on the Chrome fixture leaves 45,840 frames. Reject an interior trim or a copy that restores discarded samples. |
+| Cut a movie box or WebM block, append a partial or chained link, or damage FLAC with an unknown sample count | The [patched decoder](../vendor/mediabunny/recorder-timing.patch) reports invalid input. A completed file never reaches the provider. Check closed Matroska segments with valid padding before a second segment as well as open clusters. |
+| Supply a WAVE file with placeholder lengths or data preceding the format | Require complete headers and whole frames for every chunk. Keep strict checks on finalized lengths. The [guide](matrix/documentation.md#guide-recorded-audio-and-optional-codecs) explains how to repair legacy exports. |
+| Request float32 WAV from PCM WAV or FLAC | Preserve mono or stereo at the requested rate. Check sample values in both channels and accept a valid zero-frame WAV. |
+
+The sequential reader accepts a rewind of exactly 256 KiB and rejects one more byte, even with a single large chunk. In a local Chrome HTTP probe, all six inputs worked as Blobs and with byte ranges and a strong ETag. Eight full responses per input gave the same outcome each time. A WebM played to completion. The M4A, two MP4s and two Matroska files required earlier bytes. A raw provider can receive a prefix before that error. The [browser tests](../tests/fixtures/browser-media-contracts.test.mjs) check the retry guidance and file dispatch. Optional copy inspection has its own 256 KiB limit. Checking only the last Ogg page would miss earlier damage and chained streams.
+
+In a minified, unsplit esbuild source build, a named `Template` import used 1,001,450 bytes (237,410 gzipped) and included neither browser worker. Access through `create.Template` used 2,272,413 bytes (584,777 gzipped). Both direct namespace re-export trials still included the workers. Keep the existing factory API and recommend named imports for smaller browser bundles. With code splitting, described finite raw bytes and Blobs load the 15,468-byte PCM asset. Encoded input loads the 648,766-byte recorder asset.
+
+A local decoder probe checked 4,008 prefixes of seven files. It reported a recognized input error or no audio track on 3,988. Eight prefixes stopped at a clean boundary before the first declared sample. The remaining twelve cuts affected only the other audio track of the two-track MOV. Selecting the damaged track produced an incomplete-sample error.
+
+The delayed Matroska AAC test uses a 1.5 s track offset, 48 kHz audio and a short last block of 4 ms. Both runtimes start at the first playable sample. The browser honors the block end and returns 120,000 frames. Node follows FFmpeg and returns 120,832. In a local trial, supplying FFmpeg with 832 samples of end trim produced 120,000 frames. Changing that native behavior is a separate decision. The full-packet control lasts 2.56 seconds.
+
+A Node-to-browser check sent Casai’s Firefox Ogg remux and a three-second WAV encode to Chrome and Firefox as WebM bytes, Blobs and streams. All twelve runs preserved the 64,384 and 144,000 playable frames respectively, within five PCM16 units of independent FFmpeg playback.
+
+**Windows verification.** `npm run check` passed 27 workflow tests, all type profiles, the matrix, full lint and 2,144 local tests. Coverage reached 99.34% for lines and statements, 100% for functions and 95.19% for branches. Of 1,581 matrix selections, 1,468 ran with SDK mocks and 98 planned examples received syntax and data checks. The separate native run executed the remaining 15. Native verification passed 65 integration tests, 45 comparisons, four bundle checks and nine targeted fault injections.
+
+The decoder suite passed 31 checks in each browser. The public suite passed 93 cases in Chrome from both source and the installed package and 92 in Firefox from source. Each run skipped two paid calls and three planned Phase 7 cases. The [recorder tests](../tests/fixtures/recorder-mutations.mjs) caught all ten injected faults. A clean build replaced obsolete declarations and reproduced the worker bundles. The isolated npm install matched the patched decoder sources byte for byte, declared `(Apache-2.0 AND MPL-2.0)` and excluded unused compiled worker entries. Repeat the [platform, hosted-provider and upstream checks](#outstanding-release-gates) on the next publication candidate.
+
 ### Mediabunny upstream recheck
 
 **December 18, 2026.** [Live WebM](mediabunny/01-chrome-webm/README.md) was filed as [#736](https://github.com/Vanilagy/mediabunny/issues/736). The [report index](mediabunny/README.md) lists four new issues to file individually. Both MP4 failures now reproduce through the browser transcription path using stock Mediabunny. Ogg chaining is a support question. Keep the three end-padding comparisons for existing discussions and the empty WAV example for local reference.
@@ -59,7 +86,7 @@ The [Android probe](../tests/fixtures/mediabunny-open-cluster-probe.mjs) verifie
 | Regression | Verified behavior |
 | --- | --- |
 | A later packet starts before the first packet selected for a forced copy | The sixth Chrome WebM packet at −1 ms previously disappeared without a warning. A signed offset on the fourth AAC packet did the same. Both fail before file dispatch, including when the compressed profile is an alternative to WAV. The ordinary WebM still copies all 46,080 frames. |
-| Opus encoder delay rounds to a whole WebM tick | An unedited 47,688-frame recording lost its first 24 samples and gained 48 samples of silence. The sample sink and playback bound now use the exact pre-skip at the matching origin. Tests compare independent PCM and 1 ms and 100 ms pauses with 20 ms and 2.5 ms packets. WebM end padding remains a separate unsupported case. |
+| Opus encoder delay rounds to a whole WebM tick | An unedited 47,688-frame recording lost its first 24 samples and gained 48 samples of silence. The sample sink and playback bound now use the exact pre-skip at the matching origin. Tests compare independent PCM and 1 ms and 100 ms pauses with 20 ms and 2.5 ms packets. The [December 18 follow-up](#recording-review-follow-up) covers final WebM padding. |
 | A standalone FLAC has a valid next header after a damaged frame, or no sample count and a partial first header | Strict reads check all frame CRCs while finding boundaries. Damaged data and incomplete headers fail before the affected samples reach the provider. A complete unknown-length file can still end on a frame boundary. |
 
 The [decoder tests](../tests/fixtures/mediabunny-recorders.test.mjs) passed all 21 cases in both Chrome 158 and Firefox 151. The [browser contracts](../tests/fixtures/browser-media-contracts.test.mjs) passed 88 offline cases in Chrome with two paid and three Phase 7 cases skipped. Six focused cases passed in Firefox. A clean build reproduced the checked-in worker. The local package contained the matching worker and all 79 files in the decoder manifest. The December 18 follow-up passed full lint, 27 workflow checks and 1,468 matrix selections with SDK mocks.
@@ -89,7 +116,7 @@ Run the full project and fresh-install checks at integration and repeat the [pla
 | Alter the last FLAC checksum byte or remove it | Reject the incomplete or damaged frame before dispatch. A recording with an unknown sample count may still end at a complete frame boundary. |
 | Prepare a zero-frame PCM WAV for a WAV target | Return a valid 44-byte WAV instead of failing in the copy muxer. A single sample and files with later data chunks still play correctly. |
 | Stream an AAC file whose index follows more than 256 KiB of audio | Both 421-byte and 64 KiB uploads report the need for a File or Blob, unlock the source and make no provider request. The Blob succeeds. |
-| Generate three seconds of WebM/Opus with FFmpeg | The browser can decline a forced copy at the start. WAV preparation rejects unsupported `DiscardPadding` at the last block. The [guide](matrix/documentation.md#guide-recorded-audio-and-optional-codecs) explains alternatives. |
+| Generate three seconds of WebM/Opus with FFmpeg | The reviewed worker rejected the final `DiscardPadding` during WAV preparation. The [December 18 follow-up](#recording-review-follow-up) verifies the fix and the forced-copy restriction. |
 
 The Ogg copy check retains its disjunction. A WAV primary may inspect an optional WebM copy only when the input is seekable **and** within 256 KiB. An untrimmed 18-second Ogg is eligible for a sole forced copy. With a WAV primary the same bytes stay on the WAV path, avoiding an unbounded extra pass. Small seekable recordings with verified endpoints retain the copy optimization.
 

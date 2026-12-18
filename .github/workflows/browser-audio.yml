@@ -4,6 +4,9 @@ on:
   pull_request:
     paths: &audio-paths
       - '.github/workflows/browser-audio.yml'
+      - 'docs/examples/**'
+      - 'LICENSE'
+      - 'NOTICE'
       - 'package*.json'
       - 'tsconfig*.json'
       - 'scripts/*worker*'
@@ -18,10 +21,18 @@ permissions:
   contents: read
 jobs:
   recordings:
-    runs-on: windows-2025
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - browser: chrome
+            os: windows-2025
+          - browser: firefox
+            os: ubuntu-24.04
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     env:
-      CASAI_RECORDER_BROWSER: chrome
+      CASAI_RECORDER_BROWSER: ${{ matrix.browser }}
       CASAI_LIVE_BROWSER_AUDIO: '0'
     steps:
       - uses: actions/checkout@v4
@@ -34,6 +45,8 @@ jobs:
         with:
           python-version: '3.13'
       - run: npm ci --no-audit --no-fund
+      - if: matrix.browser == 'firefox'
+        run: npx playwright install --with-deps firefox
       - name: Install independent FFmpeg
         shell: bash
         run: |
@@ -42,4 +55,7 @@ jobs:
       - run: node scripts/build-audio-workers.mjs --check
       - run: npm run test:media:decoder
       - run: npm run test:media:browser
-      - run: npm run test:package
+      - if: matrix.browser == 'chrome'
+        run: npm run test:media:mutations
+      - if: matrix.browser == 'chrome'
+        run: npm run test:package

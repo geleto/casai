@@ -9,7 +9,7 @@ import { concatAudio, interleaveChannels, monoPcm16, wavHeader } from './pcm-ope
 import { createPcmStreamConverter } from './pcm-stream.js';
 import { checkPreparedAudioBytes, defaultPreparedAudioBytes, type FileAudioFormat, type PrepareAudioSettings } from './preparation.js';
 
-const storageFormats = {
+export const storageFormats = {
 	pcm_u8: 'u8', pcm_s16le: 's16', pcm_s24le: 's32', pcm_s32le: 's32', pcm_f32le: 'flt', pcm_f64le: 'dbl',
 } as const;
 
@@ -89,7 +89,8 @@ export async function* prepareDecodedAudio(samples: Samples, source: PcmFormat, 
 	const target = { encoding, channels, sampleRate: rate }, targetStride = pcmFrameSize(target);
 	const ratio = source.sampleRate / rate;
 	const identity = encoding === source.encoding && ratio === 1 && channels === source.channels;
-	if (!identity && (encoding !== 'pcm_s16le' || channels !== 1 && channels !== source.channels)) {
+	const emptyFloat = knownFrames === 0 && encoding === 'pcm_f32le' && channels === source.channels;
+	if (!identity && !emptyFloat && (encoding !== 'pcm_s16le' || channels !== 1 && channels !== source.channels)) {
 		throw new ValidationError('The browser cannot preserve this PCM layout in the requested WAV. Choose the source layout or mono PCM16.');
 	}
 	const budget = settings.maxPreparedAudioBytes ?? defaultPreparedAudioBytes;
@@ -105,7 +106,7 @@ export async function* prepareDecodedAudio(samples: Samples, source: PcmFormat, 
 	const size = check(knownFrames ?? 0);
 	const output = file && browserFile(fileLimit, size);
 	const block = Math.max(1, Math.floor(Math.min(65536 / stride, 65536 / targetStride * ratio)));
-	const convert = identity ? undefined : pcm16Converter(source, channels, ratio);
+	const convert = identity || emptyFloat ? undefined : pcm16Converter(source, channels, ratio);
 	let frames = 0, written = 0, nextYield = 1024 * 1024;
 	function* emit(bytes: Uint8Array) {
 		if (output) output.write(44 + written, bytes);

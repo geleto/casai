@@ -8,7 +8,6 @@ import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const upstream = dirname(findPackageJSON('mediabunny', import.meta.url));
 const vendor = join(root, 'vendor/mediabunny');
 const notice = '/*! Includes modified Mediabunny under the Mozilla Public License 2.0. See dist/vendor/mediabunny/ for source and license. */';
 
@@ -46,8 +45,22 @@ export async function stageDistribution(source, scratch, workspace = root) {
 // Build from a private copy. Neither the installed dependency nor an earlier build is a patch target.
 export async function withRecorderSource(use) {
   const { devDependencies } = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
-  const { name, version } = JSON.parse(await readFile(join(upstream, 'package.json'), 'utf8'));
-  if (name !== 'mediabunny' || version !== '1.66.8' || version !== devDependencies.mediabunny) throw new Error('The recorder patch requires mediabunny@1.66.8. Run npm ci.');
+  const pinned = devDependencies.mediabunny;
+  const requirement = `The recorder patch requires mediabunny@${pinned}. Run npm ci.`;
+  let manifest;
+  try {
+    manifest = findPackageJSON('mediabunny', import.meta.url);
+  } catch (cause) {
+    if (cause.code !== 'ERR_MODULE_NOT_FOUND') throw cause;
+    throw new Error(requirement, { cause });
+  }
+  if (!manifest) throw new Error(requirement);
+  const { name, version } = JSON.parse(await readFile(manifest, 'utf8'));
+  if (name !== 'mediabunny' || version !== pinned) throw new Error(requirement);
+  const upstream = dirname(manifest);
+  if (!(await readFile(join(vendor, 'NOTICE'), 'utf8')).startsWith(`Mediabunny ${version},`)) {
+    throw new Error('Requalify the pinned decoder and update its modification notice.');
+  }
   await mkdir(join(root, '.cache'), { recursive: true });
   const scratch = await mkdtemp(join(root, '.cache/recorder-'));
   if (dirname(resolve(scratch)) !== join(root, '.cache')) throw new Error('Unexpected worker build location.');

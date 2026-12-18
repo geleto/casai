@@ -130,7 +130,7 @@ export function observeMovieHeader() {
 	};
 }
 
-export function selectedMovieEdit(header: MovieHeader, trackId: number, nativeEdits: boolean) {
+export function selectedMovieEdit(header: MovieHeader, trackId: number, support: 'single' | 'leading-empty' | 'advanced') {
 	const matches = header.tracks.filter(track => track.id === trackId);
 	if (!trackId || matches.length !== 1) return unverifiableMovie();
 	const track = matches[0];
@@ -142,17 +142,18 @@ export function selectedMovieEdit(header: MovieHeader, trackId: number, nativeEd
 	const wide = data.getUint8(0) === 1, width = wide ? 8 : 4, entry = 2 * width + 4;
 	const duration = (i: number) => wide ? data.getBigUint64(i) : BigInt(data.getUint32(i));
 	const mediaTime = (i: number) => wide ? data.getBigInt64(i + width) : BigInt(data.getInt32(i + width));
-	const indexed = nativeEdits && !header.fragmented;
+	const indexed = support === 'advanced' && !header.fragmented;
 	const empty = mediaTime(8) === -1n;
 	let i = 8;
 	if (empty) {
-		if (!indexed || count !== 2) return unverifiableMovie();
+		if (support === 'single' || header.fragmented || count !== 2) return unverifiableMovie();
 		i += entry;
 	} else if (count !== 1) {
 		if (indexed) return 'splice'; // Native indexed splices also pass the packet-boundary check.
 		return unverifiableMovie();
 	}
 	if (!header.timescale || !track.timescale) return unverifiableMovie();
-	return { indexed, empty, duration: duration(i) + (empty ? duration(8) : 0n), timescale: header.timescale,
+	const delay = empty ? duration(8) : 0n;
+	return { indexed, empty, delay, duration: duration(i) + delay, timescale: header.timescale,
 		mediaStart: mediaTime(i), mediaScale: track.timescale };
 }

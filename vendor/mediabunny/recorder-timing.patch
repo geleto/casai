@@ -3,10 +3,27 @@ Casai's recorder and timing modifications are available under MPL-2.0.
 See vendor/mediabunny/LICENSE and vendor/mediabunny/NOTICE.
 
 diff --git a/src/codec-data.ts b/src/codec-data.ts
-index 91db877..874ed3e 100644
+index 91db877..ace1bcf 100644
 --- a/src/codec-data.ts
 +++ b/src/codec-data.ts
-@@ -2454,6 +2454,35 @@ export const parseOpusTocByte = (packet: Uint8Array) => {
+@@ -18,6 +18,7 @@ import {
+ import {
+ 	assert,
+ 	assertNever,
++	InvalidRecordingError,
+ 	base64ToBytes,
+ 	bytesToBase64,
+ 	keyValueIterator,
+@@ -2394,7 +2395,7 @@ export const extractProresCodecInfoFromPacket = (packet: Uint8Array): ProresCode
+ 
+ export const parseOpusIdentificationHeader = (bytes: Uint8Array) => {
+ 	if (bytes.byteLength < 19) {
+-		throw new Error('Invalid Opus identification header: too short.');
++		throw new InvalidRecordingError('Invalid Opus identification header: too short.');
+ 	}
+ 
+ 	const view = toDataView(bytes);
+@@ -2454,18 +2455,47 @@ export const parseOpusTocByte = (packet: Uint8Array) => {
  	};
  };
  
@@ -42,6 +59,177 @@ index 91db877..874ed3e 100644
  // Based on vorbis_parser.c from FFmpeg.
  export const parseModesFromVorbisSetupPacket = (setupHeader: Uint8Array) => {
  	// Verify that this is a Setup header.
+ 	if (setupHeader.length < 7) {
+-		throw new Error('Setup header is too short.');
++		throw new InvalidRecordingError('Setup header is too short.');
+ 	}
+ 	if (setupHeader[0] !== 5) {
+-		throw new Error('Wrong packet type in Setup header.');
++		throw new InvalidRecordingError('Wrong packet type in Setup header.');
+ 	}
+ 	const signature = String.fromCharCode(...setupHeader.slice(1, 7));
+ 	if (signature !== 'vorbis') {
+-		throw new Error('Invalid packet signature in Setup header.');
++		throw new InvalidRecordingError('Invalid packet signature in Setup header.');
+ 	}
+ 
+ 	// Reverse the entire buffer.
+@@ -2488,7 +2518,7 @@ export const parseModesFromVorbisSetupPacket = (setupHeader: Uint8Array) => {
+ 		}
+ 	}
+ 	if (gotFramingBit === 0) {
+-		throw new Error('Invalid Setup header: framing bit not found.');
++		throw new InvalidRecordingError('Invalid Setup header: framing bit not found.');
+ 	}
+ 
+ 	// --- Search backwards for a valid mode header.
+@@ -2519,10 +2549,10 @@ export const parseModesFromVorbisSetupPacket = (setupHeader: Uint8Array) => {
+ 		}
+ 	}
+ 	if (!gotModeHeader) {
+-		throw new Error('Invalid Setup header: mode header not found.');
++		throw new InvalidRecordingError('Invalid Setup header: mode header not found.');
+ 	}
+ 	if (lastModeCount > 63) {
+-		throw new Error(`Unsupported mode count: ${lastModeCount}.`);
++		throw new InvalidRecordingError('Unsupported Vorbis mode count.');
+ 	}
+ 	const finalModeCount = lastModeCount;
+ 
+@@ -2805,7 +2835,7 @@ export const getAudioPacketDuration = (
+ 			if (decoderConfig.description) {
+ 				const audioSpecificConfig = parseAacAudioSpecificConfig(toUint8Array(decoderConfig.description));
+ 				if (audioSpecificConfig.coreSampleRate === null) {
+-					throw new Error('Invalid AAC sampling frequency index.');
++					throw new InvalidRecordingError('Invalid AAC sampling frequency index.');
+ 				}
+ 
+ 				return audioSpecificConfig.frameLength / audioSpecificConfig.coreSampleRate;
+@@ -2817,12 +2847,12 @@ export const getAudioPacketDuration = (
+ 				|| packetData[0] !== 0xff
+ 				|| packetData[1]! >> 4 !== 0xf
+ 			) {
+-				throw new Error('Invalid ADTS frame header.');
++				throw new InvalidRecordingError('Invalid ADTS frame header.');
+ 			}
+ 
+ 			const coreSampleRate = aacFrequencyTable[(packetData[2]! >> 2) & 0b1111];
+ 			if (coreSampleRate === undefined) {
+-				throw new Error('Invalid AAC sampling frequency index.');
++				throw new InvalidRecordingError('Invalid AAC sampling frequency index.');
+ 			}
+ 
+ 			const rawDataBlockCount = (packetData[6]! & 0b11) + 1;
+@@ -2835,13 +2865,13 @@ export const getAudioPacketDuration = (
+ 
+ 		case 'mp3': {
+ 			if (packetData.length < MP3_FRAME_HEADER_SIZE) {
+-				throw new Error('Invalid MP3 frame header.');
++				throw new InvalidRecordingError('Invalid MP3 frame header.');
+ 			}
+ 
+ 			const word = toDataView(packetData).getUint32(0);
+ 			const { header } = readMp3FrameHeader(word, null);
+ 			if (!header) {
+-				throw new Error('Invalid MP3 frame header.');
++				throw new InvalidRecordingError('Invalid MP3 frame header.');
+ 			}
+ 
+ 			return header.audioSamplesInFrame / header.sampleRate;
+@@ -2893,12 +2923,12 @@ export const getAudioPacketDuration = (
+ 
+ 		case 'flac': {
+ 			if (packetData.length < 4 || ((packetData[0]! << 8) | packetData[1]!) >> 1 !== 0b111111111111100) {
+-				throw new Error('Invalid FLAC frame header.');
++				throw new InvalidRecordingError('Invalid FLAC frame header.');
+ 			}
+ 
+ 			const blockSizeOrUncommon = getBlockSizeOrUncommon(packetData[2]! >> 4);
+ 			if (blockSizeOrUncommon === null) {
+-				throw new Error('Invalid FLAC block size.');
++				throw new InvalidRecordingError('Invalid FLAC block size.');
+ 			}
+ 
+ 			// The description is 'fLaC' followed by the STREAMINFO block
+@@ -2908,7 +2938,7 @@ export const getAudioPacketDuration = (
+ 
+ 			const sampleRateOrUncommon = getSampleRateOrUncommon(packetData[2]! & 0b1111, streamInfoSampleRate);
+ 			if (sampleRateOrUncommon === null) {
+-				throw new Error('Invalid FLAC sample rate.');
++				throw new InvalidRecordingError('Invalid FLAC sample rate.');
+ 			}
+ 
+ 			const slice = FileSlice.tempFromBytes(packetData);
+@@ -2917,7 +2947,7 @@ export const getAudioPacketDuration = (
+ 			const blockSize = readBlockSize(slice, blockSizeOrUncommon);
+ 			const flacSampleRate = readSampleRate(slice, sampleRateOrUncommon);
+ 			if (!flacSampleRate) {
+-				throw new Error('Invalid FLAC sample rate.');
++				throw new InvalidRecordingError('Invalid FLAC sample rate.');
+ 			}
+ 
+ 			return blockSize / flacSampleRate;
+@@ -2929,13 +2959,13 @@ export const getAudioPacketDuration = (
+ 
+ 			while (offset < packetData.length) {
+ 				if (offset + 5 > packetData.length || packetData[offset] !== 0x0b || packetData[offset + 1] !== 0x77) {
+-					throw new Error('Invalid AC-3 syncframe.');
++					throw new InvalidRecordingError('Invalid AC-3 syncframe.');
+ 				}
+ 
+ 				const fscod = packetData[offset + 4]! >> 6;
+ 				const frmsizecod = packetData[offset + 4]! & 0b111111;
+ 				if (fscod === 3 || 3 * frmsizecod >= AC3_FRAME_SIZES.length) {
+-					throw new Error('Invalid AC-3 syncframe.');
++					throw new InvalidRecordingError('Invalid AC-3 syncframe.');
+ 				}
+ 
+ 				duration += AC3_SAMPLES_PER_FRAME / AC3_SAMPLE_RATES[fscod]!;
+@@ -2948,7 +2978,7 @@ export const getAudioPacketDuration = (
+ 		case 'eac3': {
+ 			const frames = splitEac3AudioFrames(packetData);
+ 			if (!frames) {
+-				throw new Error('Invalid E-AC-3 syncframes.');
++				throw new InvalidRecordingError('Invalid E-AC-3 syncframes.');
+ 			}
+ 
+ 			const fscod = packetData[4]! >> 6;
+@@ -2956,7 +2986,7 @@ export const getAudioPacketDuration = (
+ 				? EAC3_REDUCED_SAMPLE_RATES[(packetData[4]! >> 4) & 0b11]
+ 				: AC3_SAMPLE_RATES[fscod];
+ 			if (eac3SampleRate === undefined) {
+-				throw new Error('Invalid E-AC-3 sample rate.');
++				throw new InvalidRecordingError('Invalid E-AC-3 sample rate.');
+ 			}
+ 
+ 			const blockCount = frames.reduce((sum, frame) => sum + frame.blockCount, 0);
+@@ -2969,7 +2999,7 @@ export const getAudioPacketDuration = (
+ 				const pcmBlockCount = (((packetData[4]! & 0b1) << 6) | (packetData[5]! >> 2)) + 1;
+ 				const coreSampleRate = DTS_CORE_SAMPLE_RATES[(packetData[8]! >> 2) & 0b1111]!;
+ 				if (coreSampleRate === 0) {
+-					throw new Error('Invalid DTS sample rate.');
++					throw new InvalidRecordingError('Invalid DTS sample rate.');
+ 				}
+ 
+ 				return DTS_PCM_BLOCK_SAMPLES * pcmBlockCount / coreSampleRate;
+@@ -2977,7 +3007,7 @@ export const getAudioPacketDuration = (
+ 
+ 			const frameInfo = parseDtsFrame(packetData);
+ 			if (!frameInfo) {
+-				throw new Error('Invalid DTS frame.');
++				throw new InvalidRecordingError('Invalid DTS frame.');
+ 			}
+ 
+ 			return frameInfo.sampleCount / frameInfo.sampleRate;
+@@ -2995,7 +3025,7 @@ export const getAudioPacketDuration = (
+ 					? 2 * (((packetData[offset]! & 0b1111) << 8) | packetData[offset + 1]!)
+ 					: 0;
+ 				if (accessUnitLength < 4 || offset + accessUnitLength > packetData.length) {
+-					throw new Error('Invalid TrueHD access unit.');
++					throw new InvalidRecordingError('Invalid TrueHD access unit.');
+ 				}
+ 
+ 				duration += 40 / baseSampleRate;
 diff --git a/src/codec.ts b/src/codec.ts
 index dcd8660..1f3801b 100644
 --- a/src/codec.ts
@@ -62,7 +250,7 @@ index dcd8660..1f3801b 100644
  	switch (codec) {
  		case 'aac': {
 diff --git a/src/conversion.ts b/src/conversion.ts
-index b593a10..3d82b54 100644
+index b593a10..6c16b78 100644
 --- a/src/conversion.ts
 +++ b/src/conversion.ts
 @@ -6,6 +6,7 @@
@@ -73,7 +261,18 @@ index b593a10..3d82b54 100644
  import {
  	AUDIO_CODECS,
  	AudioCodec,
-@@ -2223,6 +2224,7 @@ export class Conversion {
+@@ -2151,7 +2152,9 @@ export class Conversion {
+ 					? Math.max(startPacket.timestamp - this._startTimestamp, 0)
+ 					: Math.max(this._startTimestamp - startPacket.timestamp, 0);
+ 
+-				if (boundaryDeviation > this._copyBoundaryTolerance) {
++				// A shifted track can start at a positive timestamp despite its priming.
++				// The copy muxer cannot reconstruct that delay from rebased timestamps.
++				if (boundaryDeviation > this._copyBoundaryTolerance || (this._copyMode === 'forced' && startPacket.sideData.audioCodecDelay)) {
+ 					needsTranscode = true;
+ 				} else if (!this.output.format.supportsTimestampedMediaData) {
+ 					// Wants zero
+@@ -2223,6 +2226,7 @@ export class Conversion {
  				const sink = new EncodedPacketSink(track);
  				const decoderConfig = await track.getDecoderConfig();
  				const meta: EncodedAudioChunkMetadata = { decoderConfig: decoderConfig ?? undefined };
@@ -81,7 +280,7 @@ index b593a10..3d82b54 100644
  				const packetOrderValidator = new PacketOrderValidator();
  				let droppingGop = false;
  				let warnedAboutDroppedPackets = false;
-@@ -2244,6 +2246,7 @@ export class Conversion {
+@@ -2244,6 +2248,7 @@ export class Conversion {
  					}
  
  					if (packet.timestamp < copyStartPacket.timestamp) {
@@ -89,7 +288,7 @@ index b593a10..3d82b54 100644
  						continue;
  					}
  
-@@ -2257,7 +2260,12 @@ export class Conversion {
+@@ -2257,7 +2262,12 @@ export class Conversion {
  					}
  
  					// If packets violate the ordering rule (and would throw in the muxer), drop 'em
@@ -103,7 +302,7 @@ index b593a10..3d82b54 100644
  
  						if (!warnedAboutDroppedPackets) {
 diff --git a/src/flac/flac-demuxer.ts b/src/flac/flac-demuxer.ts
-index 45b1599..cc754d2 100644
+index 45b1599..bc2ef4d 100644
 --- a/src/flac/flac-demuxer.ts
 +++ b/src/flac/flac-demuxer.ts
 @@ -6,6 +6,7 @@
@@ -155,6 +354,42 @@ index 45b1599..cc754d2 100644
  
  				currentPos = headerSlice.filePos + id3V2Header.size;
  			}
+@@ -141,7 +153,7 @@ export class FlacDemuxer extends Demuxer {
+ 				currentPos += 4;
+ 
+ 				if (sizeSlice === null) {
+-					throw new Error(
++					throw new InvalidRecordingError(
+ 						`Metadata block at position ${currentPos} is too small! Corrupted file.`,
+ 					);
+ 				}
+@@ -158,7 +170,7 @@ export class FlacDemuxer extends Demuxer {
+ 						// Parse streaminfo block
+ 						// https://www.rfc-editor.org/rfc/rfc9639.html#section-8.2
+ 						if (size < 34) {
+-							throw new Error(`StreamInfo block at position ${currentPos} is too small! Corrupted file.`);
++							throw new InvalidRecordingError(`StreamInfo block at position ${currentPos} is too small! Corrupted file.`);
+ 						}
+ 
+ 						let streamInfoBlock = this.reader.requestSlice(
+@@ -168,7 +180,7 @@ export class FlacDemuxer extends Demuxer {
+ 						if (isThenable(streamInfoBlock)) streamInfoBlock = await streamInfoBlock;
+ 
+ 						if (streamInfoBlock === null) {
+-							throw new Error(
++							throw new InvalidRecordingError(
+ 								`StreamInfo block at position ${currentPos} is too small! Corrupted file.`,
+ 							);
+ 						}
+@@ -183,7 +195,7 @@ export class FlacDemuxer extends Demuxer {
+ 
+ 						const sampleRate = bitstream.readBits(20);
+ 						if (sampleRate === 0) {
+-							throw new Error('Invalid StreamInfo block: sample rate is 0. Corrupted file.');
++							throw new InvalidRecordingError('Invalid StreamInfo block: sample rate is 0. Corrupted file.');
+ 						}
+ 
+ 						const numberOfChannels = bitstream.readBits(3) + 1;
 @@ -221,6 +233,7 @@ export class FlacDemuxer extends Demuxer {
  						break;
  					}
@@ -163,6 +398,15 @@ index 45b1599..cc754d2 100644
  						// Parse vorbis comment block
  						// https://www.rfc-editor.org/rfc/rfc9639.html#name-vorbis-comment
  						let vorbisCommentBlock = this.reader.requestSlice(
+@@ -230,7 +243,7 @@ export class FlacDemuxer extends Demuxer {
+ 						if (isThenable(vorbisCommentBlock)) vorbisCommentBlock = await vorbisCommentBlock;
+ 
+ 						if (!vorbisCommentBlock) {
+-							throw new Error(
++							throw new InvalidRecordingError(
+ 								`Vorbis comment block at position ${currentPos} exceeds the file. Corrupted file.`,
+ 							);
+ 						}
 @@ -243,6 +256,7 @@ export class FlacDemuxer extends Demuxer {
  						break;
  					}
@@ -171,6 +415,24 @@ index 45b1599..cc754d2 100644
  						// Parse picture block
  						// https://www.rfc-editor.org/rfc/rfc9639.html#name-picture
  						let pictureBlock = this.reader.requestSlice(
+@@ -252,7 +266,7 @@ export class FlacDemuxer extends Demuxer {
+ 						if (isThenable(pictureBlock)) pictureBlock = await pictureBlock;
+ 
+ 						if (!pictureBlock) {
+-							throw new Error(
++							throw new InvalidRecordingError(
+ 								`Picture block at position ${currentPos} exceeds the file. Corrupted file.`,
+ 							);
+ 						}
+@@ -304,7 +318,7 @@ export class FlacDemuxer extends Demuxer {
+ 			this.lastLoadedPos = currentPos;
+ 
+ 			if (!this.audioInfo) {
+-				throw new Error('Missing STREAMINFO metadata block! Corrupted FLAC file.');
++				throw new InvalidRecordingError('Missing STREAMINFO metadata block! Corrupted FLAC file.');
+ 			}
+ 		})());
+ 	}
 @@ -354,9 +368,10 @@ export class FlacDemuxer extends Demuxer {
  		const maximumSliceLength
  			= effectiveMaxFrameSize + maximumHeaderLength;
@@ -300,7 +562,7 @@ index 798c192..b47dcb4 100644
  	UrlSource,
  	type UrlSourceOptions,
 diff --git a/src/input-format.ts b/src/input-format.ts
-index 915c0c8..62f1e0d 100644
+index 915c0c8..07e165d 100644
 --- a/src/input-format.ts
 +++ b/src/input-format.ts
 @@ -708,6 +708,31 @@ export const HLS_FORMATS: InputFormat[] = [HLS, MP4, QTFF, MP3, ADTS, MPEG_TS];
@@ -377,7 +639,7 @@ index 915c0c8..62f1e0d 100644
  			throw new TypeError(`${prefix}.isobmff, when provided, must be an object.`);
  		}
 +		if (options.isobmff.requireCompleteData !== undefined && typeof options.isobmff.requireCompleteData !== 'boolean') {
-+			throw new TypeError('isobmff.requireCompleteData must be a boolean.');
++			throw new TypeError(`${prefix}.isobmff.requireCompleteData must be a boolean.`);
 +		}
 +		if (options.isobmff.skipMetadataTags !== undefined && typeof options.isobmff.skipMetadataTags !== 'boolean') {
 +			throw new TypeError(`${prefix}.isobmff.skipMetadataTags, when provided, must be a boolean.`);
@@ -386,16 +648,17 @@ index 915c0c8..62f1e0d 100644
  			throw new TypeError(`${prefix}.isobmff.resolveKeyId, when provided, must be a function.`);
  		}
 diff --git a/src/input-track.ts b/src/input-track.ts
-index 26dc60d..84cc13d 100644
+index 26dc60d..bb79ce0 100644
 --- a/src/input-track.ts
 +++ b/src/input-track.ts
-@@ -9,12 +9,13 @@
+@@ -9,12 +9,14 @@
  import {
  	AUDIO_CODECS_WITH_DELTA_PACKETS,
  	AudioCodec,
 +	getAacLcFrameLayout,
  	getAudioPreRollDuration,
  	MediaCodec,
++	OPUS_SAMPLE_RATE,
  	PCM_AUDIO_CODECS,
  	VideoCodec,
  } from './codec';
@@ -404,7 +667,7 @@ index 26dc60d..84cc13d 100644
  import { customAudioDecoders, customVideoDecoders } from './custom-coder';
  import { Input } from './input';
  import { Logging } from './logging';
-@@ -1108,6 +1109,52 @@ export interface InputAudioTrackBacking extends InputTrackBacking {
+@@ -1108,6 +1110,52 @@ export interface InputAudioTrackBacking extends InputTrackBacking {
   * @public
   */
  export class InputAudioTrack extends InputTrack {
@@ -451,14 +714,14 @@ index 26dc60d..84cc13d 100644
 +		}
 +		if (previous?.sideData.audioEndTimestamp !== undefined) return within(previous.sideData.audioEndTimestamp);
 +		if (previous) clock.advance(previous.timestamp, previous.data);
-+		return within(clock.end ?? 0);
++		return within((clock.end ?? 0) - (previous?.sideData.audioDiscardSamples ?? 0) / OPUS_SAMPLE_RATE);
 +	}
 +
  	/** @internal */
  	declare _backing: InputAudioTrackBacking;
  
 diff --git a/src/isobmff/isobmff-demuxer.ts b/src/isobmff/isobmff-demuxer.ts
-index 4681d36..002e860 100644
+index 4681d36..9adf045 100644
 --- a/src/isobmff/isobmff-demuxer.ts
 +++ b/src/isobmff/isobmff-demuxer.ts
 @@ -6,6 +6,7 @@
@@ -477,11 +740,12 @@ index 4681d36..002e860 100644
  
  const TRUEHD_CHANNEL_ASSIGNMENT_COUNTS = [2, 1, 1, 2, 2, 2, 2, 1, 1, 2, 2, 1, 1];
  
-@@ -337,6 +339,175 @@ type SampleEncryptionAuxInfo = {
+@@ -337,6 +339,176 @@ type SampleEncryptionAuxInfo = {
  
  // Anything beyond this is malicious
  const MAX_BOX_NESTING_DEPTH = 64;
 +const MOVIE_READ_BYTES = 32 * 1024;
++const MAX_MOVIE_CONFIG_BYTES = 1024 * 1024;
 +const SAMPLE_TABLE_BOXES = new Set(['stts', 'ctts', 'stsz', 'stz2', 'stss', 'stsc', 'stco', 'co64']);
 +const MOVIE_LEAF_BOXES = new Set([
 +	'mvhd', 'tkhd', 'mdhd', 'hdlr', 'mehd', 'trex', 'pssh', 'saiz', 'saio',
@@ -577,7 +841,7 @@ index 4681d36..002e860 100644
 +		const fieldSize = readU8(header);
 +		const count = readU32Be(header);
 +		if (fieldSize !== 4 && fieldSize !== 8 && fieldSize !== 16) {
-+			throw new Error(`Invalid stz2 box: unsupported field size ${fieldSize}.`);
++			throw new InvalidRecordingError(`Invalid stz2 box: unsupported field size ${fieldSize}.`);
 +		}
 +		const packed = fieldSize === 4;
 +		let remaining = count;
@@ -653,7 +917,7 @@ index 4681d36..002e860 100644
  
  export class IsobmffDemuxer extends Demuxer {
  	reader: Reader;
-@@ -354,6 +525,7 @@ export class IsobmffDemuxer extends Demuxer {
+@@ -354,6 +526,7 @@ export class IsobmffDemuxer extends Demuxer {
  	currentMetadataKeys: Map<number, string> | null = null;
  
  	isFragmented = false;
@@ -661,7 +925,7 @@ index 4681d36..002e860 100644
  	fragmentTrackDefaults = new Map<number, FragmentTrackDefaults>();
  	psshBoxes: PsshBox[] = [];
  	currentFragment: Fragment | null = null;
-@@ -428,12 +600,24 @@ export class IsobmffDemuxer extends Demuxer {
+@@ -428,15 +601,27 @@ export class IsobmffDemuxer extends Demuxer {
  				} else if (boxInfo.name === 'moov') {
  					// Found moov, load it
  
@@ -690,8 +954,12 @@ index 4681d36..002e860 100644
 +					}
  
  					if (this.movieTimescale === -1) {
- 						throw new Error('Invalid moov box: missing mvhd box.');
-@@ -463,9 +647,17 @@ export class IsobmffDemuxer extends Demuxer {
+-						throw new Error('Invalid moov box: missing mvhd box.');
++						throw new InvalidRecordingError('Invalid moov box: missing mvhd box.');
+ 					}
+ 
+ 					// A special metadata tag used by iTunes to communicate priming delay and other things
+@@ -463,15 +648,23 @@ export class IsobmffDemuxer extends Demuxer {
  						track.timestampOffset -= Math.round(previousSegmentDurationsInSeconds * track.timescale);
  					}
  
@@ -709,7 +977,23 @@ index 4681d36..002e860 100644
  					foundMovieBoxes = true;
  
  					break;
-@@ -523,11 +715,13 @@ export class IsobmffDemuxer extends Demuxer {
+ 				} else if (boxInfo.name === 'moof') {
+ 					if (!this.input._initInput) {
+-						throw new Error(
++						throw new InvalidRecordingError(
+ 							'"moof" box encountered with no "moov" box present; this file is likely a Segment as'
+ 							+ ' described in ISO/IEC 14496-12 Section 8.16. A separate init file that contains a "moov"'
+ 							+ ' box is required to read this file, please provide it using InputOptions.initInput.',
+@@ -491,7 +684,7 @@ export class IsobmffDemuxer extends Demuxer {
+ 
+ 			if (!foundMovieBoxes) {
+ 				if (!this.input._initInput) {
+-					throw new Error('No "moov" box found; the file is invalid or incomplete.');
++					throw new InvalidRecordingError('No "moov" box found; the file is invalid or incomplete.');
+ 				}
+ 
+ 				// A segment file is allowed to hold zero fragments, in which case there's no moof box to key off of.
+@@ -523,11 +716,13 @@ export class IsobmffDemuxer extends Demuxer {
  
  						if (boxInfo && boxInfo.name === 'mfra') {
  							// We found the mfra box, allowing for much better random access. Let's parse it.
@@ -728,7 +1012,7 @@ index 4681d36..002e860 100644
  							}
  						}
  					}
-@@ -550,6 +744,531 @@ export class IsobmffDemuxer extends Demuxer {
+@@ -550,6 +745,532 @@ export class IsobmffDemuxer extends Demuxer {
  		})();
  	}
  
@@ -752,6 +1036,7 @@ index 4681d36..002e860 100644
 +	private async readMovieLeaf(box: MovieBox) {
 +		const length = Math.min(box.totalSize, (MOVIE_LEAF_PREFIX_LENGTHS[box.name] ?? box.contentSize) + box.headerSize);
 +		if (length <= MOVIE_READ_BYTES) return this.readMovieSpan(box.start, length);
++		if (length > MAX_MOVIE_CONFIG_BYTES) throw new InvalidRecordingError('ISOBMFF configuration box is too large.');
 +
 +		// Codec descriptions and encryption configuration can require the whole leaf. Unlike padding, their bytes
 +		// are part of the decoded track's structural state. The indexed sample tables are parsed in blocks below.
@@ -792,7 +1077,7 @@ index 4681d36..002e860 100644
 +	}
 +
 +	private async readMovieBoxes(start: number, end: number, depth: number, table?: SampleTable): Promise<void> {
-+		if (depth === MAX_BOX_NESTING_DEPTH) throw new Error('Invalid file: boxes are nested too deeply.');
++		if (depth === MAX_BOX_NESTING_DEPTH) throw new InvalidRecordingError('Invalid file: boxes are nested too deeply.');
 +		for await (const box of this.movieBoxes(start, end)) {
 +			switch (box.name) {
 +				case 'mdia':
@@ -1260,7 +1545,7 @@ index 4681d36..002e860 100644
  	private async copyMetadataFromInitInput(initInput: Input) {
  		const initDemuxer = (await initInput._getDemuxer()) as IsobmffDemuxer;
  		if (initDemuxer.constructor !== IsobmffDemuxer) {
-@@ -619,17 +1338,7 @@ export class IsobmffDemuxer extends Demuxer {
+@@ -619,17 +1340,7 @@ export class IsobmffDemuxer extends Demuxer {
  			return internalTrack.sampleTable;
  		}
  
@@ -1279,7 +1564,7 @@ index 4681d36..002e860 100644
  		internalTrack.sampleTable = sampleTable;
  
  		if (internalTrack.sampleTableByteOffset === null) {
-@@ -651,6 +1360,11 @@ export class IsobmffDemuxer extends Demuxer {
+@@ -651,6 +1362,11 @@ export class IsobmffDemuxer extends Demuxer {
  			this.currentTrack = null;
  		}
  
@@ -1291,7 +1576,7 @@ index 4681d36..002e860 100644
  		const lastTimingEntry = last(sampleTable.sampleTimingEntries);
  		const lastChunkEntryIndex = binarySearchLessOrEqual(
  			sampleTable.sampleToChunk,
-@@ -824,7 +1538,6 @@ export class IsobmffDemuxer extends Demuxer {
+@@ -824,7 +1540,6 @@ export class IsobmffDemuxer extends Demuxer {
  			}
  		}
  
@@ -1299,7 +1584,7 @@ index 4681d36..002e860 100644
  	}
  
  	readFragment(startPos: number) {
-@@ -843,7 +1556,12 @@ export class IsobmffDemuxer extends Demuxer {
+@@ -843,7 +1558,12 @@ export class IsobmffDemuxer extends Demuxer {
  
  			let entireSlice = this.reader.requestSlice(startPos, moofBoxInfo.totalSize);
  			if (isThenable(entireSlice)) entireSlice = await entireSlice;
@@ -1313,7 +1598,25 @@ index 4681d36..002e860 100644
  
  			this.traverseBox(entireSlice);
  
-@@ -1065,62 +1783,14 @@ export class IsobmffDemuxer extends Demuxer {
+@@ -977,7 +1697,7 @@ export class IsobmffDemuxer extends Demuxer {
+ 
+ 	readContiguousBoxes(slice: FileSlice) {
+ 		if (this.boxNestingDepth === MAX_BOX_NESTING_DEPTH) {
+-			throw new Error('Invalid file: boxes are nested too deeply.');
++			throw new InvalidRecordingError('Invalid file: boxes are nested too deeply.');
+ 		}
+ 
+ 		const startIndex = slice.filePos;
+@@ -1057,7 +1777,7 @@ export class IsobmffDemuxer extends Demuxer {
+ 				}
+ 
+ 				if (this.movieTimescale === 0) {
+-					throw new Error('Invalid mvhd box: timescale must not be 0.');
++					throw new InvalidRecordingError('Invalid mvhd box: timescale must not be 0.');
+ 				}
+ 
+ 				slice.skip(4 + 2 + 2 + 2 * 4); // Rate, volume, reserved
+@@ -1065,62 +1785,14 @@ export class IsobmffDemuxer extends Demuxer {
  			}; break;
  
  			case 'trak': {
@@ -1383,7 +1686,16 @@ index 4681d36..002e860 100644
  			}; break;
  
  			case 'tkhd': {
-@@ -1160,48 +1830,7 @@ export class IsobmffDemuxer extends Demuxer {
+@@ -1149,7 +1821,7 @@ export class IsobmffDemuxer extends Demuxer {
+ 					slice.skip(4);
+ 					track.durationInMovieTimescale = readU64Be(slice);
+ 				} else {
+-					throw new Error(`Incorrect track header version ${version}.`);
++					throw new InvalidRecordingError(`Incorrect track header version ${version}.`);
+ 				}
+ 
+ 				slice.skip(2 * 4 + 2 + 2 + 2 + 2);
+@@ -1160,48 +1832,7 @@ export class IsobmffDemuxer extends Demuxer {
  			}; break;
  
  			case 'elst': {
@@ -1433,7 +1745,16 @@ index 4681d36..002e860 100644
  			}; break;
  
  			case 'mdhd': {
-@@ -1304,276 +1933,7 @@ export class IsobmffDemuxer extends Demuxer {
+@@ -1229,7 +1860,7 @@ export class IsobmffDemuxer extends Demuxer {
+ 				}
+ 
+ 				if (track.timescale === 0) {
+-					throw new Error('Invalid mdhd box: timescale must not be 0.');
++					throw new InvalidRecordingError('Invalid mdhd box: timescale must not be 0.');
+ 				}
+ 
+ 				let language = readU16Be(slice);
+@@ -1304,276 +1935,7 @@ export class IsobmffDemuxer extends Demuxer {
  			}; break;
  
  			case 'stsd': {
@@ -1711,7 +2032,23 @@ index 4681d36..002e860 100644
  			}; break;
  
  			case 'frma': {
-@@ -2105,252 +2465,16 @@ export class IsobmffDemuxer extends Demuxer {
+@@ -1637,13 +1999,13 @@ export class IsobmffDemuxer extends Demuxer {
+ 				track.encryptionInfo.defaultKid = bytesToHexString(readBytes(slice, 16));
+ 
+ 				if (track.encryptionInfo.defaultPerSampleIvSize > 16) {
+-					throw new Error('Invalid tenc box: IV size must not exceed 16 bytes.');
++					throw new InvalidRecordingError('Invalid tenc box: IV size must not exceed 16 bytes.');
+ 				}
+ 
+ 				if (track.encryptionInfo.defaultIsProtected && track.encryptionInfo.defaultPerSampleIvSize === 0) {
+ 					const constantIvSize = readU8(slice);
+ 					if (constantIvSize > 16) {
+-						throw new Error('Invalid tenc box: IV size must not exceed 16 bytes.');
++						throw new InvalidRecordingError('Invalid tenc box: IV size must not exceed 16 bytes.');
+ 					}
+ 
+ 					const constantIv = new Uint8Array(16);
+@@ -2105,252 +2467,16 @@ export class IsobmffDemuxer extends Demuxer {
  				track.info.numberOfChannels = numberOfChannels;
  			}; break;
  
@@ -1973,7 +2310,7 @@ index 4681d36..002e860 100644
  			}; break;
  
  			case 'mvex': {
-@@ -2386,49 +2510,7 @@ export class IsobmffDemuxer extends Demuxer {
+@@ -2386,49 +2512,7 @@ export class IsobmffDemuxer extends Demuxer {
  			}; break;
  
  			case 'tfra': {
@@ -2024,7 +2361,59 @@ index 4681d36..002e860 100644
  			}; break;
  
  			case 'moof': {
-@@ -3651,7 +3733,7 @@ abstract class IsobmffTrackBacking implements InputTrackBacking {
+@@ -2658,13 +2742,13 @@ export class IsobmffDemuxer extends Demuxer {
+ 						|| (!sampleFlagsPresent && defaultSampleFlags === null)
+ 					)
+ 				) {
+-					throw new Error('Invalid trun box: sample values are missing and there are no defaults.');
++					throw new InvalidRecordingError('Invalid trun box: sample values are missing and there are no defaults.');
+ 				}
+ 
+ 				this.currentFragment.sampleCount += sampleCount;
+ 				if (this.currentFragment.sampleCount > 2 ** 20) {
+ 					// Safety measure
+-					throw new Error('Too many (> 2^20) samples in fragment.');
++					throw new InvalidRecordingError('Too many (> 2^20) samples in fragment.');
+ 				}
+ 
+ 				let dataOffset: number | null = null;
+@@ -2846,7 +2930,7 @@ export class IsobmffDemuxer extends Demuxer {
+ 				const sampleCount = readU32Be(slice);
+ 				const ivSize = track.encryptionInfo.defaultPerSampleIvSize;
+ 				if (ivSize === null) {
+-					throw new Error('Invalid file: encrypted track is missing its tenc box.');
++					throw new InvalidRecordingError('Invalid file: encrypted track is missing its tenc box.');
+ 				}
+ 
+ 				for (let i = 0; i < Math.min(sampleCount, trackData.samples.length); i++) {
+@@ -2859,7 +2943,7 @@ export class IsobmffDemuxer extends Demuxer {
+ 					} else if (track.encryptionInfo.defaultConstantIv) {
+ 						iv.set(track.encryptionInfo.defaultConstantIv, 0);
+ 					} else {
+-						throw new Error('Invalid file: encrypted sample has no IV.');
++						throw new InvalidRecordingError('Invalid file: encrypted sample has no IV.');
+ 					}
+ 
+ 					let subsamples: SampleEncryptionInfo['subsamples'] = null;
+@@ -3011,7 +3095,7 @@ export class IsobmffDemuxer extends Demuxer {
+ 				for (let i = 0; i < entryCount; i++) {
+ 					const keySize = readU32Be(slice);
+ 					if (keySize < 8) {
+-						throw new Error('Invalid keys box: key size must be at least 8.');
++						throw new InvalidRecordingError('Invalid keys box: key size must be at least 8.');
+ 					}
+ 
+ 					slice.skip(4); // Key namespace
+@@ -3054,7 +3138,7 @@ export class IsobmffDemuxer extends Demuxer {
+ 						for (const { boxInfo: childBoxInfo, slice: childSlice } of childIterator) {
+ 							if (childBoxInfo.name === 'name' && name === null) {
+ 								if (childBoxInfo.contentSize < 4) {
+-									throw new Error('Invalid \'name\' box: too small.');
++									throw new InvalidRecordingError('Invalid \'name\' box: too small.');
+ 								}
+ 
+ 								childSlice.skip(4); // Version + flags
+@@ -3651,7 +3735,7 @@ abstract class IsobmffTrackBacking implements InputTrackBacking {
  
  		const fileSize = this.internalTrack.demuxer.reader.fileSize;
  		if (fileSize !== null && sampleInfo.sampleOffset + sampleInfo.sampleSize > fileSize) {
@@ -2033,7 +2422,7 @@ index 4681d36..002e860 100644
  		}
  
  		let data: Uint8Array;
-@@ -3664,7 +3746,7 @@ abstract class IsobmffTrackBacking implements InputTrackBacking {
+@@ -3664,7 +3748,7 @@ abstract class IsobmffTrackBacking implements InputTrackBacking {
  			);
  			if (isThenable(slice)) slice = await slice;
  			if (!slice) {
@@ -2042,7 +2431,7 @@ index 4681d36..002e860 100644
  			}
  
  			data = readBytes(slice, sampleInfo.sampleSize);
-@@ -3740,7 +3822,7 @@ abstract class IsobmffTrackBacking implements InputTrackBacking {
+@@ -3740,7 +3824,7 @@ abstract class IsobmffTrackBacking implements InputTrackBacking {
  			);
  			if (isThenable(slice)) slice = await slice;
  			if (!slice) {
@@ -2051,7 +2440,7 @@ index 4681d36..002e860 100644
  			}
  
  			data = readBytes(slice, fragmentSample.byteSize);
-@@ -3778,9 +3860,18 @@ abstract class IsobmffTrackBacking implements InputTrackBacking {
+@@ -3778,9 +3862,18 @@ abstract class IsobmffTrackBacking implements InputTrackBacking {
  		return packet;
  	}
  
@@ -2071,7 +2460,7 @@ index 4681d36..002e860 100644
  	}
  
  	/** Looks for a packet in the fragments while trying to load as few fragments as possible to retrieve it. */
-@@ -3848,7 +3939,7 @@ abstract class IsobmffTrackBacking implements InputTrackBacking {
+@@ -3848,7 +3941,7 @@ abstract class IsobmffTrackBacking implements InputTrackBacking {
  			let currentFragment: Fragment | null = null;
  
  			if (!startFragment) {
@@ -2080,24 +2469,135 @@ index 4681d36..002e860 100644
  			} else {
  				if (lookupEntryPosition === null || startFragment.moofOffset >= lookupEntryPosition) {
  					currentPos = startFragment.moofOffset + startFragment.moofSize;
-@@ -3883,6 +3974,13 @@ abstract class IsobmffTrackBacking implements InputTrackBacking {
+@@ -3883,11 +3976,19 @@ abstract class IsobmffTrackBacking implements InputTrackBacking {
  				// Load the header
  				let slice = demuxer.reader.requestSliceRange(currentPos, MIN_BOX_HEADER_SIZE, MAX_BOX_HEADER_SIZE);
  				if (isThenable(slice)) slice = await slice;
-+				// EOF between boxes is valid. Even a partial box header signals more data.
-+				if (demuxer.input._formatOptions.isobmff?.requireCompleteData && (
-+					!slice ? currentPos < (demuxer.reader.fileSize ?? 0)
-+						: slice.remainingLength < MAX_BOX_HEADER_SIZE && slice.view.getUint32(slice.bufferPos) === 1
-+				)) {
-+					throw new InvalidRecordingError('Incomplete MP4 fragment.');
+-				if (!slice) break;
++				// EOF between boxes is valid. A malformed following box cannot end an otherwise successful scan.
++				const strict = demuxer.input._formatOptions.isobmff?.requireCompleteData;
++				if (!slice) {
++					if (strict && currentPos < (demuxer.reader.fileSize ?? 0)) throw new InvalidRecordingError('Incomplete MP4 fragment.');
++					break;
 +				}
- 				if (!slice) break;
  
  				const boxStartPos = currentPos;
++				// A terminal mdat with size zero extends to EOF.
++				const openData = slice.view.getUint32(slice.bufferPos) === 0 && slice.view.getUint32(slice.bufferPos + 4) === 0x6d646174;
+ 				const boxInfo = readBoxHeader(slice);
+ 				if (!boxInfo) {
++					if (strict && !openData) throw new InvalidRecordingError('Incomplete MP4 fragment.');
+ 					break;
+ 				}
+ 
+@@ -4514,7 +4615,7 @@ const resolveEncryptionAuxInfo = async (
+ 	}
+ 
+ 	if (aux.offset === null || aux.sampleCount === 0) {
+-		throw new Error('Incomplete saiz/saio info; cannot resolve encryption data.');
++		throw new InvalidRecordingError('Incomplete saiz/saio info; cannot resolve encryption data.');
+ 	}
+ 
+ 	let totalSize = 0;
+@@ -4535,7 +4636,7 @@ const resolveEncryptionAuxInfo = async (
+ 
+ 	const ivSize = encryptionInfo.defaultPerSampleIvSize;
+ 	if (ivSize === null) {
+-		throw new Error('Invalid file: encrypted track is missing its tenc box.');
++		throw new InvalidRecordingError('Invalid file: encrypted track is missing its tenc box.');
+ 	}
+ 
+ 	// Each aux entry has the same byte layout as a senc entry: IV (of size ivSize, or the constant IV from tenc
+@@ -4553,7 +4654,7 @@ const resolveEncryptionAuxInfo = async (
+ 		} else if (encryptionInfo.defaultConstantIv) {
+ 			iv.set(encryptionInfo.defaultConstantIv, 0);
+ 		} else {
+-			throw new Error('Invalid file: encrypted sample has no IV.');
++			throw new InvalidRecordingError('Invalid file: encrypted sample has no IV.');
+ 		}
+ 
+ 		let subsamples: { clearLen: number; protectedLen: number }[] | null = null;
+@@ -4594,7 +4695,7 @@ const decryptSample = async (
+ 	assert(track.encryptionInfo);
+ 	const encryptionInfo = track.encryptionInfo;
+ 	if (encryptionInfo.defaultKid === null) {
+-		throw new Error('Invalid file: encrypted track is missing its tenc box.');
++		throw new InvalidRecordingError('Invalid file: encrypted track is missing its tenc box.');
+ 	}
+ 
+ 	const keyId = encryptionInfo.defaultKid;
+@@ -4803,7 +4904,7 @@ const collectCryptRanges = (
+ 	let cursor = 0;
+ 	for (const subsample of subsamples) {
+ 		if (cursor + subsample.clearLen + subsample.protectedLen > dataLength) {
+-			throw new Error('Invalid encryption info: subsamples exceed the sample size.');
++			throw new InvalidRecordingError('Invalid encryption info: subsamples exceed the sample size.');
+ 		}
+ 
+ 		cursor += subsample.clearLen;
+diff --git a/src/isobmff/isobmff-reader.ts b/src/isobmff/isobmff-reader.ts
+index c44376a..ea6ad45 100644
+--- a/src/isobmff/isobmff-reader.ts
++++ b/src/isobmff/isobmff-reader.ts
+@@ -7,7 +7,7 @@
+  */
+ 
+ import { RichImageData } from '../metadata';
+-import { TextDecoder, textDecoder } from '../misc';
++import { InvalidRecordingError, TextDecoder, textDecoder } from '../misc';
+ import { FileSlice, readAscii, readBytes, readI32Be, readU16Be, readU32Be, readU64Be, readU8 } from '../reader';
+ 
+ export const MIN_BOX_HEADER_SIZE = 8;
+@@ -20,7 +20,9 @@ export const readBoxHeader = (slice: FileSlice) => {
+ 
+ 	const hasLargeSize = totalSize === 1;
+ 	if (hasLargeSize) {
++		if (slice.remainingLength < 8) return null;
+ 		totalSize = readU64Be(slice);
++		if (!Number.isSafeInteger(totalSize)) return null;
+ 		headerSize = 16;
+ 	}
+ 
+@@ -59,7 +61,7 @@ export const readIsomVariableInteger = (slice: FileSlice) => {
+ export const readEsDescriptor = (slice: FileSlice) => {
+ 	const tag = readU8(slice);
+ 	if (tag !== 0x03) {
+-		throw new Error('Invalid esds: expected ES_Descriptor.');
++		throw new InvalidRecordingError('Invalid esds: expected ES_Descriptor.');
+ 	}
+ 
+ 	readIsomVariableInteger(slice); // Length
+@@ -84,7 +86,7 @@ export const readEsDescriptor = (slice: FileSlice) => {
+ 
+ 	const decoderConfigTag = readU8(slice);
+ 	if (decoderConfigTag !== 0x04) {
+-		throw new Error('Invalid esds: expected DecoderConfigDescriptor.');
++		throw new InvalidRecordingError('Invalid esds: expected DecoderConfigDescriptor.');
+ 	}
+ 
+ 	const decoderConfigDescriptorLength = readIsomVariableInteger(slice); // Length
+@@ -101,7 +103,7 @@ export const readEsDescriptor = (slice: FileSlice) => {
+ 
+ 		const decoderSpecificInfoTag = readU8(slice);
+ 		if (decoderSpecificInfoTag !== 0x05) {
+-			throw new Error('Invalid esds: expected DecoderSpecificInfo.');
++			throw new InvalidRecordingError('Invalid esds: expected DecoderSpecificInfo.');
+ 		}
+ 
+ 		const decoderSpecificInfoLength = readIsomVariableInteger(slice);
 diff --git a/src/matroska/ebml.ts b/src/matroska/ebml.ts
-index 6c3cab0..117778b 100644
+index 6c3cab0..f30d9b6 100644
 --- a/src/matroska/ebml.ts
 +++ b/src/matroska/ebml.ts
+@@ -7,7 +7,7 @@
+  */
+ 
+ import { MediaCodec } from '../codec';
+-import { assert, assertNever, isThenable, textDecoder, textEncoder } from '../misc';
++import { assert, assertNever, InvalidRecordingError, isThenable, textDecoder, textEncoder } from '../misc';
+ import { FileSlice, readBytes, Reader, readF32Be, readF64Be, readU8 } from '../reader';
+ import { Writer } from '../writer';
+ 
 @@ -125,6 +125,7 @@ export enum EBMLId {
  	BlockAdditional = 0xa5,
  	BlockAddID = 0xee,
@@ -2106,19 +2606,71 @@ index 6c3cab0..117778b 100644
  	ReferenceBlock = 0xfb,
  	Cluster = 0x1f43b675,
  	Timestamp = 0xe7,
+@@ -609,7 +610,7 @@ export const readVarInt = (slice: FileSlice) => {
+ export const readUnsignedInt = (slice: FileSlice, width: number) => {
+ 	// Zero width is valid and means zero
+ 	if (width > 8) {
+-		throw new Error('Bad unsigned int size ' + width);
++		throw new InvalidRecordingError('Invalid Matroska integer size.');
+ 	}
+ 
+ 	let value = 0;
+@@ -626,7 +627,7 @@ export const readUnsignedInt = (slice: FileSlice, width: number) => {
+ export const readUnsignedBigInt = (slice: FileSlice, width: number) => {
+ 	// Zero width is valid and means zero
+ 	if (width > 8) {
+-		throw new Error('Bad unsigned int size ' + width);
++		throw new InvalidRecordingError('Invalid Matroska integer size.');
+ 	}
+ 
+ 	let value = 0n;
+@@ -640,14 +641,7 @@ export const readUnsignedBigInt = (slice: FileSlice, width: number) => {
+ };
+ 
+ export const readSignedInt = (slice: FileSlice, width: number) => {
+-	let value = readUnsignedInt(slice, width);
+-
+-	// If the highest bit is set, convert from two's complement
+-	if (value & (1 << (width * 8 - 1))) {
+-		value -= 2 ** (width * 8);
+-	}
+-
+-	return value;
++	return Number(readSignedBigInt(slice, width));
+ };
+ 
+ export const readSignedBigInt = (slice: FileSlice, width: number) => {
+@@ -738,7 +732,7 @@ export const readFloat = (slice: FileSlice, width: number) => {
+ 	}
+ 
+ 	if (width !== 4 && width !== 8) {
+-		throw new Error('Bad float size ' + width);
++		throw new InvalidRecordingError('Invalid Matroska float size.');
+ 	}
+ 
+ 	return width === 4 ? readF32Be(slice) : readF64Be(slice);
+@@ -838,6 +832,6 @@ export const CODEC_STRING_MAP: Partial<Record<MediaCodec, string>> = {
+ 
+ export function assertDefinedSize(size: number | undefined): asserts size is number {
+ 	if (size === undefined) {
+-		throw new Error('Undefined element size is used in a place where it is not supported.');
++		throw new InvalidRecordingError('Undefined element size is used in a place where it is not supported.');
+ 	}
+ };
 diff --git a/src/matroska/matroska-demuxer.ts b/src/matroska/matroska-demuxer.ts
-index c9891fa..024b14e 100644
+index c9891fa..829f94d 100644
 --- a/src/matroska/matroska-demuxer.ts
 +++ b/src/matroska/matroska-demuxer.ts
-@@ -6,6 +6,7 @@
+@@ -6,6 +6,8 @@
   * file, You can obtain one at https://mozilla.org/MPL/2.0/.
   */
  
 +import { InvalidRecordingError } from '../misc';
++import { ReadableStreamSource, UrlSource } from '../source';
  import { TrackType } from '../output';
  import {
  	determineAudioPacketType,
-@@ -16,6 +17,7 @@ import {
+@@ -16,6 +18,7 @@ import {
  	extractHevcDecoderConfigurationRecord,
  	extractProresCodecInfoFromPacket,
  	extractVp9CodecInfoFromPacket,
@@ -2126,7 +2678,7 @@ index c9891fa..024b14e 100644
  } from '../codec-data';
  import {
  	AacCodecInfo,
-@@ -71,6 +73,7 @@ import {
+@@ -71,6 +74,7 @@ import {
  	assertDefinedSize,
  	CODEC_STRING_MAP,
  	EBMLId,
@@ -2134,7 +2686,7 @@ index c9891fa..024b14e 100644
  	LEVEL_0_AND_1_EBML_IDS,
  	LEVEL_0_EBML_IDS,
  	LEVEL_1_EBML_IDS,
-@@ -130,6 +133,8 @@ type SeekEntry = {
+@@ -130,6 +134,8 @@ type SeekEntry = {
  
  type Cluster = {
  	segment: Segment;
@@ -2143,7 +2695,7 @@ index c9891fa..024b14e 100644
  	elementStartPos: number;
  	elementEndPos: number;
  	dataStartPos: number;
-@@ -163,6 +168,7 @@ enum BlockLacing {
+@@ -163,6 +169,7 @@ enum BlockLacing {
  }
  
  type ClusterBlock = {
@@ -2151,15 +2703,70 @@ index c9891fa..024b14e 100644
  	timestamp: number;
  	duration: number;
  	isKeyFrame: boolean; // Whether any of its frames is a key frame
-@@ -296,6 +302,7 @@ export class MatroskaDemuxer extends Demuxer {
+@@ -296,6 +303,7 @@ export class MatroskaDemuxer extends Demuxer {
  	currentTrack: InternalTrack | null = null;
  	currentCluster: Cluster | null = null;
  	currentBlock: ClusterBlock | null = null;
-+	currentDiscardPadding = 0;
++	currentDiscardPadding: number | undefined;
  	currentBlockAdditional: {
  		addId: number;
  		data: Uint8Array | null;
-@@ -536,7 +543,7 @@ export class MatroskaDemuxer extends Demuxer {
+@@ -378,6 +386,11 @@ export class MatroskaDemuxer extends Demuxer {
+ 		return metadataTags;
+ 	}
+ 
++	get forwardOnly() {
++		const source = this.reader.source;
++		return source instanceof ReadableStreamSource || source instanceof UrlSource && source._sequentialBacking !== null;
++	}
++
+ 	readMetadata() {
+ 		return this.readMetadataPromise ??= (async () => {
+ 			let currentPos = 0;
+@@ -414,8 +427,12 @@ export class MatroskaDemuxer extends Demuxer {
+ 						break;
+ 					}
+ 
+-					if (this.reader.fileSize === null) {
+-						break; // Stop at the first segment
++					if (this.reader.fileSize === null || this.forwardOnly) {
++						break; // Check the tail when sequential playback reaches it.
++					}
++					if (this.input._formatOptions.matroska?.requireCompleteData) {
++						await this.verifySegmentEnd(dataStartPos + size);
++						break;
+ 					}
+ 				} else if (id === EBMLId.Cluster) {
+ 					if (this.reader.fileSize === null) {
+@@ -450,11 +467,26 @@ export class MatroskaDemuxer extends Demuxer {
+ 			}
+ 
+ 			if (this.segments.length === 0) {
+-				throw new Error('No Segment element found; the file is invalid or incomplete.');
++				throw new InvalidRecordingError('No Segment element found; the file is invalid or incomplete.');
+ 			}
+ 		})();
+ 	}
+ 
++	// Only complete global elements may follow a closed recording segment.
++	async verifySegmentEnd(pos: number) {
++		while (pos !== this.reader.fileSize) {
++			const tail = await this.reader.requestSliceRange(pos, MIN_HEADER_SIZE, MAX_HEADER_SIZE);
++			if (!tail && pos === this.reader.fileSize) return;
++			const next = tail && readElementHeader(tail);
++			if (!tail || !next) throw new InvalidRecordingError('Incomplete Matroska recording block.');
++			if (LEVEL_0_EBML_IDS.includes(next.id)) throw new InvalidRecordingError('Chained Matroska input is unsupported.');
++			if (next.id !== EBMLId.Void && next.id !== 0xbf) throw new InvalidRecordingError('Unexpected Matroska segment element.');
++			assertDefinedSize(next.size);
++			pos = tail.filePos + next.size;
++			if (!Number.isSafeInteger(pos)) throw new InvalidRecordingError('Invalid Matroska element size.');
++		}
++	}
++
+ 	async readSegment(segmentDataStart: number, dataSize: number | undefined) {
+ 		this.currentSegment = {
+ 			seekHeadSeen: false,
+@@ -536,7 +568,7 @@ export class MatroskaDemuxer extends Demuxer {
  				if (slice) {
  					this.readContiguousElements(slice);
  				}
@@ -2168,7 +2775,25 @@ index c9891fa..024b14e 100644
  				// Metadata found at the beginning of the segment, great, let's parse it
  				if (id === EBMLId.Tags) {
  					this.currentSegment.tagsSeen = true;
-@@ -699,7 +706,51 @@ export class MatroskaDemuxer extends Demuxer {
+@@ -564,7 +596,7 @@ export class MatroskaDemuxer extends Demuxer {
+ 			}
+ 		}
+ 
+-		if (this.reader.fileSize !== null) {
++		if (this.reader.fileSize !== null && !this.forwardOnly) {
+ 			// Seek heads can sometimes point to other seek heads, so follow them until there are no unvisited
+ 			// ones left. Following a seek head appends its entries to the list we're iterating over.
+ 			for (let i = 0; i < this.currentSegment.seekEntries.length; i++) {
+@@ -603,7 +635,7 @@ export class MatroskaDemuxer extends Demuxer {
+ 		// Sort the seek entries by file position so reading them exhibits a sequential pattern
+ 		this.currentSegment.seekEntries.sort((a, b) => a.segmentPosition - b.segmentPosition);
+ 
+-		if (this.reader.fileSize !== null) {
++		if (this.reader.fileSize !== null && !this.forwardOnly) {
+ 			// Use the seek head to read missing metadata elements
+ 			for (const seekEntry of this.currentSegment.seekEntries) {
+ 				const target = METADATA_ELEMENTS.find(x => x.id === seekEntry.id);
+@@ -699,7 +731,52 @@ export class MatroskaDemuxer extends Demuxer {
  		this.currentSegment = null;
  	}
  
@@ -2189,6 +2814,7 @@ index c9891fa..024b14e 100644
 +			const header = readElementHeader(slice);
 +			if (!header) throw new InvalidRecordingError('Incomplete Matroska recording block.');
 +			if (LEVEL_0_AND_1_EBML_IDS.includes(header.id)) break;
++			if (this.input._formatOptions.matroska?.requireCompleteData) checkClusterChild(header.id);
 +			if (header.size === undefined) return null;
 +			const end = slice.filePos + header.size;
 +			if (!Number.isSafeInteger(end) || end > limit) {
@@ -2221,7 +2847,7 @@ index c9891fa..024b14e 100644
  		if (segment.lastReadCluster?.elementStartPos === startPos) {
  			return segment.lastReadCluster;
  		}
-@@ -713,10 +764,25 @@ export class MatroskaDemuxer extends Demuxer {
+@@ -713,10 +790,25 @@ export class MatroskaDemuxer extends Demuxer {
  		assert(elementHeader);
  
  		const id = elementHeader.id;
@@ -2251,7 +2877,7 @@ index c9891fa..024b14e 100644
  
  		if (size === undefined) {
  			// The cluster's size is undefined (can happen in livestreamed files). We'd still like to know the size of
-@@ -735,13 +801,18 @@ export class MatroskaDemuxer extends Demuxer {
+@@ -735,13 +827,18 @@ export class MatroskaDemuxer extends Demuxer {
  		// Load the entire cluster, or whatever's left of it in case the file got cut off
  		let dataSlice = this.reader.requestSliceRange(dataStartPos, 0, size);
  		if (isThenable(dataSlice)) dataSlice = await dataSlice;
@@ -2271,7 +2897,7 @@ index c9891fa..024b14e 100644
  			trackData: new Map(),
  		};
  		if (dataSlice) {
-@@ -751,6 +822,9 @@ export class MatroskaDemuxer extends Demuxer {
+@@ -751,6 +848,9 @@ export class MatroskaDemuxer extends Demuxer {
  				// Read the children of the cluster, stopping early at level 0 or 1 EBML elements. We do this because
  				// some clusters have incorrect sizes that are too large
  				const endPos = this.readContiguousElements(dataSlice, LEVEL_0_AND_1_EBML_IDS);
@@ -2281,7 +2907,7 @@ index c9891fa..024b14e 100644
  				cluster.elementEndPos = endPos;
  			} finally {
  				this.currentCluster = null;
-@@ -802,7 +876,10 @@ export class MatroskaDemuxer extends Demuxer {
+@@ -802,7 +902,10 @@ export class MatroskaDemuxer extends Demuxer {
  					const nextEntry = trackData.presentationTimestamps[i + 1]!;
  					currentBlock.duration = nextEntry.timestamp - currentBlock.timestamp;
  				} else if (currentBlock.duration === 0) {
@@ -2293,7 +2919,7 @@ index c9891fa..024b14e 100644
  						currentBlock.duration = Math.round(currentBlock.frames.length * track.defaultDuration);
  					}
  				}
-@@ -824,7 +901,7 @@ export class MatroskaDemuxer extends Demuxer {
+@@ -824,7 +927,7 @@ export class MatroskaDemuxer extends Demuxer {
  			const nextEntry = track.clusterPositionCache[insertionIndex + 1];
  
  			// Only remember it if the timestamp order matches the cluster position order
@@ -2302,7 +2928,7 @@ index c9891fa..024b14e 100644
  				(!previousEntry || previousEntry.elementStartPos < elementStartPos)
  				&& (!nextEntry || nextEntry.elementStartPos > elementStartPos)
  			) {
-@@ -837,7 +914,7 @@ export class MatroskaDemuxer extends Demuxer {
+@@ -837,7 +940,7 @@ export class MatroskaDemuxer extends Demuxer {
  		}
  
  		segment.lastReadCluster = cluster;
@@ -2311,7 +2937,79 @@ index c9891fa..024b14e 100644
  			elementEndPos: cluster.elementEndPos,
  			trackIds: new Set(cluster.trackData.keys()),
  		});
-@@ -1085,6 +1162,9 @@ export class MatroskaDemuxer extends Demuxer {
+@@ -882,7 +985,7 @@ export class MatroskaDemuxer extends Demuxer {
+ 
+ 		const slice = FileSlice.tempFromBytes(block.data);
+ 		if (slice.length === 0) {
+-			throw new Error('Invalid laced block: no data.');
++			throw new InvalidRecordingError('Invalid laced block: no data.');
+ 		}
+ 
+ 		const frameSizes: number[] = [];
+@@ -933,7 +1036,7 @@ export class MatroskaDemuxer extends Demuxer {
+ 				// EBML lacing: first size absolute, subsequent ones are coded as signed differences from the last
+ 				const firstResult = readVarInt(slice);
+ 				if (firstResult === null) {
+-					throw new Error('Invalid EBML lacing: bad frame size.');
++					throw new InvalidRecordingError('Invalid EBML lacing: bad frame size.');
+ 				}
+ 
+ 				let currentSize = firstResult;
+@@ -945,7 +1048,7 @@ export class MatroskaDemuxer extends Demuxer {
+ 					const startPos = slice.bufferPos;
+ 					const diffResult = readVarInt(slice);
+ 					if (diffResult === null) {
+-						throw new Error('Invalid EBML lacing: bad frame size.');
++						throw new InvalidRecordingError('Invalid EBML lacing: bad frame size.');
+ 					}
+ 
+ 					const unsignedDiff = diffResult;
+@@ -968,7 +1071,7 @@ export class MatroskaDemuxer extends Demuxer {
+ 
+ 		// Every frame must hold actual data; this also catches frame sizes that exceed the block
+ 		if (frameSizes.length !== frameCount || frameSizes.some(x => x <= 0)) {
+-			throw new Error('Invalid block lacing: frame sizes don\'t match the block.');
++			throw new InvalidRecordingError('Invalid block lacing: frame sizes don\'t match the block.');
+ 		}
+ 
+ 		// The frames follow the lacing header back to back
+@@ -1049,7 +1152,7 @@ export class MatroskaDemuxer extends Demuxer {
+ 
+ 	readContiguousElements(slice: FileSlice, stopIds?: number[]) {
+ 		if (this.elementNestingDepth === MAX_ELEMENT_NESTING_DEPTH) {
+-			throw new Error('Invalid file: elements are nested too deeply.');
++			throw new InvalidRecordingError('Invalid file: elements are nested too deeply.');
+ 		}
+ 
+ 		this.elementNestingDepth++;
+@@ -1064,6 +1167,9 @@ export class MatroskaDemuxer extends Demuxer {
+ 				}
+ 			}
+ 
++			if (slice.remainingLength && this.currentCluster && this.input._formatOptions.matroska?.requireCompleteData) {
++				throw new InvalidRecordingError('Incomplete Matroska recording block.');
++			}
+ 			return slice.filePos;
+ 		} finally {
+ 			this.elementNestingDepth--;
+@@ -1073,18 +1179,23 @@ export class MatroskaDemuxer extends Demuxer {
+ 	traverseElement(slice: FileSlice, stopIds?: number[]): boolean {
+ 		const header = readElementHeader(slice);
+ 		if (!header) {
++			if (this.currentCluster && this.input._formatOptions.matroska?.requireCompleteData) {
++				throw new InvalidRecordingError('Incomplete Matroska recording block.');
++			}
+ 			return false;
+ 		}
+ 
+-		if (stopIds && stopIds.includes(header.id)) {
+-			return false;
+-		}
++		if (stopIds && stopIds.includes(header.id)) return false;
++		if (stopIds && this.currentCluster && this.input._formatOptions.matroska?.requireCompleteData) checkClusterChild(header.id);
+ 
+ 		const { id, size } = header;
+ 		const dataStartPos = slice.filePos;
  		assertDefinedSize(size);
  
  		if (dataStartPos + size > slice.end) {
@@ -2321,11 +3019,68 @@ index c9891fa..024b14e 100644
  			return false; // The element doesn't fit into its parent
  		}
  
-@@ -1818,11 +1898,17 @@ export class MatroskaDemuxer extends Demuxer {
+@@ -1124,7 +1235,7 @@ export class MatroskaDemuxer extends Demuxer {
+ 				// Empty elements take their default value
+ 				const timestampScale = size === 0 ? 1e6 : readUnsignedInt(slice, size);
+ 				if (timestampScale === 0) {
+-					throw new Error('Invalid TimestampScale element: must not be 0.');
++					throw new InvalidRecordingError('Invalid TimestampScale element: must not be 0.');
+ 				}
+ 
+ 				this.currentSegment.timestampScale = timestampScale;
+@@ -1312,7 +1423,7 @@ export class MatroskaDemuxer extends Demuxer {
+ 								const profile = this.currentTrack.codecId.split('/')[2] ?? '';
+ 								const objectType = ['MAIN', 'LC', 'SSR', 'LTP'].indexOf(profile) + 1;
+ 								if (objectType === 0) {
+-									throw new Error(`Unknown Matroska AAC codec ID '${this.currentTrack.codecId}'.`);
++									throw new InvalidRecordingError('Unknown Matroska AAC codec ID.');
+ 								}
+ 
+ 								const usesSbr = this.currentTrack.codecId.endsWith('/SBR');
+@@ -1704,7 +1815,7 @@ export class MatroskaDemuxer extends Demuxer {
+ 
+ 				const sampleRate = size === 0 ? 8000 : readFloat(slice, size);
+ 				if (!(sampleRate > 0) || !Number.isFinite(sampleRate)) {
+-					throw new Error('Invalid SamplingFrequency element: must be a positive, finite number.');
++					throw new InvalidRecordingError('Invalid SamplingFrequency element: must be a positive, finite number.');
+ 				}
+ 
+ 				this.currentTrack.info.sampleRate = sampleRate;
+@@ -1715,7 +1826,7 @@ export class MatroskaDemuxer extends Demuxer {
+ 
+ 				const outputSampleRate = readFloat(slice, size);
+ 				if (!(outputSampleRate > 0) || !Number.isFinite(outputSampleRate)) {
+-					throw new Error('Invalid OutputSamplingFrequency element: must be a positive, finite number.');
++					throw new InvalidRecordingError('Invalid OutputSamplingFrequency element: must be a positive, finite number.');
+ 				}
+ 
+ 				this.currentTrack.info.outputSampleRate = outputSampleRate;
+@@ -1726,7 +1837,7 @@ export class MatroskaDemuxer extends Demuxer {
+ 
+ 				const numberOfChannels = size === 0 ? 1 : readUnsignedInt(slice, size);
+ 				if (numberOfChannels === 0) {
+-					throw new Error('Invalid Channels element: must not be 0.');
++					throw new InvalidRecordingError('Invalid Channels element: must not be 0.');
+ 				}
+ 
+ 				this.currentTrack.info.numberOfChannels = numberOfChannels;
+@@ -1788,7 +1899,10 @@ export class MatroskaDemuxer extends Demuxer {
+ 				const blockSlice = slice.slice(dataStartPos, size);
+ 
+ 				const trackNumber = readVarInt(blockSlice);
+-				if (trackNumber === null || blockSlice.remainingLength < 3) break;
++				if (trackNumber === null || blockSlice.remainingLength < 3) {
++					if (this.input._formatOptions.matroska?.requireCompleteData) throw new InvalidRecordingError('Incomplete Matroska recording block.');
++					break;
++				}
+ 
+ 				const trackData = this.getTrackDataInCluster(this.currentCluster, trackNumber);
+ 				if (!trackData) break; // Not a track we care about
+@@ -1818,18 +1932,30 @@ export class MatroskaDemuxer extends Demuxer {
  			case EBMLId.BlockGroup: {
  				if (!this.currentCluster) break;
  
-+				this.currentDiscardPadding = 0;
++				this.currentDiscardPadding = undefined;
  				this.readContiguousElements(slice.slice(dataStartPos, size));
  
 +				if (this.currentBlock && this.currentDiscardPadding) this.currentBlock.discardPadding = this.currentDiscardPadding;
@@ -2333,26 +3088,97 @@ index c9891fa..024b14e 100644
  			}; break;
  
 +			case EBMLId.DiscardPadding: {
++				if (size > 8 || this.currentDiscardPadding !== undefined) {
++					throw new InvalidRecordingError('Invalid Matroska DiscardPadding.');
++				}
 +				this.currentDiscardPadding = readSignedInt(slice, size);
 +			}; break;
 +
  			case EBMLId.Block: {
  				if (!this.currentCluster) break;
  
-@@ -2709,6 +2795,12 @@ abstract class MatroskaTrackBacking implements InputTrackBacking {
- 		const duration = (getBlockFrameTimestamp(block, frameIndex + 1) - frameTimestamp) / segment.timestampFactor;
+ 				const blockSlice = slice.slice(dataStartPos, size);
+ 
+ 				const trackNumber = readVarInt(blockSlice);
+-				if (trackNumber === null || blockSlice.remainingLength < 3) break;
++				if (trackNumber === null || blockSlice.remainingLength < 3) {
++					if (this.input._formatOptions.matroska?.requireCompleteData) throw new InvalidRecordingError('Incomplete Matroska recording block.');
++					break;
++				}
+ 
+ 				const trackData = this.getTrackDataInCluster(this.currentCluster, trackNumber);
+ 				if (!trackData) break;
+@@ -2255,6 +2381,12 @@ export class MatroskaDemuxer extends Demuxer {
+ 	}
+ }
+ 
++// Include the global CRC and Void elements and the legacy SilentTracks, Position and PrevSize fields.
++const clusterChildren = new Set<number>([EBMLId.Timestamp, EBMLId.SimpleBlock, EBMLId.BlockGroup, EBMLId.Void, 0xbf, 0x5854, 0xa7, 0xab]);
++function checkClusterChild(id: number) {
++	if (!clusterChildren.has(id)) throw new InvalidRecordingError('Unexpected Matroska cluster element.');
++}
++
+ abstract class MatroskaTrackBacking implements InputTrackBacking {
+ 	packetToClusterLocation = new WeakMap<EncodedPacket, {
+ 		cluster: Cluster;
+@@ -2413,6 +2545,8 @@ abstract class MatroskaTrackBacking implements InputTrackBacking {
+ 			throw new Error('Packet was not created from this track.');
+ 		}
+ 
++		// A padded packet has already been checked for a following block.
++		if (packet.sideData.audioDiscardSamples) return null;
+ 		const { cluster, blockIndex, frameIndex } = locationInCluster;
+ 		const block = cluster.trackData.get(this.internalTrack.id)!.blocks[blockIndex]!;
+ 		if (frameIndex + 1 < block.frames.length) {
+@@ -2636,9 +2770,14 @@ abstract class MatroskaTrackBacking implements InputTrackBacking {
+ 
+ 		block.processed = true;
+ 
++		const padding = demuxer.input._formatOptions.matroska?.requireCompleteData ? block.discardPadding : undefined;
++		if (padding && (padding < 0 || !Number.isSafeInteger(padding) || info?.codec !== 'opus' || block.frames.length !== 1
++			|| blockIndex !== trackData.blocks.length - 1 || blockIndex !== last(trackData.presentationTimestamps)!.blockIndex)) {
++			throw new InvalidRecordingError('Expected DiscardPadding on a single final Opus packet.');
++		}
+ 		if (
+ 			!trackData.lastBlockDurationResolved
+-			&& block.duration === 0
++			&& (block.duration === 0 || padding)
+ 			&& blockIndex === last(trackData.presentationTimestamps)!.blockIndex
+ 		) {
+ 			// The last block has no duration of its own, so it lasts until the track's next packet, which lives in a
+@@ -2663,6 +2802,7 @@ abstract class MatroskaTrackBacking implements InputTrackBacking {
+ 			);
+ 
+ 			if (nextLocation) {
++				if (padding) throw new InvalidRecordingError('DiscardPadding is only supported on the final Opus packet.');
+ 				const nextTimestamp = nextLocation.cluster.trackData.get(this.internalTrack.id)!.startTimestamp;
+ 				if (nextTimestamp > block.timestamp) {
+ 					block.duration = nextTimestamp - block.timestamp;
+@@ -2706,9 +2846,22 @@ abstract class MatroskaTrackBacking implements InputTrackBacking {
+ 		const { codecDelay, segment } = this.internalTrack;
+ 		const frameTimestamp = getBlockFrameTimestamp(block, frameIndex);
+ 		const timestamp = (frameTimestamp - codecDelay) / segment.timestampFactor;
+-		const duration = (getBlockFrameTimestamp(block, frameIndex + 1) - frameTimestamp) / segment.timestampFactor;
++		let duration = (getBlockFrameTimestamp(block, frameIndex + 1) - frameTimestamp) / segment.timestampFactor;
  
  		const sideData: EncodedPacketSideData = {};
-+		if (block.discardPadding) {
-+			if (this.internalTrack.demuxer.input._formatOptions.matroska?.requireCompleteData) {
-+				throw new InvalidRecordingError('The browser cannot preserve WebM or Matroska DiscardPadding. Supply a WAV file or prepare this recording on Node.js.');
-+			}
++		if (info?.type === 'audio' && this.internalTrack.codecDelayNs) {
++			sideData.audioCodecDelay = this.internalTrack.codecDelayNs / 1e9;
++		}
++		if (padding) {
++			const coded = parseOpusTocByte(frameData).durationInSamples;
++			const discarded = Math.round(padding * OPUS_SAMPLE_RATE / 1e9);
++			if (discarded <= 0 || discarded >= coded) throw new InvalidRecordingError('Invalid Opus DiscardPadding.');
++			duration = (coded - discarded) / OPUS_SAMPLE_RATE;
++			sideData.audioEndTrimmed = true;
++			sideData.audioDiscardSamples = discarded;
++		} else if (block.discardPadding) {
 +			Logging._warn('Matroska DiscardPadding cannot be preserved.');
 +		}
  		if (block.mainAdditional && info?.type === 'video' && info.alphaMode) {
  			sideData.alpha = options.metadataOnly ? PLACEHOLDER_DATA : block.mainAdditional;
  			sideData.alphaByteLength = block.mainAdditional.byteLength;
-@@ -2812,9 +2904,10 @@ abstract class MatroskaTrackBacking implements InputTrackBacking {
+@@ -2812,9 +2965,10 @@ abstract class MatroskaTrackBacking implements InputTrackBacking {
  			}
  
  			const scanStartPos = currentCluster ? currentCluster.elementStartPos : currentPos;
@@ -2364,7 +3190,7 @@ index c9891fa..024b14e 100644
  				&& currentPos < stopPos
  			) {
  				if (currentCluster) {
-@@ -2837,10 +2930,15 @@ abstract class MatroskaTrackBacking implements InputTrackBacking {
+@@ -2837,11 +2991,20 @@ abstract class MatroskaTrackBacking implements InputTrackBacking {
  				// Load the header
  				let slice = demuxer.reader.requestSliceRange(currentPos, MIN_HEADER_SIZE, MAX_HEADER_SIZE);
  				if (isThenable(slice)) slice = await slice;
@@ -2379,18 +3205,27 @@ index c9891fa..024b14e 100644
 -				const elementHeader = readElementHeader(slice);
 +				if (!elementHeader || LEVEL_0_AND_1_EBML_IDS.includes(elementHeader.id)) continuation = undefined;
  
++				if (elementHeader && LEVEL_0_EBML_IDS.includes(elementHeader.id)
++					&& demuxer.input._formatOptions.matroska?.requireCompleteData) {
++					throw new InvalidRecordingError('Chained Matroska input is unsupported.');
++				}
  				if (segment.elementEndPos === null && elementHeader && LEVEL_0_EBML_IDS.includes(elementHeader.id)) {
  					// A new file or segment begins here, so we now know where this segment ends. The new segment is
-@@ -2852,7 +2950,7 @@ abstract class MatroskaTrackBacking implements InputTrackBacking {
+ 					// just ignored, since we're likely in a livestreamed file and thus only care about the first
+@@ -2852,8 +3015,11 @@ abstract class MatroskaTrackBacking implements InputTrackBacking {
  
  				if (
  					!elementHeader
 -					|| (!LEVEL_1_EBML_IDS.includes(elementHeader.id) && elementHeader.id !== EBMLId.Void)
-+					|| (!continuation && !LEVEL_1_EBML_IDS.includes(elementHeader.id) && elementHeader.id !== EBMLId.Void)
++					|| (!continuation && !LEVEL_1_EBML_IDS.includes(elementHeader.id) && elementHeader.id !== EBMLId.Void && elementHeader.id !== 0xbf)
  				) {
++					if (demuxer.input._formatOptions.matroska?.requireCompleteData) {
++						throw new InvalidRecordingError('Unexpected Matroska segment element.');
++					}
  					// There's an element here that shouldn't be here. Might be garbage. In this case, let's
  					// try and resync to the next valid element.
-@@ -2875,8 +2973,9 @@ abstract class MatroskaTrackBacking implements InputTrackBacking {
+ 					const nextPos = await resync(
+@@ -2875,8 +3041,9 @@ abstract class MatroskaTrackBacking implements InputTrackBacking {
  				let size = elementHeader.size;
  				const dataStartPos = slice.filePos;
  
@@ -2402,8 +3237,19 @@ index c9891fa..024b14e 100644
  					// readCluster computes the proper size even if it's undefined in the header, so let's use that
  					// instead
  					size = currentCluster.elementEndPos - dataStartPos;
+@@ -2915,6 +3082,10 @@ abstract class MatroskaTrackBacking implements InputTrackBacking {
+ 				currentPos = dataStartPos + size;
+ 			}
+ 
++			if (demuxer.input._formatOptions.matroska?.requireCompleteData && demuxer.forwardOnly
++				&& segment.elementEndPos !== null && currentPos >= segment.elementEndPos) {
++				await demuxer.verifySegmentEnd(segment.elementEndPos);
++			}
+ 			if (lookupEntryPosition === null || (bestCluster && bestCluster.elementStartPos >= lookupEntryPosition)) {
+ 				break;
+ 			}
 diff --git a/src/media-sink.ts b/src/media-sink.ts
-index 38827f7..d8ce5bc 100644
+index 38827f7..4db2725 100644
 --- a/src/media-sink.ts
 +++ b/src/media-sink.ts
 @@ -6,7 +6,9 @@
@@ -2469,7 +3315,7 @@ index 38827f7..d8ce5bc 100644
  			[Symbol.asyncIterator]() {
  				return this;
  			},
-@@ -2439,6 +2445,17 @@ export class CanvasSink {
+@@ -2439,6 +2445,19 @@ export class CanvasSink {
  
  class AudioDecoderWrapper extends DecoderWrapper<AudioSample> {
  	decoder: AudioDecoder | null = null;
@@ -2477,6 +3323,8 @@ index 38827f7..d8ce5bc 100644
 +	// Some WebCodecs decoders flatten timestamp gaps. Anchor coded sample
 +	// positions to actual discontinuities, retaining one packet for lookahead.
 +	aacFrameDuration = 0;
++	private aacRounding = 0;
++	private aacSkip = 0;
 +	private opusClock: OpusPacketClock | null;
 +	pendingPacket: EncodedPacket | null = null;
 +	codedTime = 0;
@@ -2487,15 +3335,17 @@ index 38827f7..d8ce5bc 100644
  
  	customDecoder: CustomAudioDecoder | null = null;
  	customDecoderCallSerializer = new CallSerializer();
-@@ -2460,6 +2477,7 @@ class AudioDecoderWrapper extends DecoderWrapper<AudioSample> {
+@@ -2459,7 +2478,8 @@ class AudioDecoderWrapper extends DecoderWrapper<AudioSample> {
+ 		onSample: (sample: AudioSample) => unknown,
  		onError: (error: unknown) => unknown,
  		codec: AudioCodec,
- 		decoderConfig: AudioDecoderConfig,
-+		opusResolution: number,
+-		decoderConfig: AudioDecoderConfig,
++		private readonly decoderConfig: AudioDecoderConfig,
++		resolution: number,
  	) {
  		super(onSample, onError);
  
-@@ -2467,9 +2485,13 @@ class AudioDecoderWrapper extends DecoderWrapper<AudioSample> {
+@@ -2467,9 +2487,19 @@ class AudioDecoderWrapper extends DecoderWrapper<AudioSample> {
  		this.referencePacketIndex = codec === 'vorbis' ? 1 : 0;
  
  		// WebCodecs impls discards the preskip (correct) but doesn't advance the timestamp (incorrect)
@@ -2503,23 +3353,30 @@ index 38827f7..d8ce5bc 100644
 -			? parseOpusIdentificationHeader(toUint8Array(decoderConfig.description)).preSkip / OPUS_SAMPLE_RATE
 -			: 0;
 +		const opusPreSkip = codec === 'opus' ? getOpusPreSkip(decoderConfig) : 0;
-+		this.opusClock = opusResolution && opusResolution < OPUS_SAMPLE_RATE
-+			? new OpusPacketClock(opusResolution, opusPreSkip)
++		this.opusClock = codec === 'opus' && resolution && resolution < OPUS_SAMPLE_RATE
++			? new OpusPacketClock(resolution, opusPreSkip)
 +			: null;
 +
 +		const aac = codec === 'aac' && getAacLcFrameLayout(decoderConfig);
-+		if (aac) this.aacFrameDuration = aac.frameLength / aac.sampleRate;
++		if (aac) {
++			this.aacFrameDuration = aac.frameLength / aac.sampleRate;
++			// Adjacent packet positions can round in opposite directions on a millisecond clock.
++			if (resolution && resolution < aac.sampleRate && (aac.frameLength * resolution) % aac.sampleRate) {
++				this.aacRounding = 1 / resolution;
++			}
++		}
  
  		const sampleHandler = (sample: AudioSample) => {
  			if (sample.numberOfFrames === 0) {
-@@ -2502,6 +2524,43 @@ class AudioDecoderWrapper extends DecoderWrapper<AudioSample> {
+@@ -2502,6 +2532,48 @@ class AudioDecoderWrapper extends DecoderWrapper<AudioSample> {
  			const sampleRate = decoderConfig.sampleRate;
  			sample.setTimestamp(Math.round(preciseTimestamp * sampleRate) / sampleRate);
  
 +			if ((this.aacFrameDuration || this.opusClock) && !this.customDecoder) {
 +				const start = this.decodedTime;
 +				this.decodedTime += sample.duration;
-+				let from = 0;
++				let from = Math.min(this.aacSkip, sample.numberOfFrames);
++				this.aacSkip -= from;
 +				while (this.anchors.length) {
 +					const anchor = this.anchors[0]!;
 +					const frame = Math.round((anchor.position - start) * sample.sampleRate);
@@ -2532,6 +3389,10 @@ index 38827f7..d8ce5bc 100644
 +					}
 +					this.timeOffset = anchor.timestamp - anchor.position;
 +					this.anchors.shift();
++				}
++				if (from === sample.numberOfFrames) {
++					sample.close();
++					return;
 +				}
 +				if (from) {
 +					const original = sample;
@@ -2556,7 +3417,7 @@ index 38827f7..d8ce5bc 100644
  			onSample(sample);
  		};
  
-@@ -2562,6 +2621,19 @@ class AudioDecoderWrapper extends DecoderWrapper<AudioSample> {
+@@ -2562,6 +2634,21 @@ class AudioDecoderWrapper extends DecoderWrapper<AudioSample> {
  	}
  
  	decode(packet: EncodedPacket) {
@@ -2572,11 +3433,13 @@ index 38827f7..d8ce5bc 100644
 +	private submitPacket(packet: EncodedPacket) {
 +		if (packet.sideData.audioEndTimestamp !== undefined) {
 +			this.audioEndTimestamp = packet.sideData.audioEndTimestamp;
++		} else if (packet.sideData.audioDiscardSamples) {
++			this.audioEndTimestamp = packet.timestamp + packet.duration;
 +		}
  		if (this.customDecoder) {
  			this.customDecoderQueueSize++;
  			void this.customDecoderCallSerializer
-@@ -2574,6 +2646,24 @@ class AudioDecoderWrapper extends DecoderWrapper<AudioSample> {
+@@ -2574,6 +2661,29 @@ class AudioDecoderWrapper extends DecoderWrapper<AudioSample> {
  		} else {
  			assert(this.decoder);
  
@@ -2584,13 +3447,18 @@ index 38827f7..d8ce5bc 100644
 +				const opus = this.opusClock?.advance(packet.timestamp, packet.data, this.pendingPacket?.timestamp);
 +				const duration = opus?.duration ?? this.aacFrameDuration;
 +				const start = opus?.start ?? packet.timestamp;
++				if (opus && packet.sideData.audioDiscardSamples) {
++					this.audioEndTimestamp = start + opus.duration - packet.sideData.audioDiscardSamples / OPUS_SAMPLE_RATE;
++				}
 +				if (this.nextPacketTime === null) {
++					// WebCodecs consumes Opus pre-skip itself. Matroska AAC carries its delay outside the codec.
++					this.aacSkip = this.aacFrameDuration ? Math.round((packet.sideData.audioCodecDelay ?? 0) * this.decoderConfig.sampleRate) : 0;
 +					this.decodedTime = this.opusClock?.preSkip ?? 0;
 +					this.nextPacketTime = start;
 +					this.anchors.push({ position: 0, timestamp: start });
 +				} else {
 +					const gap = start - this.nextPacketTime;
-+					if (gap > 1e-8) {
++					if (gap > this.aacRounding + 1e-8) {
 +						this.nextPacketTime += gap;
 +						this.anchors.push({ position: this.codedTime, timestamp: this.nextPacketTime });
 +					}
@@ -2601,7 +3469,7 @@ index 38827f7..d8ce5bc 100644
  			if (this.packetsSinceFlush === 0) {
  				this.inputTimestampShift = -packet.timestamp;
  			}
-@@ -2590,7 +2680,13 @@ class AudioDecoderWrapper extends DecoderWrapper<AudioSample> {
+@@ -2590,7 +2700,18 @@ class AudioDecoderWrapper extends DecoderWrapper<AudioSample> {
  		}
  	}
  
@@ -2610,13 +3478,18 @@ index 38827f7..d8ce5bc 100644
 +		if (this.pendingPacket) {
 +			const packet = this.pendingPacket;
 +			this.pendingPacket = null;
-+			if (atEnd && this.aacFrameDuration && packet.duration > 0) this.audioEndTimestamp = packet.timestamp + packet.duration;
++			if (atEnd && this.aacFrameDuration && packet.duration > 0
++				&& (!this.aacRounding || packet.duration + this.aacRounding < this.aacFrameDuration)) {
++				// Measure a short last block from the same sample clock as its decoded start.
++				const aligned = this.nextPacketTime !== null && Math.abs(packet.timestamp - this.nextPacketTime) <= this.aacRounding;
++				this.audioEndTimestamp = (aligned ? this.nextPacketTime! : packet.timestamp) + packet.duration;
++			}
 +			this.submitPacket(packet);
 +		}
  		if (this.customDecoder) {
  			await this.customDecoderCallSerializer.call(() => this.customDecoder!.flush());
  		} else {
-@@ -2599,6 +2695,11 @@ class AudioDecoderWrapper extends DecoderWrapper<AudioSample> {
+@@ -2599,6 +2720,11 @@ class AudioDecoderWrapper extends DecoderWrapper<AudioSample> {
  		}
  
  		this.currentTimestamp = null;
@@ -2628,7 +3501,7 @@ index 38827f7..d8ce5bc 100644
  		this.expectedFirstTimestamp = null;
  		this.packetsSinceFlush = 0;
  		this.inputTimestampShift = 0;
-@@ -2631,14 +2732,13 @@ class PcmAudioDecoderWrapper extends DecoderWrapper<AudioSample> {
+@@ -2631,14 +2757,13 @@ class PcmAudioDecoderWrapper extends DecoderWrapper<AudioSample> {
  	outputFormat: 'u8' | 's16' | 's32' | 'f32';
  	writeOutputValue: (view: DataView, byteOffset: number, value: number) => void;
  
@@ -2645,7 +3518,7 @@ index 38827f7..d8ce5bc 100644
  	) {
  		super(onSample, onError);
  
-@@ -2781,23 +2881,21 @@ class PcmAudioDecoderWrapper extends DecoderWrapper<AudioSample> {
+@@ -2781,23 +2906,21 @@ class PcmAudioDecoderWrapper extends DecoderWrapper<AudioSample> {
  			this.writeOutputValue(outputView, outputIndex, value);
  		}
  
@@ -2677,7 +3550,7 @@ index 38827f7..d8ce5bc 100644
  			_doNotCopy: true,
  		});
  
-@@ -2805,7 +2903,7 @@ class PcmAudioDecoderWrapper extends DecoderWrapper<AudioSample> {
+@@ -2805,7 +2928,7 @@ class PcmAudioDecoderWrapper extends DecoderWrapper<AudioSample> {
  	}
  
  	async flush() {
@@ -2686,7 +3559,7 @@ index 38827f7..d8ce5bc 100644
  	}
  
  	close() {
-@@ -2854,9 +2952,10 @@ export class AudioSampleSink extends BaseMediaSampleSink<AudioSample> {
+@@ -2854,9 +2977,10 @@ export class AudioSampleSink extends BaseMediaSampleSink<AudioSample> {
  		assert(codec && decoderConfig);
  
  		if ((PCM_AUDIO_CODECS as readonly string[]).includes(decoderConfig.codec)) {
@@ -2694,7 +3567,7 @@ index 38827f7..d8ce5bc 100644
 +			return new PcmAudioDecoderWrapper(onSample, onError, decoderConfig, await this._track.getTimeResolution());
  		} else {
 -			return new AudioDecoderWrapper(onSample, onError, codec, decoderConfig);
-+			const clock = codec === 'opus' ? await this._track.getTimeResolution() : 0;
++			const clock = codec === 'opus' || codec === 'aac' ? await this._track.getTimeResolution() : 0;
 +			return new AudioDecoderWrapper(onSample, onError, codec, decoderConfig, clock);
  		}
  	}
@@ -2722,7 +3595,7 @@ index 7c0eecc..2507aec 100644
  			return this;
  		},
 diff --git a/src/ogg/ogg-demuxer.ts b/src/ogg/ogg-demuxer.ts
-index 57abb6b..77e0aa4 100644
+index 57abb6b..987384e 100644
 --- a/src/ogg/ogg-demuxer.ts
 +++ b/src/ogg/ogg-demuxer.ts
 @@ -6,6 +6,7 @@
@@ -2753,6 +3626,24 @@ index 57abb6b..77e0aa4 100644
  export class OggDemuxer extends Demuxer {
  	reader: Reader;
  
+@@ -94,7 +99,7 @@ export class OggDemuxer extends Demuxer {
+ 				}
+ 
+ 				if (this.bitstreams.length === MAX_LOGICAL_BITSTREAMS) {
+-					throw new Error(`Too many (> ${MAX_LOGICAL_BITSTREAMS}) logical bitstreams.`);
++					throw new InvalidRecordingError(`Too many (> ${MAX_LOGICAL_BITSTREAMS}) logical bitstreams.`);
+ 				}
+ 
+ 				this.bitstreams.push({
+@@ -183,7 +188,7 @@ export class OggDemuxer extends Demuxer {
+ 		const numberOfChannels = view.getUint8(11);
+ 		const sampleRate = view.getUint32(12, true);
+ 		if (numberOfChannels === 0 || sampleRate === 0) {
+-			throw new Error('Invalid Vorbis identification header: channel count and sample rate must not be 0.');
++			throw new InvalidRecordingError('Invalid Vorbis identification header: channel count and sample rate must not be 0.');
+ 		}
+ 
+ 		const lacingValues: number[] = [];
 @@ -272,6 +277,39 @@ export class OggDemuxer extends Demuxer {
  		readVorbisComments(secondPacket.data.subarray(8), this.metadataTags); // Skip 'OpusTags'
  	}
@@ -2833,7 +3724,16 @@ index 57abb6b..77e0aa4 100644
  			}
  
  			startDataOffset = 0;
-@@ -361,6 +401,20 @@ export class OggDemuxer extends Demuxer {
+@@ -342,7 +382,7 @@ export class OggDemuxer extends Demuxer {
+ 
+ 		const totalPacketSize = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
+ 		if (totalPacketSize === 0) {
+-			throw new Error('Invalid Ogg stream: empty packets are only allowed at the very end of a stream.');
++			throw new InvalidRecordingError('Invalid Ogg stream: empty packets are only allowed at the very end of a stream.');
+ 		}
+ 
+ 		const packetData = new Uint8Array(totalPacketSize);
+@@ -361,6 +401,29 @@ export class OggDemuxer extends Demuxer {
  		};
  	}
  
@@ -2843,10 +3743,19 @@ index 57abb6b..77e0aa4 100644
 +		while (true) {
 +			let slice = this.reader.requestSliceRange(offset, MIN_PAGE_HEADER_SIZE, MAX_PAGE_HEADER_SIZE);
 +			if (isThenable(slice)) slice = await slice;
-+			if (!slice) return;
++			if (!slice) {
++				if (this.input._formatOptions.ogg.requireCompleteData && offset !== this.reader.fileSize) {
++					throw new InvalidRecordingError('Invalid Ogg page following end of stream.');
++				}
++				return;
++			}
 +			const next = readPageHeader(slice);
 +			if (!next) throw new InvalidRecordingError('Invalid Ogg page following end of stream.');
 +			if (next.headerType & 0x02) throw new InvalidRecordingError('Chained Ogg input is unsupported.');
++			if (this.input._formatOptions.ogg.requireCompleteData) {
++				if (next.serialNumber === page.serialNumber) throw new InvalidRecordingError('Invalid Ogg page following end of stream.');
++				await this.verifyPage(next);
++			}
 +			offset += next.totalSize;
 +		}
 +	}
@@ -2854,7 +3763,7 @@ index 57abb6b..77e0aa4 100644
  	async findNextPacketStart(lastPacket: Packet) {
  		let startPage = lastPacket.endPage;
  		let startSegmentIndex = lastPacket.endSegmentIndex + 1;
-@@ -368,6 +422,7 @@ export class OggDemuxer extends Demuxer {
+@@ -368,6 +431,7 @@ export class OggDemuxer extends Demuxer {
  		if (startSegmentIndex === startPage.lacingValues.length) {
  			const isEos = !!(startPage.headerType & 0x04);
  			if (isEos) {
@@ -2862,7 +3771,7 @@ index 57abb6b..77e0aa4 100644
  				// The page is marked as the last page of the logical bitstream, so we won't find anything beyond it
  				return null;
  			}
-@@ -378,15 +433,16 @@ export class OggDemuxer extends Demuxer {
+@@ -378,15 +442,16 @@ export class OggDemuxer extends Demuxer {
  				let slice = this.reader.requestSliceRange(currentPos, MIN_PAGE_HEADER_SIZE, MAX_PAGE_HEADER_SIZE);
  				if (isThenable(slice)) slice = await slice;
  				if (!slice) {
@@ -2881,7 +3790,7 @@ index 57abb6b..77e0aa4 100644
  					startPage = nextPage;
  					startSegmentIndex = 0;
  					break;
-@@ -396,11 +452,14 @@ export class OggDemuxer extends Demuxer {
+@@ -396,11 +461,14 @@ export class OggDemuxer extends Demuxer {
  			}
  		}
  
@@ -2901,22 +3810,42 @@ index 57abb6b..77e0aa4 100644
  			return null;
  		}
  
-@@ -584,13 +643,30 @@ class OggAudioTrackBacking implements InputAudioTrackBacking {
+@@ -447,6 +515,7 @@ class OggAudioTrackBacking implements InputAudioTrackBacking {
+ 	sequentialScanCache: EncodedPacketMetadata[] = [];
+ 	sequentialScanMutex = new AsyncMutex();
+ 	firstTimestampInSamplesPromise: Promise<number> | null = null;
++	private granuleOrigin = 0;
+ 
+ 	constructor(public bitstream: LogicalBitstream, public demuxer: OggDemuxer) {
+ 		const codec = bitstream.codecInfo.codec;
+@@ -559,7 +628,7 @@ class OggAudioTrackBacking implements InputAudioTrackBacking {
+ 			return granulePosition;
+ 		} else if (codec === 'opus') {
+ 			assert(this.bitstream.codecInfo.opusInfo);
+-			return granulePosition - this.bitstream.codecInfo.opusInfo.preSkip;
++			return granulePosition - this.granuleOrigin - this.bitstream.codecInfo.opusInfo.preSkip;
+ 		} else {
+ 			assertNever(codec);
+ 			assert(false);
+@@ -584,13 +653,33 @@ class OggAudioTrackBacking implements InputAudioTrackBacking {
  			additional.vorbisLastBlocksize,
  		);
  
 +		// RFC 7845 §4.4: the granule on the final page can discard part or all of the
 +		// packets finishing on that page. Packet iteration still advances by coded duration.
-+		const end = (packet.endPage.headerType & 0x04) && packet.endPage.granulePosition >= 0
-+			? this.granulePositionToTimestampInSamples(packet.endPage.granulePosition)
-+			: null;
++		const pageEnd = this.granulePositionToTimestampInSamples(packet.endPage.granulePosition);
++		const end = (packet.endPage.headerType & 0x04) && packet.endPage.granulePosition >= 0 ? pageEnd : null;
 +		const start = additional.timestampInSamples;
 +		const lastAudioPacket = packet.endSegmentIndex === packet.endPage.lacingValues.length - 1
 +			|| isFinalEmptyPacket(packet.endPage, packet.endSegmentIndex + 1);
-+		if (end !== null && this.demuxer.input._formatOptions.ogg?.requireCompleteData
-+			&& this.bitstream.codecInfo.codec === 'opus'
-+			&& (end < 0 || (lastAudioPacket && end > start + durationInSamples))) {
-+			throw new InvalidRecordingError('Invalid final Ogg granule.');
++		if (this.demuxer.input._formatOptions.ogg?.requireCompleteData && this.bitstream.codecInfo.codec === 'opus') {
++			// Only the EOS page can trim its packets. A separate empty EOS cannot repair an
++			// earlier short page. Reject before returning the first affected packet.
++			const codedEnd = start + durationInSamples;
++			if (!Number.isSafeInteger(pageEnd) || pageEnd < 0
++				|| (lastAudioPacket && pageEnd > codedEnd) || (end === null && pageEnd < codedEnd)) {
++				throw new InvalidRecordingError('Invalid final Ogg granule.');
++			}
 +		}
  		const encodedPacket = new EncodedPacket(
  			options.metadataOnly ? PLACEHOLDER_DATA : packet.data,
@@ -2934,6 +3863,28 @@ index 57abb6b..77e0aa4 100644
  		);
  
  		this.encodedPacketToMetadata.set(encodedPacket, {
+@@ -650,6 +739,12 @@ class OggAudioTrackBacking implements InputAudioTrackBacking {
+ 			assert(firstPacketDurationInSamples !== null);
+ 
+ 			const startInSamples = firstEndPage.granulePosition - totalDurationInSamples;
++			if (this.demuxer.input._formatOptions.ogg?.requireCompleteData && this.bitstream.codecInfo.codec === 'opus') {
++				// RFC 7845 §4.5: a stream joined in progress can start at a nonzero granule.
++				// Keep the pre-skip and end trim relative to this recording's sample clock.
++				this.granuleOrigin = Math.max(0, startInSamples);
++				return defaultTimestampInSamples;
++			}
+ 			if (firstEndPage.granulePosition !== -1 && !(firstEndPage.headerType & 0x04)) {
+ 				return defaultTimestampInSamples + startInSamples;
+ 			}
+@@ -901,7 +996,7 @@ class OggAudioTrackBacking implements InputAudioTrackBacking {
+ 			// This must hold: Since this page has a granule position set, that means there must be a packet that
+ 			// ends in this page.
+ 			if (currentSegmentIndex === null) {
+-				throw new Error('Invalid page with granule position: no packets end on this page.');
++				throw new InvalidRecordingError('Invalid page with granule position: no packets end on this page.');
+ 			}
+ 
+ 			endSegmentIndex = currentSegmentIndex - 1;
 diff --git a/src/ogg/ogg-misc.ts b/src/ogg/ogg-misc.ts
 index 841303e..22f3011 100644
 --- a/src/ogg/ogg-misc.ts
@@ -2968,17 +3919,21 @@ index 841303e..22f3011 100644
  	return crc;
  };
 diff --git a/src/packet.ts b/src/packet.ts
-index aa961bc..1bf5adb 100644
+index aa961bc..54a7f87 100644
 --- a/src/packet.ts
 +++ b/src/packet.ts
-@@ -24,6 +24,10 @@ export type PacketType = 'key' | 'delta';
+@@ -24,6 +24,14 @@ export type PacketType = 'key' | 'delta';
   * @public
   */
  export type EncodedPacketSideData = {
++	/** Matroska decoder priming in seconds, independent of a track's position in the recording. */
++	audioCodecDelay?: number;
 +	/** The declared end of the playable audio timeline in seconds, when supplied by the container. */
 +	audioEndTimestamp?: number;
 +	/** The container endpoint cuts this packet. A whole-packet copy would expose padding. */
 +	audioEndTrimmed?: boolean;
++	/** Final Opus padding in samples, applied on the sample clock rather than the rounded block timestamp. */
++	audioDiscardSamples?: number;
  	/**
  	 * An encoded alpha frame, encoded with the same codec as the packet. Typically used for transparent videos, where
  	 * the alpha information is stored separately from the color information.
@@ -3005,7 +3960,7 @@ index bb8402a..9d486fa 100644
  		if (isThenable(result)) {
  			return result.then((x) => {
 diff --git a/src/source.ts b/src/source.ts
-index 2782651..3aa202f 100644
+index 2782651..48239bc 100644
 --- a/src/source.ts
 +++ b/src/source.ts
 @@ -153,6 +153,19 @@ export abstract class Source extends EventEmitter<SourceEvents> {
@@ -3038,7 +3993,18 @@ index 2782651..3aa202f 100644
  /**
   * A source backed by a [`ReadableStream`](https://developer.mozilla.org/en-US/docs/Web/API/ReadableStream) of
   * `Uint8Array`, representing an append-only byte stream of unknown length. This is the source to use for incrementally
-@@ -2026,7 +2042,7 @@ export class ReadableStreamSource extends Source {
+@@ -1936,6 +1952,10 @@ export class ReadableStreamSource extends Source {
+ 			return null;
+ 		}
+ 
++		// A large stream chunk can contain bytes far outside the retained window.
++		// Base rewind eligibility on requested bytes reached, independent of chunk boundaries.
++		const reached = Math.min(this._maxRequestedIndex, this._currentIndex);
++		if (start < reached - this._maxCacheSize) this._throwDueToCacheMiss();
+ 		this._maxRequestedIndex = Math.max(this._maxRequestedIndex, end);
+ 
+ 		const cacheStartIndex = binarySearchLessOrEqual(this._cache, start, x => x.start);
+@@ -2026,7 +2046,7 @@ export class ReadableStreamSource extends Source {
  
  	/** @internal */
  	_throwDueToCacheMiss() {
@@ -3047,8 +4013,17 @@ index 2782651..3aa202f 100644
  	}
  
  	/** @internal */
+@@ -2087,7 +2107,7 @@ export class ReadableStreamSource extends Source {
+ 			// is being requested, we'd unnecessarily evict data that we still might need.
+ 			while (this._cache.length > 0) {
+ 				const firstEntry = this._cache[0]!;
+-				const distance = this._maxRequestedIndex - firstEntry.end;
++				const distance = Math.min(this._maxRequestedIndex, endIndex) - firstEntry.end;
+ 
+ 				if (distance <= this._maxCacheSize) {
+ 					break;
 diff --git a/src/wave/wave-demuxer.ts b/src/wave/wave-demuxer.ts
-index 32edb8f..04d34f7 100644
+index 32edb8f..ef5482c 100644
 --- a/src/wave/wave-demuxer.ts
 +++ b/src/wave/wave-demuxer.ts
 @@ -6,6 +6,7 @@
@@ -3088,7 +4063,7 @@ index 32edb8f..04d34f7 100644
  	audioInfo: {
  		format: number;
  		numberOfChannels: number;
-@@ -61,114 +65,114 @@ export class WaveDemuxer extends Demuxer {
+@@ -61,114 +65,120 @@ export class WaveDemuxer extends Demuxer {
  
  	async readMetadata() {
  		return this.metadataPromise ??= (async () => {
@@ -3099,7 +4074,7 @@ index 32edb8f..04d34f7 100644
 +				await this.advanceChunks();
 +			} while (!this.headersDone && (this.reader.fileSize !== null || !this.audioInfo));
 +			if (!this.audioInfo || !this.dataChunks.length) {
-+				throw new Error('Invalid WAVE file - missing "fmt " or "data" chunk');
++				throw new InvalidRecordingError('Invalid WAVE file - missing "fmt " or "data" chunk');
 +			}
 +			this.trackBackings.push(new WaveAudioTrackBacking(this));
 +		})();
@@ -3152,7 +4127,7 @@ index 32edb8f..04d34f7 100644
 -				if (isThenable(slice)) slice = await slice;
 -				if (!slice) break;
 +		if (format !== 'WAVE') {
-+			throw new Error('Invalid WAVE file - wrong format');
++			throw new InvalidRecordingError('Invalid WAVE file - wrong format');
 +		}
  
 -				const chunkId = readAscii(slice, 4);
@@ -3169,7 +4144,9 @@ index 32edb8f..04d34f7 100644
 +			let slice = this.reader.requestSlice(currentPos, 8);
 +			if (isThenable(slice)) slice = await slice;
 +			if (!slice) {
-+				if (totalFileSize !== null && this.input._formatOptions.wave?.requireCompleteData) {
++				// A short read can establish EOF after the streaming RIFF header was read.
++				if (this.input._formatOptions.wave?.requireCompleteData
++					&& (totalFileSize !== null || currentPos < (this.reader.fileSize ?? 0))) {
 +					throw new InvalidRecordingError('Incomplete WAVE chunk header.');
  				}
 +				break;
@@ -3214,7 +4191,7 @@ index 32edb8f..04d34f7 100644
 -						throw new Error('Invalid RF64 file: "ds64" chunk is too small.');
 -					}
 +			if (isRf64 && chunksRead === 0 && chunkId !== 'ds64') {
-+				throw new Error('Invalid RF64 file: First chunk must be "ds64".');
++				throw new InvalidRecordingError('Invalid RF64 file: First chunk must be "ds64".');
 +			}
  
 -					// Sizes past what a JS number can address exactly can't be real, they're just placeholders. We need
@@ -3235,6 +4212,10 @@ index 32edb8f..04d34f7 100644
 +					throw new InvalidRecordingError('Unsupported WAVE sample layout.');
 +				}
 +				await this.parseFmtChunk(startPos, chunkSize, littleEndian);
++				// The frame width was unknown while reading any data chunks preceding fmt.
++				if (this.input._formatOptions.wave?.requireCompleteData) {
++					for (const chunk of this.dataChunks) this.capDataSize(chunk, totalFileSize);
++				}
 +			} else if (chunkId === 'data') {
 +				chunkSize = rf64DataSize ?? chunkSize;
 +				rf64DataSize = null;
@@ -3254,7 +4235,7 @@ index 32edb8f..04d34f7 100644
 +				if (!ds64Slice) break;
 +
 +				if (chunkSize < 16) {
-+					throw new Error('Invalid RF64 file: "ds64" chunk is too small.');
++					throw new InvalidRecordingError('Invalid RF64 file: "ds64" chunk is too small.');
  				}
  
 -				currentPos = startPos + chunkSize + (chunkSize & 1); // Handle padding
@@ -3263,9 +4244,6 @@ index 32edb8f..04d34f7 100644
 -
 -			if (!this.audioInfo) {
 -				throw new Error('Invalid WAVE file - missing "fmt " chunk');
--			}
--			if (this.dataStart === -1) {
--				throw new Error('Invalid WAVE file - missing "data" chunk');
 +				// Sizes past what a JS number can address exactly can't be real, they're just placeholders. We need
 +				// to cap here to make sure the downstream math still works correctly
 +				const riffChunkSize = Math.min(readU64(ds64Slice, littleEndian), Number.MAX_SAFE_INTEGER);
@@ -3280,11 +4258,14 @@ index 32edb8f..04d34f7 100644
 +			} else if (!skipTags && (chunkId === 'ID3 ' || chunkId === 'id3 ')) {
 +				await this.parseId3Chunk(startPos, chunkSize);
  			}
- 
+-			if (this.dataStart === -1) {
+-				throw new Error('Invalid WAVE file - missing "data" chunk');
+-			}
+-
 -			const blockSize = this.audioInfo.blockSizeInBytes;
 -			this.dataSize = Math.floor(this.dataSize / blockSize) * blockSize;
 -			this.maybeCapDataSize();
--
+ 
 -			this.trackBackings.push(new WaveAudioTrackBacking(this));
 -		})();
 +			currentPos = startPos + chunkSize + (chunkSize & 1); // Handle padding
@@ -3293,7 +4274,14 @@ index 32edb8f..04d34f7 100644
  	}
  
  	private async parseFmtChunk(startPos: number, size: number, littleEndian: boolean) {
-@@ -183,7 +187,9 @@ export class WaveDemuxer extends Demuxer {
+@@ -177,16 +187,18 @@ export class WaveDemuxer extends Demuxer {
+ 		if (!slice) return; // File too short
+ 
+ 		if (size < 14) {
+-			throw new Error('Invalid WAVE file - "fmt " chunk is too small');
++			throw new InvalidRecordingError('Invalid WAVE file - "fmt " chunk is too small');
+ 		}
+ 
  		let formatTag = readU16(slice, littleEndian);
  		const numChannels = readU16(slice, littleEndian);
  		const sampleRate = readU32(slice, littleEndian);
@@ -3303,8 +4291,12 @@ index 32edb8f..04d34f7 100644
 +		const strict = this.input._formatOptions.wave?.requireCompleteData;
  
  		if (numChannels === 0 || sampleRate === 0) {
- 			throw new Error('Invalid WAVE file - channel count and sample rate must be positive');
-@@ -205,11 +211,17 @@ export class WaveDemuxer extends Demuxer {
+-			throw new Error('Invalid WAVE file - channel count and sample rate must be positive');
++			throw new InvalidRecordingError('Invalid WAVE file - channel count and sample rate must be positive');
+ 		}
+ 
+ 		let bitsPerSample: number;
+@@ -205,11 +217,17 @@ export class WaveDemuxer extends Demuxer {
  
  			if (extensionSize >= 22 && formatTag === WaveFormat.EXTENSIBLE) {
  				// Parse WAVEFORMATEXTENSIBLE
@@ -3323,7 +4315,27 @@ index 32edb8f..04d34f7 100644
  			}
  		}
  
-@@ -240,6 +252,7 @@ export class WaveDemuxer extends Demuxer {
+@@ -223,23 +241,24 @@ export class WaveDemuxer extends Demuxer {
+ 			&& formatTag !== WaveFormat.ALAW
+ 			&& formatTag !== WaveFormat.MULAW
+ 		) {
+-			throw new Error(
++			throw new InvalidRecordingError(
+ 				`Unsupported WAVE codec (format tag ${formatTag}). Only integer/float PCM, A-law, and μ-law are`
+ 				+ ` supported.`,
+ 			);
+ 		}
+ 		if (formatTag === WaveFormat.PCM && ![8, 16, 24, 32].includes(bitsPerSample)) {
+-			throw new Error(
++			throw new InvalidRecordingError(
+ 				`Unsupported WAVE PCM bit depth (${bitsPerSample}). Only 8, 16, 24, and 32 bits are supported.`,
+ 			);
+ 		}
+ 		if (formatTag === WaveFormat.IEEE_FLOAT && ![32, 64].includes(bitsPerSample)) {
+-			throw new Error(
++			throw new InvalidRecordingError(
+ 				`Unsupported WAVE float bit depth (${bitsPerSample}). Only 32 and 64 bits are supported.`,
+ 			);
  		}
  
  		const sampleSizeInBytes = Math.ceil(bitsPerSample / 8);
@@ -3331,7 +4343,7 @@ index 32edb8f..04d34f7 100644
  		this.audioInfo = {
  			format: formatTag,
  			numberOfChannels: numChannels,
-@@ -410,23 +423,34 @@ export class WaveDemuxer extends Demuxer {
+@@ -410,23 +429,34 @@ export class WaveDemuxer extends Demuxer {
  		assert(false);
  	}
  
@@ -3381,7 +4393,7 @@ index 32edb8f..04d34f7 100644
  	}
  
  	async getMimeType() {
-@@ -516,13 +540,7 @@ class WaveAudioTrackBacking implements InputAudioTrackBacking {
+@@ -516,13 +546,7 @@ class WaveAudioTrackBacking implements InputAudioTrackBacking {
  	}
  
  	async getDurationFromMetadata() {
@@ -3396,7 +4408,7 @@ index 32edb8f..04d34f7 100644
  		return this.demuxer.dataSize / this.demuxer.audioInfo!.blockSizeInBytes / this.demuxer.audioInfo!.sampleRate;
  	}
  
-@@ -544,94 +562,46 @@ class WaveAudioTrackBacking implements InputAudioTrackBacking {
+@@ -544,94 +568,46 @@ class WaveAudioTrackBacking implements InputAudioTrackBacking {
  		};
  	}
  

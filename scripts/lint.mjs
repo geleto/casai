@@ -44,7 +44,7 @@ export async function lintFingerprint(root) {
   for (const entry of readdirSync(root, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0)) {
     if (entry.isFile() && codeFile.test(entry.name)) visit(join(root, entry.name));
   }
-  for (const directory of [...targets, 'dist', '.cache/readme2', 'node_modules']) visit(join(root, directory));
+  for (const directory of [...targets, 'dist', '.cache/readme2', '.cache/recorder-types', 'node_modules']) visit(join(root, directory));
   // Read in bounded parallel batches; hashing thousands of files one at a time is costly on Windows.
   for (let start = 0; start < files.length; start += 32) {
     const batch = files.slice(start, start + 32);

@@ -1,4 +1,5 @@
 import { recorderManifest, stageDistribution } from '../../scripts/build-recording-worker.mjs';
+import { recorderMutations } from './recorder-mutations.mjs';
 import { checkNativeLicense } from './native-license.mjs';
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
@@ -37,12 +38,13 @@ test('lint fingerprints include imported types, configuration, installed code, a
   put(root, 'tsconfig.json', '{}');
   put(root, 'dist/index.d.ts', 'export declare const value: 1;');
   put(root, '.cache/readme2/example.ts', 'export {};');
+  put(root, '.cache/recorder-types/src/index.d.ts', 'export {};');
   put(linked, 'src/types.d.ts', 'export type Value = string;');
   symlinkSync(linked, join(root, 'node_modules/cascada-engine'), 'junction');
   const original = (await lintFingerprint(root)).key;
   assert.equal((await lintFingerprint(root)).key, original);
   for (const file of ['src/main.ts', 'node_modules/upstream/index.d.ts', 'node_modules/eslint/index.js',
-    'tsconfig.json', 'dist/index.d.ts', '.cache/readme2/example.ts', 'linked-engine/src/types.d.ts']) {
+    'tsconfig.json', 'dist/index.d.ts', '.cache/readme2/example.ts', '.cache/recorder-types/src/index.d.ts', 'linked-engine/src/types.d.ts']) {
     const path = join(root, file), content = readFileSync(path, 'utf8'), before = statSync(path);
     writeFileSync(path, content.replace(/./, '_')); // Same length and restored timestamp: content must still invalidate.
     utimesSync(path, before.atime, before.mtime);
@@ -120,8 +122,9 @@ test('every audio mutation still targets one location in the current source', ()
   // Catch drift without requiring node-av, FFmpeg or the isolated fault runs.
   const require = createRequire(import.meta.url);
   const mutations = [...require('./pcm-worker-mutations.cjs'), ...require('./phase6-native-mutations.cjs')];
-  for (const { name, file, before } of mutations) {
-    const source = readFileSync(new URL('../../src/audio/' + file, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  const cases = mutations.map(({ name, file, before }) => [name, 'src/audio/' + file, before]);
+  for (const [name, file, before] of [...cases, ...recorderMutations]) {
+    const source = readFileSync(new URL('../../' + file, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
     assert.equal(source.split(before).length - 1, 1, `Expected one target for ${name} in ${file}`);
   }
 });

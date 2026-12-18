@@ -68,6 +68,8 @@ node --env-file=.env workflow.ts
 
 The two agents run concurrently because neither needs the other's result. The return waits for both and gives you an object with `explanation` and `exercise` strings. The wording varies with the model.
 
+For smaller browser bundles, import only the factories you use, for example `import { LLMAgent, Script } from 'casai'`. Some bundlers include both audio workers when you access factories through `create`.
+
 [Continue in the documentation](https://casai.run/documentation/reference/#guide-first-workflow)
 
 <a id="components-and-tools"></a>
