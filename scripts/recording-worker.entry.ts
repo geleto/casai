@@ -4,7 +4,7 @@ import { Input, BufferSource, BlobSource, ReadableStreamSource, UrlSource, Audio
   PCM_AUDIO_CODECS, UnsupportedInputFormatError, InvalidRecordingError, SourceCacheMissError, Logging, LogLevel, EncodedPacket, type ConversionAudioOptions } from 'mediabunny';
 import { ConfigError, ValidationError } from '../src/errors.js';
 import { browserTargetSupported, prepareDecodedAudio } from '../src/audio/browser-pcm.js';
-import { sampleBytes } from '../src/audio/pcm-format.js';
+import { resampledFrameCount, sampleBytes } from '../src/audio/pcm-format.js';
 import { browserFile } from '../src/audio/browser-file.js';
 import { prepareBrowserInput, type RecordingOpen } from '../src/audio/browser-input.js';
 import { type FileAudioFormat, checkPreparedAudioBytes, defaultPreparedAudioBytes } from '../src/audio/preparation.js';
@@ -68,7 +68,7 @@ async function* prepare({ source, settings }: RecordingOpen, signal: AbortSignal
     const rawRate = settings.inputAudioFormat?.rate;
     if (rawRate !== undefined && rawRate >= rate && (container === FLAC || container === WAVE && PCM_AUDIO_CODECS.some(pcm => pcm === codec))) {
       const duration = await track.getDurationFromMetadata();
-      if (duration !== null) checkPreparedAudioBytes(2 * Math.round(Math.round(duration * rate) * rawRate / rate), budget);
+      if (duration !== null) checkPreparedAudioBytes(2 * resampledFrameCount(Math.round(duration * rate), rate / rawRate), budget);
     }
     let origin = 0, end = Infinity;
     let canInspectPackets = source instanceof Blob || source instanceof Uint8Array;

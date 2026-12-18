@@ -82,7 +82,7 @@ describe('Explicit PCM and WAV preparation', () => {
 		await assert.rejects(async () => (await asMonoPcm16(new Uint8Array(1), format)), ValidationError);
 	});
 	it('matches native SDK interpolation, Float32 rounding and EOF behavior without mutating input', async () => {
-		for (const count of [0, 1, 2, 7, 101, 65536]) {
+		for (const count of [0, 1, 2, 7, 101, 120, 121, 24120, 65536]) {
 			const storage = new Uint8Array(count * 2 + 2), view = new DataView(storage.buffer);
 			for (let i = 0; i < count; i++) view.setInt16(1 + i * 2, (i * 32749) % 65536 - 32768, true);
 			const input = storage.subarray(1, -1), original = storage.slice();

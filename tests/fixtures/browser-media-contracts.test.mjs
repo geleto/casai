@@ -926,21 +926,71 @@ for (const kind of ['web', 'iterator']) test(`browser ${kind} upload preflight a
   assert.deepEqual(result, { before: [true, 0, 0], same: true, returns: 1, text: 'other' });
 });
 
+test('a recording upload read failure survives a complete WAV and a successful worker reply', { timeout: 15000 }, async t => {
+  const page = await openPage(t, audioEntry);
+  const results = await page.evaluate(async encoded => {
+    const wave = Uint8Array.fromBase64(encoded), results = [];
+    for (const raw of [false, true]) for (const form of ['web', 'iterator']) {
+      let calls = 0, size = 0;
+      const model = raw ? { provider: 'fixture', modelId: 'fixture', specificationVersion: 'v4', async doStream({ audio }) {
+        calls++;
+        for await (const chunk of audio) size += chunk.length;
+        return { stream: new ReadableStream({ start(c) { c.enqueue({ type: 'finish', text: 'heard', segments: [] }); c.close(); } }) };
+      } } : consumer.createOpenAI({ apiKey: 'fixture', fetch: async () => {
+        calls++;
+        return Response.json({ text: 'heard' });
+      } }).transcription('whisper-1');
+      const target = raw ? { inputAudioFormat: { type: 'audio/pcm', rate: 8000 } } : { fileAudioTarget: { format: 'wav', codec: 'pcm_s16le' } };
+      const transcribe = consumer.Transcriber.loadsAudio({ model, maxRetries: 0, ...target });
+      for (const end of ['complete', 'short', 'clean']) {
+        const cause = Error('upload read failed'), bytes = end === 'short' ? wave.subarray(0, -1) : wave;
+        let reads = 0, closed = 0;
+        function next() {
+          if (++reads === 1) return { value: bytes, done: false };
+          if (end === 'clean') return { done: true };
+          throw cause;
+        }
+        const audio = form === 'web' ? new ReadableStream({
+          pull(c) { const item = next(); if (item.done) c.close(); else c.enqueue(item.value); },
+          cancel() { closed++; },
+        }, { highWaterMark: 0 }) : {
+          [Symbol.asyncIterator]() { return this; },
+          async next() { return next(); },
+          async return() { closed++; return { done: true }; },
+        };
+        calls = size = 0;
+        const outcome = await transcribe(audio).then(r => r.text, error => error === cause ? 'original error' : String(error));
+        results.push({ raw, form, end, outcome, calls, size, reads, closed, locked: !!audio.locked });
+      }
+    }
+    return results;
+  }, pcmWave(Buffer.alloc(7200, 13)).toString('base64'));
+  for (const { raw, form, end, outcome, calls, size, reads, closed, locked } of results) {
+    const label = [raw ? 'raw' : 'file', form, end].join(' ');
+    assert.equal(outcome, end === 'clean' ? 'heard' : 'original error', label);
+    assert.deepEqual([reads, closed, locked], [2, form === 'iterator' && end !== 'clean' ? 1 : 0, false], label);
+    if (end === 'short' && raw) assert.ok(calls <= 1 && size < 7200, label);
+    else assert.deepEqual([calls, size], end === 'clean' ? [1, raw ? 7200 : 0] : [0, 0], label);
+  }
+});
+
 test('a pending raw provider read gets the exact local abort or producer error', { timeout: 15000 }, async t => {
   const page = await openPage(t, audioEntry);
-  const results = await page.evaluate(async () => {
+  const results = await page.evaluate(async encoded => {
     const results = [];
-    for (const aborts of [true, false]) {
+    for (const recording of [false, true]) for (const aborts of [true, false]) {
       const signal = new AbortController(), waiting = Promise.withResolvers(), finished = Promise.withResolvers();
       const reason = aborts ? null : undefined;
       let producer, cancelled = 0, cancelReason, sawError = false, exact = false;
-      const upload = new ReadableStream({ start(c) { producer = c; c.enqueue(new Uint8Array(8192)); },
+      const input = recording ? Uint8Array.fromBase64(encoded) : new Uint8Array(8192);
+      const upload = new ReadableStream({ start(c) { producer = c; c.enqueue(input); },
         cancel(reason) { cancelled++; cancelReason = reason; } }, { highWaterMark: 0 });
       const model = { provider: 'fixture', modelId: 'fixture', specificationVersion: 'v4', async doStream({ audio }) {
         const reader = audio.getReader();
         try {
           let bytes = 0;
           while (bytes < 8192) bytes += (await reader.read()).value.length;
+          // The WAV decoder has all declared samples and can reply with EOF while the upload read fails.
           const next = reader.read();
           waiting.resolve();
           await next;
@@ -948,8 +998,8 @@ test('a pending raw provider read gets the exact local abort or producer error',
         finally { reader.releaseLock(); finished.resolve(); }
         throw Error('The provider read completed after the input failed');
       } };
-      const transcribe = consumer.Transcriber.loadsAudio({ model, maxRetries: 0,
-        sourceFormat: { sampleRate: 8000, channels: 1, encoding: 'pcm_s16le' }, inputAudioFormat: { type: 'audio/pcm', rate: 8000 } });
+      const sourceFormat = recording ? undefined : { sampleRate: 8000, channels: 1, encoding: 'pcm_s16le' };
+      const transcribe = consumer.Transcriber.loadsAudio({ model, maxRetries: 0, sourceFormat, inputAudioFormat: { type: 'audio/pcm', rate: 8000 } });
       const settled = transcribe.run({ audio: upload, abortSignal: signal.signal }).then(() => false, () => true);
       await Promise.race([waiting.promise, settled.then(() => { throw Error('The provider never read the upload'); })]);
       if (aborts) signal.abort(reason); else producer.error(reason);
@@ -959,8 +1009,9 @@ test('a pending raw provider read gets the exact local abort or producer error',
       results.push([rejected, sawError, exact, cancelled, cancelReason === reason, upload.locked]);
     }
     return results;
-  });
-  assert.deepEqual(results, [[true, true, true, 1, true, false], [true, true, true, 0, true, false]]);
+  }, pcmWave(Buffer.alloc(8192)).toString('base64'));
+  const expected = [[true, true, true, 1, true, false], [true, true, true, 0, true, false]];
+  assert.deepEqual(results, [...expected, ...expected]);
 });
 
 test('aborting a browser recording open settles before a held generator can finish', { timeout: 15000 }, async t => {
@@ -1500,29 +1551,51 @@ test('WAV uses the declared sample storage and rejects conflicting layouts', asy
 
 test('known WAV and FLAC frame counts enforce the raw byte budget before provider dispatch', async t => {
   const page = await openPage(t, audioEntry);
-  const flac = await readFile(new URL('browser-spoken.flac', import.meta.url));
-  for (const [recording, rate, frames] of [[pcmWave(Buffer.alloc(8)), 8000, 4], [flac, 22050, 90921]]) {
-    const results = await page.evaluate(async ({ base64, rate, frames }) => {
+  async function check(recording, rate, expected, sourceFormat) {
+    const results = await page.evaluate(async ({ base64, rate, expected, sourceFormat }) => {
       const bytes = Uint8Array.fromBase64(base64), results = [];
-      for (const form of ['bytes', 'blob', 'upload']) for (const factor of [1, 2]) {
+      const sources = sourceFormat ? { samples: () => new Int16Array(bytes.buffer) } : {
+        bytes: () => bytes,
+        blob: () => new Blob([bytes]),
+        upload: () => new Blob([bytes]).stream(),
+        split: () => new ReadableStream({ start(c) { c.enqueue(bytes.subarray(0, 21)); c.enqueue(bytes.subarray(21)); c.close(); } }),
+      };
+      for (const [form, open] of Object.entries(sources)) {
         let calls = 0, size = 0;
         const model = { provider: 'fixture', modelId: 'fixture', specificationVersion: 'v4', async doStream({ audio }) {
           calls++;
           for await (const chunk of audio) size += chunk.length;
           return { stream: new ReadableStream({ start(c) { c.enqueue({ type: 'finish', text: 'heard', segments: [] }); c.close(); } }) };
         } };
-        const transcribe = consumer.Transcriber.loadsAudio({ model, maxRetries: 0, inputAudioFormat: { type: 'audio/pcm', rate: rate * factor } });
-        for (const budget of [2 * frames * factor - 1, 2 * frames * factor]) {
-          const audio = form === 'bytes' ? bytes : form === 'blob' ? new Blob([bytes]) : new Blob([bytes]).stream();
-          const result = await transcribe.run({ audio, maxPreparedAudioBytes: budget }).then(r => r.text, e => [e.name, e.message]);
-          results.push([result, calls, size]);
+        const transcribe = consumer.Transcriber.loadsAudio({ model, maxRetries: 0, sourceFormat, inputAudioFormat: { type: 'audio/pcm', rate } });
+        for (const budget of [expected - 1, expected]) {
+          const result = await transcribe.run({ audio: open(), maxPreparedAudioBytes: budget }).then(r => r.text, e => [e.name, e.message]);
+          results.push({ form, budget, result, calls, size });
         }
       }
       return results;
-    }, { base64: recording.toString('base64'), rate, frames });
-    for (let i = 0; i < results.length; i += 2) {
-      assert.deepEqual(results[i], [['ValidationError', 'Audio preparation exceeds maxPreparedAudioBytes.'], 0, 0]);
-      assert.deepEqual(results[i + 1], ['heard', 1, 2 * frames * (i % 4 ? 2 : 1)]);
+    }, { base64: recording.toString('base64'), rate, expected, sourceFormat });
+    for (const { form, budget, result, calls, size } of results) {
+      const label = [form, rate, budget].join(' ');
+      if (budget === expected) assert.deepEqual([result, calls, size], ['heard', 1, expected], label);
+      else assert.deepEqual([result, calls, size], [['ValidationError', 'Audio preparation exceeds maxPreparedAudioBytes.'], 0, 0], label);
+    }
+  }
+  const flac = await readFile(new URL('browser-spoken.flac', import.meta.url));
+  for (const factor of [1, 2]) {
+    await check(pcmWave(Buffer.alloc(8)), 8000 * factor, 8 * factor);
+    await check(flac, 22050 * factor, 90921 * 2 * factor);
+  }
+  // At half-frame boundaries, multiplying by 44100 first can predict one more sample than the converter emits.
+  for (const [frames, expected] of [[120, 440], [121, 444], [24120, 88640]]) {
+    const pcm = Buffer.alloc(frames * 2, 13);
+    await check(pcm, 44100, expected, { sampleRate: 24000, channels: 1 });
+    await check(pcmWave(pcm, 24000), 44100, expected);
+    if (process.env.CASAI_REVIEW_FFMPEG) {
+      const encoded = execFileSync(process.env.CASAI_REVIEW_FFMPEG, ['-v', 'error', '-f', 's16le', '-ar', '24000', '-ac', '1',
+        '-i', 'pipe:0', '-c:a', 'flac', '-f', 'flac', 'pipe:1'], { input: pcm });
+      encoded.writeUInt32BE(frames, 22); // A pipe leaves the STREAMINFO sample count unknown.
+      await check(encoded, 44100, expected);
     }
   }
 });
@@ -1547,10 +1620,22 @@ test('FLAC checks a declared sample count at a clean frame boundary and accepts 
     await checkPcmPlayback(page, cut, prefix);
     const first = flac.length - packets.reduce((sum, packet) => sum + packet[4], 0);
     const next = first + packets[0][4];
+    // With no declared total, a damaged first header used to look like an empty recording.
+    const badHeader = Buffer.from(flac);
+    badHeader[first + 2] ^= 1;
+    for (const broken of [flac.subarray(0, first + 1), flac.subarray(0, first + 4), badHeader]) {
+      await checkPcmPlayback(page, broken, Buffer.alloc(0), 'Incomplete or damaged FLAC frame header.');
+    }
     const gap = Buffer.concat([flac.subarray(0, next), flac.subarray(next + packets[1][4])]);
     await checkPcmPlayback(page, gap, pcm.subarray(0, 2 * packets[0][3]), 'FLAC frame numbering is discontinuous.');
     flac.writeUInt32BE(pcm.length / 2, 22);
     await checkPcmPlayback(page, flac, pcm);
+    // Keep the next valid header and the exact sample count. Damage the second frame's payload or just its CRC.
+    for (const distance of [4, 1]) {
+      const broken = Buffer.from(flac);
+      broken[next + packets[1][4] - distance] ^= 0x40;
+      await checkPcmPlayback(page, broken, pcm.subarray(0, 2 * packets[0][3]), 'Incomplete or damaged FLAC frame.');
+    }
     const error = 'FLAC frames do not match the declared sample count.';
     await checkPcmPlayback(page, cut, prefix, error);
     flac.writeUInt32BE(prefix.length / 2, 22);
@@ -2042,6 +2127,35 @@ test('FFmpeg WebM fails a copy at pre-skip and WAV preparation at discard paddin
     await checkRejectedCopy(page, input, { format: 'webm', codec: 'libopus' },
       'The recording cannot be copied to the requested file target.');
   });
+
+test('a packet earlier than the copy start cannot silently disappear from WebM or AAC', async t => {
+  const page = await openPage(t, audioEntry);
+  const webm = await readFile(new URL('review-chrome-opus.webm', import.meta.url));
+  assert.equal(webm.readUInt32BE(5024), 0x81003e80);
+  webm.writeInt16BE(-240, 5025); // Sixth packet, 239 ms cluster start, new timestamp −1 ms.
+
+  // Add signed composition offsets to the first run. Only the fourth packet moves before zero.
+  const input = await readFile(new URL('review-chrome-aac.mp4', import.meta.url));
+  const trun = input.indexOf('trun'), count = input.readUInt32BE(trun + 8);
+  assert.equal(input.readUInt32BE(trun + 4), 0x01000301);
+  assert.equal(count, 9);
+  const header = input.subarray(0, trun + 16);
+  for (const box of ['moof', 'traf', 'trun']) {
+    const size = header.indexOf(box) - 4;
+    header.writeUInt32BE(header.readUInt32BE(size) + count * 4, size);
+  }
+  header.writeUInt32BE(0x01000b01, trun + 4);
+  header.writeUInt32BE(header.readUInt32BE(trun + 12) + count * 4, trun + 12);
+  const entries = Buffer.alloc(count * 12);
+  for (let i = 0; i < count; i++) input.copy(entries, i * 12, header.length + i * 8, header.length + i * 8 + 8);
+  entries.writeInt32BE(-3100, 3 * 12 + 8);
+  const aac = Buffer.concat([header, entries, input.subarray(header.length + count * 8)]);
+  for (const [recording, copy] of [[webm, { format: 'webm', codec: 'libopus' }], [aac, { format: 'ipod', codec: 'aac' }]]) {
+    for (const target of [copy, { format: 'wav', codec: 'pcm_s16le', alternatives: [copy] }]) {
+      await checkRejectedCopy(page, recording, target, 'Cannot copy an audio packet before the selected start.');
+    }
+  }
+});
 
 test('an out-of-order interior AAC packet fails a copy before dispatch even with logging disabled', async t => {
   const page = await openPage(t, audioEntry);

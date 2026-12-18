@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Does copying the WebM change its length?</title>
+<style>body{font:17px/1.55 system-ui;max-width:40em;margin:7vh auto;padding:0 1em}button,input{font:inherit}pre{white-space:pre-wrap}h1{font-size:1.4em}</style>
+<script src="../../../node_modules/mediabunny/dist/bundles/mediabunny.min.cjs"></script>
+<h1>Does copying the WebM change its length?</h1>
+<p>Choose opus.webm. The browser decodes the original and the copy at 48 kHz.</p>
+<input type="file">
+<pre role="status"></pre>
+<script>
+const result = document.querySelector('pre');
+const { Input, BlobSource, WEBM, WebMOutputFormat, Conversion, BufferTarget, Output } = Mediabunny;
+
+async function check(file) {
+  const audio = new OfflineAudioContext(1, 1, 48000);
+  const original = await audio.decodeAudioData(await file.arrayBuffer());
+  result.textContent = 'Original   ' + original.length + ' frames\n';
+
+  const input = new Input({ source: new BlobSource(file), formats: [WEBM] });
+  try {
+    const output = new Output({ format: new WebMOutputFormat(), target: new BufferTarget() });
+    const copy = await Conversion.init({ input, output, copy: { mode: 'forced' } });
+    await copy.execute();
+    const decoded = await audio.decodeAudioData(output.target.buffer);
+    result.textContent += 'Copy   ' + decoded.length + ' frames';
+  } finally {
+    input.dispose();
+  }
+}
+
+document.querySelector('input').onchange = event => {
+  result.textContent = '';
+  check(event.target.files[0]).catch(error => { result.textContent += error.message; });
+};
+</script>
+</html>

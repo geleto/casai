@@ -3,23 +3,32 @@ Casai's recorder and timing modifications are available under MPL-2.0.
 See vendor/mediabunny/LICENSE and vendor/mediabunny/NOTICE.
 
 diff --git a/src/codec-data.ts b/src/codec-data.ts
-index 91db877..e42b4c6 100644
+index 91db877..874ed3e 100644
 --- a/src/codec-data.ts
 +++ b/src/codec-data.ts
-@@ -2454,6 +2454,26 @@ export const parseOpusTocByte = (packet: Uint8Array) => {
+@@ -2454,6 +2454,35 @@ export const parseOpusTocByte = (packet: Uint8Array) => {
  	};
  };
  
++export const getOpusPreSkip = (config: AudioDecoderConfig | null) => config?.description
++	? parseOpusIdentificationHeader(toUint8Array(config.description)).preSkip / OPUS_SAMPLE_RATE
++	: 0;
++
 +/** Place Opus packets on a coarse container clock using their intrinsic coded duration. */
 +export class OpusPacketClock {
 +	end: number | null = null;
 +	private early = false;
-+	constructor(private resolution: number) {}
++	constructor(private resolution: number, readonly preSkip: number) {}
 +
 +	advance(timestamp: number, data: Uint8Array, nextTimestamp?: number) {
 +		const duration = parseOpusTocByte(data).durationInSamples / OPUS_SAMPLE_RATE;
++		// Round from whole samples so accumulated durations cannot move a half tick across the boundary.
++		const tick = (time: number) => Math.round(Math.round(time * OPUS_SAMPLE_RATE) * this.resolution / OPUS_SAMPLE_RATE);
++		// Matroska subtracts the rounded CodecDelay. Restore the exact pre-skip only at that origin.
++		if (this.end === null && timestamp < 0 && tick(timestamp) === -tick(this.preSkip)) {
++			timestamp = -this.preSkip;
++		}
 +		const expected = this.end ?? timestamp;
-+		const tick = (time: number) => Math.round(time * this.resolution);
 +		const delta = tick(timestamp) - tick(expected);
 +		const recovered = delta === 1 && (nextTimestamp === undefined ? this.early
 +			: nextTimestamp >= timestamp && tick(nextTimestamp) <= tick(expected + duration));
@@ -53,7 +62,7 @@ index dcd8660..1f3801b 100644
  	switch (codec) {
  		case 'aac': {
 diff --git a/src/conversion.ts b/src/conversion.ts
-index b593a10..e5ef81a 100644
+index b593a10..3d82b54 100644
 --- a/src/conversion.ts
 +++ b/src/conversion.ts
 @@ -6,6 +6,7 @@
@@ -72,7 +81,15 @@ index b593a10..e5ef81a 100644
  				const packetOrderValidator = new PacketOrderValidator();
  				let droppingGop = false;
  				let warnedAboutDroppedPackets = false;
-@@ -2257,7 +2259,12 @@ export class Conversion {
+@@ -2244,6 +2246,7 @@ export class Conversion {
+ 					}
+ 
+ 					if (packet.timestamp < copyStartPacket.timestamp) {
++						if (strict) throw new InvalidRecordingError('Cannot copy an audio packet before the selected start.');
+ 						continue;
+ 					}
+ 
+@@ -2257,7 +2260,12 @@ export class Conversion {
  					}
  
  					// If packets violate the ordering rule (and would throw in the muxer), drop 'em
@@ -86,7 +103,7 @@ index b593a10..e5ef81a 100644
  
  						if (!warnedAboutDroppedPackets) {
 diff --git a/src/flac/flac-demuxer.ts b/src/flac/flac-demuxer.ts
-index 45b1599..3f95baa 100644
+index 45b1599..cc754d2 100644
 --- a/src/flac/flac-demuxer.ts
 +++ b/src/flac/flac-demuxer.ts
 @@ -6,6 +6,7 @@
@@ -97,24 +114,22 @@ index 45b1599..3f95baa 100644
  import { FlacBlockType, readVorbisComments } from '../codec-data';
  import { Demuxer } from '../demuxer';
  import { Input } from '../input';
-@@ -67,6 +68,16 @@ type NextFlacFrameResult = {
+@@ -67,6 +68,14 @@ type NextFlacFrameResult = {
  	isLastFrame: boolean;
  };
  
-+// RFC 9639 section 9.3. A complete frame, including its stored footer, has a zero remainder.
-+const hasFrameFooter = (bytes: Uint8Array) => {
-+	let crc = 0;
-+	for (const byte of bytes) {
-+		crc ^= byte << 8;
-+		for (let bit = 0; bit < 8; bit++) crc = ((crc << 1) ^ (crc & 0x8000 ? 0x8005 : 0)) & 0xffff;
-+	}
-+	return crc === 0;
-+};
++// RFC 9639 section 9.3. Check the frame including its CRC-16 footer for a zero remainder.
++const CRC16_TABLE = new Uint16Array(256);
++for (let n = 0; n < CRC16_TABLE.length; n++) {
++	let crc = n << 8;
++	for (let bit = 0; bit < 8; bit++) crc = (crc << 1) ^ (crc & 0x8000 ? 0x8005 : 0);
++	CRC16_TABLE[n] = crc;
++}
 +
  export class FlacDemuxer extends Demuxer {
  	reader: Reader;
  
-@@ -106,6 +117,7 @@ export class FlacDemuxer extends Demuxer {
+@@ -106,6 +115,7 @@ export class FlacDemuxer extends Demuxer {
  
  	async readMetadata() {
  		return (this.metadataPromise ??= (async () => {
@@ -122,7 +137,7 @@ index 45b1599..3f95baa 100644
  			// Read all ID3v2 tags at the start of the file
  			let currentPos = 0;
  			while (true) {
-@@ -121,11 +133,13 @@ export class FlacDemuxer extends Demuxer {
+@@ -121,11 +131,13 @@ export class FlacDemuxer extends Demuxer {
  					break;
  				}
  
@@ -140,7 +155,7 @@ index 45b1599..3f95baa 100644
  
  				currentPos = headerSlice.filePos + id3V2Header.size;
  			}
-@@ -221,6 +235,7 @@ export class FlacDemuxer extends Demuxer {
+@@ -221,6 +233,7 @@ export class FlacDemuxer extends Demuxer {
  						break;
  					}
  					case FlacBlockType.VORBIS_COMMENT: {
@@ -148,7 +163,7 @@ index 45b1599..3f95baa 100644
  						// Parse vorbis comment block
  						// https://www.rfc-editor.org/rfc/rfc9639.html#name-vorbis-comment
  						let vorbisCommentBlock = this.reader.requestSlice(
-@@ -243,6 +258,7 @@ export class FlacDemuxer extends Demuxer {
+@@ -243,6 +256,7 @@ export class FlacDemuxer extends Demuxer {
  						break;
  					}
  					case FlacBlockType.PICTURE: {
@@ -156,19 +171,57 @@ index 45b1599..3f95baa 100644
  						// Parse picture block
  						// https://www.rfc-editor.org/rfc/rfc9639.html#name-picture
  						let pictureBlock = this.reader.requestSlice(
-@@ -381,6 +397,11 @@ export class FlacDemuxer extends Demuxer {
+@@ -354,9 +368,10 @@ export class FlacDemuxer extends Demuxer {
+ 		const maximumSliceLength
+ 			= effectiveMaxFrameSize + maximumHeaderLength;
+ 
++		const strict = this.input._formatOptions.flac?.requireCompleteData;
+ 		const slice = await this.reader.requestSliceRange(
+ 			startPos,
+-			minimumHeaderLength,
++			strict ? 1 : minimumHeaderLength, // Distinguish a partial first header from clean EOF.
+ 			maximumSliceLength,
+ 		);
+ 
+@@ -364,12 +379,25 @@ export class FlacDemuxer extends Demuxer {
+ 			return null;
+ 		}
+ 
+-		const frameHeader = this.readFlacFrameHeader(slice);
+-
++		const frameHeader = slice.length >= minimumHeaderLength && this.readFlacFrameHeader(slice);
+ 		if (!frameHeader) {
++			if (strict) throw new InvalidRecordingError('Incomplete or damaged FLAC frame header.');
+ 			return null;
+ 		}
+ 
++		// A payload can mimic a complete next header. Extend the CRC to each candidate only once.
++		const data = strict && readBytes(slice.slice(startPos), slice.length);
++		let checked = 0, crc = 0;
++		const checkFrame = (length: number) => {
++			if (!data) return true;
++			if (length < effectiveMinFrameSize || length > effectiveMaxFrameSize) return false;
++			while (checked < length) {
++				const index = (crc >>> 8) ^ data[checked++]!;
++				crc = ((crc << 8) ^ CRC16_TABLE[index]!) & 0xffff;
++			}
++			return crc === 0;
++		};
++
+ 		// We don't know exactly how long the packet is, we only know the `minimumFrameSize` and `maximumFrameSize`
+ 		// The packet is over if the next 2 bytes are the sync word followed by a valid header
+ 		// or the end of the file is reached
+@@ -381,6 +409,9 @@ export class FlacDemuxer extends Demuxer {
  		while (true) {
  			// Reached end of the file, packet is over
  			if (slice.filePos > slice.end - minimumHeaderLength) {
-+				// A declared sample count alone cannot prove that the final frame arrived intact.
-+				if (this.input._formatOptions.flac?.requireCompleteData
-+					&& !hasFrameFooter(readBytes(slice.slice(startPos), slice.end - startPos))) {
++				if (!checkFrame(slice.length)) {
 +					throw new InvalidRecordingError('Incomplete or damaged FLAC frame.');
 +				}
  				return {
  					num: frameHeader.num,
  					blockSize: frameHeader.blockSize,
-@@ -416,19 +437,16 @@ export class FlacDemuxer extends Demuxer {
+@@ -416,19 +447,15 @@ export class FlacDemuxer extends Demuxer {
  				// https://github.com/Vanilagy/mediabunny/issues/194
  				// Concatenated files that restart their numbering therefore end at the join, which is intended.
  
@@ -184,20 +237,20 @@ index 45b1599..3f95baa 100644
 -					if (nextFrameHeader.num - frameHeader.num !== frameHeader.blockSize) {
 -						slice.filePos = positionBeforeReading;
 -						continue;
+-					}
 +				const step = this.blockingBit === 0 ? 1 : frameHeader.blockSize;
-+				if (nextFrameHeader.num !== frameHeader.num + step) {
-+					if (this.input._formatOptions.flac?.requireCompleteData) {
-+						const frame = slice.slice(startPos, lengthIfNextFlacFrameHeaderIsLegit);
-+						if (hasFrameFooter(readBytes(frame, lengthIfNextFlacFrameHeaderIsLegit))) {
-+							throw new InvalidRecordingError('FLAC frame numbering is discontinuous.');
-+						}
- 					}
++				const consecutive = nextFrameHeader.num === frameHeader.num + step;
++				const complete = checkFrame(lengthIfNextFlacFrameHeaderIsLegit);
++				if (strict && complete && !consecutive) {
++					throw new InvalidRecordingError('FLAC frame numbering is discontinuous.');
++				}
++				if (!complete || !consecutive) {
 +					slice.filePos = positionBeforeReading;
 +					continue;
  				}
  
  				return {
-@@ -546,6 +564,16 @@ export class FlacDemuxer extends Demuxer {
+@@ -546,6 +573,16 @@ export class FlacDemuxer extends Demuxer {
  		assert(this.audioInfo);
  		const startPos = this.lastLoadedPos;
  		const frame = await this.readNextFlacFrame(startPos);
@@ -214,7 +267,7 @@ index 45b1599..3f95baa 100644
  
  		if (!frame) {
  			// Unexpected case, failed to read next FLAC frame
-@@ -554,11 +582,6 @@ export class FlacDemuxer extends Demuxer {
+@@ -554,11 +591,6 @@ export class FlacDemuxer extends Demuxer {
  			return;
  		}
  
@@ -247,7 +300,7 @@ index 798c192..b47dcb4 100644
  	UrlSource,
  	type UrlSourceOptions,
 diff --git a/src/input-format.ts b/src/input-format.ts
-index 915c0c8..fb45000 100644
+index 915c0c8..62f1e0d 100644
 --- a/src/input-format.ts
 +++ b/src/input-format.ts
 @@ -708,6 +708,31 @@ export const HLS_FORMATS: InputFormat[] = [HLS, MP4, QTFF, MP3, ADTS, MPEG_TS];
@@ -255,7 +308,7 @@ index 915c0c8..fb45000 100644
   */
  export type InputFormatOptions = {
 +	flac?: {
-+		/** Require consecutive standalone frames and agreement with a nonzero STREAMINFO sample count. */
++		/** Require intact headers and frame CRCs, consecutive frames and agreement with a nonzero STREAMINFO sample count. */
 +		requireCompleteData?: boolean;
 +		/** Skip descriptive ID3, Vorbis comments and picture blocks. */
 +		skipMetadataTags?: boolean;
@@ -333,7 +386,7 @@ index 915c0c8..fb45000 100644
  			throw new TypeError(`${prefix}.isobmff.resolveKeyId, when provided, must be a function.`);
  		}
 diff --git a/src/input-track.ts b/src/input-track.ts
-index 26dc60d..c6e98b3 100644
+index 26dc60d..84cc13d 100644
 --- a/src/input-track.ts
 +++ b/src/input-track.ts
 @@ -9,12 +9,13 @@
@@ -347,7 +400,7 @@ index 26dc60d..c6e98b3 100644
  	VideoCodec,
  } from './codec';
 -import { determineAudioPacketType, determineVideoPacketType } from './codec-data';
-+import { determineAudioPacketType, determineVideoPacketType, OpusPacketClock } from './codec-data';
++import { determineAudioPacketType, determineVideoPacketType, getOpusPreSkip, OpusPacketClock } from './codec-data';
  import { customAudioDecoders, customVideoDecoders } from './custom-coder';
  import { Input } from './input';
  import { Logging } from './logging';
@@ -390,7 +443,7 @@ index 26dc60d..c6e98b3 100644
 +			const last = await sink.getPacket(Infinity, { metadataOnly: true });
 +			return last !== null && last.duration > 0 && within(last.timestamp + last.duration);
 +		}
-+		const clock = new OpusPacketClock(await this.getTimeResolution());
++		const clock = new OpusPacketClock(await this.getTimeResolution(), getOpusPreSkip(await this.getDecoderConfig()));
 +		let previous: EncodedPacket | undefined;
 +		for await (const packet of sink.packets()) {
 +			if (previous) clock.advance(previous.timestamp, previous.data, packet.timestamp);
@@ -2350,7 +2403,7 @@ index c9891fa..024b14e 100644
  					// instead
  					size = currentCluster.elementEndPos - dataStartPos;
 diff --git a/src/media-sink.ts b/src/media-sink.ts
-index 38827f7..6e0a918 100644
+index 38827f7..d8ce5bc 100644
 --- a/src/media-sink.ts
 +++ b/src/media-sink.ts
 @@ -6,7 +6,9 @@
@@ -2364,10 +2417,12 @@ index 38827f7..6e0a918 100644
  import {
  	addAvcBitstreamRestriction,
  	AvcNalUnitType,
-@@ -21,6 +23,7 @@ import {
+@@ -20,7 +22,8 @@ import {
+ 	iterateAvcNalUnits,
  	iterateHevcNalUnits,
  	parseAvcSps,
- 	parseOpusIdentificationHeader,
+-	parseOpusIdentificationHeader,
++	getOpusPreSkip,
 +	OpusPacketClock,
  	sanitizeHevcPacketForChromium,
  	serializeAvcDecoderConfigurationRecord,
@@ -2422,7 +2477,7 @@ index 38827f7..6e0a918 100644
 +	// Some WebCodecs decoders flatten timestamp gaps. Anchor coded sample
 +	// positions to actual discontinuities, retaining one packet for lookahead.
 +	aacFrameDuration = 0;
-+	opusPreSkip = 0;
++	private opusClock: OpusPacketClock | null;
 +	pendingPacket: EncodedPacket | null = null;
 +	codedTime = 0;
 +	decodedTime = 0;
@@ -2436,15 +2491,21 @@ index 38827f7..6e0a918 100644
  		onError: (error: unknown) => unknown,
  		codec: AudioCodec,
  		decoderConfig: AudioDecoderConfig,
-+		private opusClock: OpusPacketClock | null,
++		opusResolution: number,
  	) {
  		super(onSample, onError);
  
-@@ -2470,6 +2488,10 @@ class AudioDecoderWrapper extends DecoderWrapper<AudioSample> {
- 		const opusPreSkip = codec === 'opus' && decoderConfig.description
- 			? parseOpusIdentificationHeader(toUint8Array(decoderConfig.description)).preSkip / OPUS_SAMPLE_RATE
- 			: 0;
-+		this.opusPreSkip = opusPreSkip;
+@@ -2467,9 +2485,13 @@ class AudioDecoderWrapper extends DecoderWrapper<AudioSample> {
+ 		this.referencePacketIndex = codec === 'vorbis' ? 1 : 0;
+ 
+ 		// WebCodecs impls discards the preskip (correct) but doesn't advance the timestamp (incorrect)
+-		const opusPreSkip = codec === 'opus' && decoderConfig.description
+-			? parseOpusIdentificationHeader(toUint8Array(decoderConfig.description)).preSkip / OPUS_SAMPLE_RATE
+-			: 0;
++		const opusPreSkip = codec === 'opus' ? getOpusPreSkip(decoderConfig) : 0;
++		this.opusClock = opusResolution && opusResolution < OPUS_SAMPLE_RATE
++			? new OpusPacketClock(opusResolution, opusPreSkip)
++			: null;
 +
 +		const aac = codec === 'aac' && getAacLcFrameLayout(decoderConfig);
 +		if (aac) this.aacFrameDuration = aac.frameLength / aac.sampleRate;
@@ -2515,19 +2576,20 @@ index 38827f7..6e0a918 100644
  		if (this.customDecoder) {
  			this.customDecoderQueueSize++;
  			void this.customDecoderCallSerializer
-@@ -2574,6 +2646,23 @@ class AudioDecoderWrapper extends DecoderWrapper<AudioSample> {
+@@ -2574,6 +2646,24 @@ class AudioDecoderWrapper extends DecoderWrapper<AudioSample> {
  		} else {
  			assert(this.decoder);
  
 +			if (this.aacFrameDuration || this.opusClock) {
 +				const opus = this.opusClock?.advance(packet.timestamp, packet.data, this.pendingPacket?.timestamp);
 +				const duration = opus?.duration ?? this.aacFrameDuration;
++				const start = opus?.start ?? packet.timestamp;
 +				if (this.nextPacketTime === null) {
-+					this.decodedTime = this.opusPreSkip;
-+					this.nextPacketTime = packet.timestamp;
-+					this.anchors.push({ position: 0, timestamp: packet.timestamp });
++					this.decodedTime = this.opusClock?.preSkip ?? 0;
++					this.nextPacketTime = start;
++					this.anchors.push({ position: 0, timestamp: start });
 +				} else {
-+					const gap = (opus?.start ?? packet.timestamp) - this.nextPacketTime;
++					const gap = start - this.nextPacketTime;
 +					if (gap > 1e-8) {
 +						this.nextPacketTime += gap;
 +						this.anchors.push({ position: this.codedTime, timestamp: this.nextPacketTime });
@@ -2539,7 +2601,7 @@ index 38827f7..6e0a918 100644
  			if (this.packetsSinceFlush === 0) {
  				this.inputTimestampShift = -packet.timestamp;
  			}
-@@ -2590,7 +2679,13 @@ class AudioDecoderWrapper extends DecoderWrapper<AudioSample> {
+@@ -2590,7 +2680,13 @@ class AudioDecoderWrapper extends DecoderWrapper<AudioSample> {
  		}
  	}
  
@@ -2554,7 +2616,7 @@ index 38827f7..6e0a918 100644
  		if (this.customDecoder) {
  			await this.customDecoderCallSerializer.call(() => this.customDecoder!.flush());
  		} else {
-@@ -2599,6 +2694,11 @@ class AudioDecoderWrapper extends DecoderWrapper<AudioSample> {
+@@ -2599,6 +2695,11 @@ class AudioDecoderWrapper extends DecoderWrapper<AudioSample> {
  		}
  
  		this.currentTimestamp = null;
@@ -2566,7 +2628,7 @@ index 38827f7..6e0a918 100644
  		this.expectedFirstTimestamp = null;
  		this.packetsSinceFlush = 0;
  		this.inputTimestampShift = 0;
-@@ -2631,14 +2731,13 @@ class PcmAudioDecoderWrapper extends DecoderWrapper<AudioSample> {
+@@ -2631,14 +2732,13 @@ class PcmAudioDecoderWrapper extends DecoderWrapper<AudioSample> {
  	outputFormat: 'u8' | 's16' | 's32' | 'f32';
  	writeOutputValue: (view: DataView, byteOffset: number, value: number) => void;
  
@@ -2583,7 +2645,7 @@ index 38827f7..6e0a918 100644
  	) {
  		super(onSample, onError);
  
-@@ -2781,23 +2880,21 @@ class PcmAudioDecoderWrapper extends DecoderWrapper<AudioSample> {
+@@ -2781,23 +2881,21 @@ class PcmAudioDecoderWrapper extends DecoderWrapper<AudioSample> {
  			this.writeOutputValue(outputView, outputIndex, value);
  		}
  
@@ -2615,7 +2677,7 @@ index 38827f7..6e0a918 100644
  			_doNotCopy: true,
  		});
  
-@@ -2805,7 +2902,7 @@ class PcmAudioDecoderWrapper extends DecoderWrapper<AudioSample> {
+@@ -2805,7 +2903,7 @@ class PcmAudioDecoderWrapper extends DecoderWrapper<AudioSample> {
  	}
  
  	async flush() {
@@ -2624,7 +2686,7 @@ index 38827f7..6e0a918 100644
  	}
  
  	close() {
-@@ -2854,9 +2951,11 @@ export class AudioSampleSink extends BaseMediaSampleSink<AudioSample> {
+@@ -2854,9 +2952,10 @@ export class AudioSampleSink extends BaseMediaSampleSink<AudioSample> {
  		assert(codec && decoderConfig);
  
  		if ((PCM_AUDIO_CODECS as readonly string[]).includes(decoderConfig.codec)) {
@@ -2633,8 +2695,7 @@ index 38827f7..6e0a918 100644
  		} else {
 -			return new AudioDecoderWrapper(onSample, onError, codec, decoderConfig);
 +			const clock = codec === 'opus' ? await this._track.getTimeResolution() : 0;
-+			return new AudioDecoderWrapper(onSample, onError, codec, decoderConfig,
-+				clock && clock < OPUS_SAMPLE_RATE ? new OpusPacketClock(clock) : null);
++			return new AudioDecoderWrapper(onSample, onError, codec, decoderConfig, clock);
  		}
  	}
  

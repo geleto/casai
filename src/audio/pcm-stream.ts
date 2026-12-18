@@ -3,7 +3,7 @@ import { ValidationError } from '../errors.js';
 import { monoPcm16, concatAudio } from './pcm-operations.js';
 import { createStreamResampler, resamplePcm16Range } from './pcm-resample.js';
 import type { PcmFormat } from './pcm.js';
-import { pcmFrameSize } from './pcm-format.js';
+import { pcmFrameSize, resampledFrameCount } from './pcm-format.js';
 import { createPcmFrames } from './pcm-frames.js';
 
 /** Keep partial source frames and interpolation lookahead inside the stream's worker. */
@@ -39,7 +39,7 @@ export function createPcmStreamConverter() {
 		const start = Math.min(frames, Math.floor(emitted * ratio));
 		const previousFrames = frames;
 		frames += (bytes?.length ?? 0) / 2;
-		const finalCount = Math.round(frames / ratio);
+		const finalCount = resampledFrameCount(frames, ratio);
 		const end = bytes ? Math.max(emitted, Math.min(finalCount, Math.ceil((frames - 1) / ratio))) : finalCount;
 		const result = new Uint8Array((end - emitted) * 2);
 		// Only positions to the left of the new block need retained samples. Their right neighbor is at most its first sample.

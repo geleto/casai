@@ -83,6 +83,34 @@ async function samples(bytes, form, rate = 48000, strictWave = false, skipMovieT
 
 const fixture = name => readFile(new URL(name, import.meta.url));
 
+for (const [ms, preSkip] of [[20, 312], [2.5, 120]]) {
+  test(`primed WebM Opus keeps the first sample and real pauses with ${ms} ms packets`,
+    { skip: !process.env.CASAI_REVIEW_FFMPEG }, async () => {
+      const ff = (args, input) => execFileSync(process.env.CASAI_REVIEW_FFMPEG, ['-v', 'error', ...args, 'pipe:1'], { input });
+      // Exactly one second of packets including encoder delay, so no final DiscardPadding is needed.
+      const pcm = Buffer.from(Int16Array.from({ length: 48000 - preSkip }, (_, i) => Math.round(21000 * Math.sin(i * 0.21))).buffer);
+      for (const gap of [0, 48, 4800]) {
+        const first = ms === 20 && gap === 48 ? 1 : 5;
+        const shift = `${gap}*gte(N,${first})`;
+        const webm = ff(['-f', 's16le', '-ar', '48000', '-ac', '1', '-i', 'pipe:0', '-c:a', 'libopus', '-frame_duration', String(ms),
+          ...gap ? ['-bsf:a', `setts=pts='PTS+${shift}':dts='DTS+${shift}'`] : [], '-f', 'webm'], pcm);
+        assert.equal(webm.readUInt16LE(webm.indexOf('OpusHead') + 10), preSkip);
+        const reference = ff(['-c:a', 'libopus', '-i', 'pipe:0', '-f', 's16le'], webm);
+        assert.equal(reference.length, pcm.length);
+        const boundary = first * ms * 48 - preSkip;
+        for (const form of ['bytes', 'blob', 'stream']) {
+          const result = await samples(webm, form, 48000, false, true, true);
+          assert.deepEqual([result.start, result.end, result.gaps], [0, pcm.length / 2 + gap, gap ? [[boundary, boundary + gap]] : []]);
+          const actual = Buffer.from(result.pcm, 'base64');
+          assert.equal(actual.length, reference.length);
+          let peak = 0;
+          for (let i = 0; i < actual.length; i += 2) peak = Math.max(peak, Math.abs(actual.readInt16LE(i) - reference.readInt16LE(i)));
+          assert.ok(peak <= 2, `${form} peak PCM16 error ${peak}`);
+        }
+      }
+    });
+}
+
 test('incremental movie metadata retains timing tags past a descriptive leaf larger than the cache', async () => {
   function atom(name, ...parts) {
     const header = Buffer.alloc(8);
@@ -125,8 +153,14 @@ for (const form of ['bytes', 'blob', 'stream']) {
     await assert.rejects(samples(Buffer.concat([webm, Buffer.of(0xa3)]), form, 48000, false, true, true),
       /Incomplete Matroska recording block/);
     const flac = await fixture('browser-spoken.flac');
-    flac[flac.length - 1] ^= 1;
-    await assert.rejects(samples(flac, form, 22050, false, true, true), /Incomplete or damaged FLAC frame/);
+    // Change only a CRC byte, first before frame 24 and then at EOF.
+    const interior = flac.indexOf(Buffer.from('fff8b60818', 'hex'));
+    assert.equal(interior, 58604);
+    for (const end of [interior, flac.length]) {
+      const damaged = Buffer.from(flac);
+      damaged[end - 1] ^= 1;
+      await assert.rejects(samples(damaged, form, 22050, false, true, true), /Incomplete or damaged FLAC frame/);
+    }
     const ogg = await fixture('review-firefox-opus.ogg');
     ogg[ogg.lastIndexOf('OggS') + 7] ^= 2;
     await assert.rejects(samples(ogg, form, 48000, false, true, true), /Invalid Ogg page checksum/);

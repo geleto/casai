@@ -3,7 +3,7 @@ import { readableIterator } from '../runtime/web-input.js';
 import { yieldAudioWork } from './buffer-copy.js';
 import { browserFile } from './browser-file.js';
 import type { PcmFormat } from './pcm.js';
-import { pcmFrameSize } from './pcm-format.js';
+import { pcmFrameSize, resampledFrameCount } from './pcm-format.js';
 import { createPcmFrames } from './pcm-frames.js';
 import { concatAudio, interleaveChannels, monoPcm16, wavHeader } from './pcm-operations.js';
 import { createPcmStreamConverter } from './pcm-stream.js';
@@ -95,7 +95,7 @@ export async function* prepareDecodedAudio(samples: Samples, source: PcmFormat, 
 	const budget = settings.maxPreparedAudioBytes ?? defaultPreparedAudioBytes;
 	const fileLimit = file?.maxBytes ?? budget;
 	function check(frames: number) {
-		const count = Math.round(frames / ratio), bytes = count * targetStride;
+		const count = resampledFrameCount(frames, ratio), bytes = count * targetStride;
 		checkPreparedAudioBytes(bytes, budget);
 		const size = 44 + bytes + (bytes & 1);
 		if (file && size > fileLimit) throw new ValidationError('Prepared WAV exceeds the file byte limit.');

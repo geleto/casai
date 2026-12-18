@@ -1,6 +1,7 @@
 import { ValidationError } from '../errors.js';
 import type { AudioBytes } from '../audio.js';
 import { resamplePcm16Auto, runPcm, streamingPcmWorker } from './pcm-pool.js';
+import { resampledFrameCount } from './pcm-format.js';
 import { yieldAudioWork } from './buffer-copy.js';
 import { inputClaim } from '../runtime/live-input.js';
 export { isPcmSamples, sampleFormat } from './pcm-format.js';
@@ -46,7 +47,7 @@ export async function resamplePcm16(audio: AudioBytes, inputRate: number, output
 	if (bytes.byteLength % 2) throw new ValidationError('PCM16 ends with an incomplete sample.');
 	if (inputRate === outputRate) return bytes;
 	const ratio = inputRate / outputRate;
-	return resamplePcm16Auto(bytes, ratio, Math.round(bytes.byteLength / 2 / ratio), signal, owned);
+	return resamplePcm16Auto(bytes, ratio, resampledFrameCount(bytes.byteLength / 2, ratio), signal, owned);
 }
 
 interface PcmStream<T> { audio: ReadableStream<T>; close?: (reason?: unknown) => Promise<void> }

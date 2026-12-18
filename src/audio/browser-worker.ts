@@ -117,14 +117,16 @@ export async function openBrowserWorker<T extends PrepareAudioSettings>(source: 
 	port.onmessageerror = () => { fail(new Error('Could not read the audio worker response.')); };
 	port.onmessage = ({ data }: MessageEvent<BrowserReply>) => {
 		if ('closed' in data) { stopped.resolve(undefined); return; }
+		if (closing) { if ('failure' in data || data.done) stopped.resolve(undefined); return; }
+		// The decoder can finish the declared audio after a prefetched read has already failed here.
+		if (upload?.failure) { fail(upload.failure.error); return; }
 		if ('failure' in data) {
 			const { name, message, code } = data.failure;
 			const error = name === 'ValidationError' ? new ValidationError(message) : name === 'ConfigError' ? new ConfigError(message)
 				: code !== undefined ? new DOMException(message, name) : name === 'TypeError' ? new TypeError(message) : new Error(message);
-			fail(upload?.failure ? upload.failure.error : error);
+			fail(error);
 			return;
 		}
-		if (closing) { if (data.done) stopped.resolve(undefined); return; }
 		initialized = true;
 		finished = data.done === true;
 		pending?.resolve(data.value); pending = undefined;

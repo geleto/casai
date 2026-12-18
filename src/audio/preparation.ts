@@ -3,7 +3,7 @@ import type { PcmFormat, PcmSourceFormat } from './pcm.js';
 import { type ConfigError, ValidationError } from '../errors.js';
 import type { ConfigValue } from '../types/config.js';
 import { preparedAudioTypes } from './source-evidence.js';
-import { pcmFrameSize, validatePcmLayout } from './pcm-format.js';
+import { pcmFrameSize, resampledFrameCount, validatePcmLayout } from './pcm-format.js';
 
 export type AudioSource = string | URL | SuppliedAudio | ReadableStream<Uint8Array> | AsyncIterable<Uint8Array>;
 export const defaultPreparedAudioBytes = 32 * 1024 * 1024;
@@ -22,7 +22,7 @@ export function pcmRate(target: AudioFormat): number {
 
 export function pcmOutputBytes(inputBytes: number, format: PcmFormat, target?: AudioFormat) {
 	return target
-		? Math.round(inputBytes / pcmFrameSize(format) / (format.sampleRate / pcmRate(target))) * 2
+		? resampledFrameCount(inputBytes / pcmFrameSize(format), format.sampleRate / pcmRate(target)) * 2
 		: 44 + inputBytes + (inputBytes & 1);
 }
 export function checkPcmOutput(inputBytes: number, format: PcmFormat, target: AudioFormat | undefined, limit = defaultPreparedAudioBytes) {

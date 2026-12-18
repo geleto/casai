@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where does the one-second MP3 end?</title>
+<style>body{font:17px/1.55 system-ui;max-width:40em;margin:7vh auto;padding:0 1em}button,input{font:inherit}pre{white-space:pre-wrap}h1{font-size:1.4em}</style>
+<script src="../../../node_modules/mediabunny/dist/bundles/mediabunny.min.cjs"></script>
+<h1>Where does the one-second MP3 end?</h1>
+<p>Choose tone.mp3. Both readings are in frames at 44.1 kHz.</p>
+<input type="file">
+<pre role="status"></pre>
+<script>
+const result = document.querySelector('pre');
+const { Input, BlobSource, MP3 } = Mediabunny;
+
+async function check(file) {
+  const audio = new OfflineAudioContext(1, 1, 44100);
+  const decoded = await audio.decodeAudioData(await file.arrayBuffer());
+  result.textContent = 'Browser playback   ' + decoded.length + ' frames\n';
+
+  const input = new Input({ source: new BlobSource(file), formats: [MP3] });
+  try {
+    const track = await input.getPrimaryAudioTrack();
+    const end = await track.computeDuration();
+    result.textContent += 'computeDuration()   ' + Math.round(end * 44100) + ' frames';
+  } finally {
+    input.dispose();
+  }
+}
+
+document.querySelector('input').onchange = event => {
+  result.textContent = '';
+  check(event.target.files[0]).catch(error => { result.textContent += error.message; });
+};
+</script>
+</html>

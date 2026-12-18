@@ -38,3 +38,8 @@ export function pcmFrameSize(format: PcmFormat): number {
 	validatePcmLayout(format, ValidationError, true);
 	return sampleBytes[format.encoding] * format.channels;
 }
+
+// Budgets and conversion must divide by the same input/output ratio. Multiplying first can round half frames differently.
+export function resampledFrameCount(frames: number, ratio: number): number {
+	return Math.round(frames / ratio);
+}

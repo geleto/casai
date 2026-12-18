@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When does the first WebM packet arrive?</title>
+<style>body{font:17px/1.55 system-ui;max-width:40em;margin:7vh auto;padding:0 1em}button,input{font:inherit}pre{white-space:pre-wrap}h1{font-size:1.4em}</style>
+<script src="../../../node_modules/mediabunny/dist/bundles/mediabunny.min.cjs"></script>
+<h1>When does the first WebM packet arrive?</h1>
+<p>Chrome will record a three-second tone internally. No microphone is used.</p>
+<button>Record tone</button>
+<pre role="status"></pre>
+<script>
+const { Input, BlobSource, ReadableStreamSource, EncodedPacketSink, WEBM } = Mediabunny;
+
+async function firstPacket(source) {
+  const input = new Input({ source, formats: [WEBM] });
+  try {
+    const track = await input.getPrimaryAudioTrack();
+    return await new EncodedPacketSink(track).getFirstPacket();
+  } finally {
+    input.dispose();
+  }
+}
+
+document.querySelector('button').onclick = async function () {
+  this.disabled = true;
+  const audio = new AudioContext();
+  const output = audio.createMediaStreamDestination();
+  const tone = audio.createOscillator();
+  tone.connect(output);
+  tone.start();
+
+  const recorder = new MediaRecorder(output.stream, { mimeType: 'audio/webm;codecs=opus' });
+  const start = performance.now();
+  const log = text => {
+    const seconds = ((performance.now() - start) / 1000).toFixed(1);
+    document.querySelector('pre').textContent += seconds + ' s   ' + text + '\n';
+  };
+
+  let controller;
+  const stream = new ReadableStream({ start(c) { controller = c; } });
+  const live = firstPacket(new ReadableStreamSource(stream)).then(packet => {
+    log('Stream returned ' + packet.data.length + ' bytes');
+    return packet.data;
+  });
+
+  let reference;
+  recorder.start();
+  log('Recording');
+  for (let n = 1; n <= 3; n++) {
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    const chunk = new Promise(resolve => { recorder.ondataavailable = e => resolve(e.data); });
+    if (n < 3) recorder.requestData();
+    else { log('Stopping recorder'); recorder.stop(); }
+    const blob = await chunk;
+    controller.enqueue(new Uint8Array(await blob.arrayBuffer()));
+    log('Chunk ' + n + ' sent to stream');
+    if (n === 1) {
+      const packet = await firstPacket(new BlobSource(blob));
+      reference = packet.data;
+      log('First chunk alone returned ' + packet.data.length + ' bytes');
+    }
+  }
+  controller.close();
+  await audio.close();
+  const data = await live;
+  const equal = data.length === reference.length && data.every((byte, i) => byte === reference[i]);
+  log(equal ? 'Both packets are identical.' : 'The packets differ.');
+};
+</script>
+</html>
