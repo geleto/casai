@@ -2,44 +2,65 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Can the reader see both Ogg recordings?</title>
-<style>body{font:17px/1.55 system-ui;max-width:40em;margin:7vh auto;padding:0 1em}button,input{font:inherit}pre{white-space:pre-wrap}h1{font-size:1.4em}</style>
-<h1>Can the reader see both Ogg recordings?</h1>
-<p>Choose the two Ogg files together. The last line reads them joined end to end.</p>
-<input type="file" multiple>
+<title>Can I read both recordings in one Ogg file?</title>
+<style>
+  body { font: 17px/1.5 system-ui; max-width: 38em; margin: 7vh auto; padding: 0 1em }
+  h1 { font-size: 1.4em }
+  button, input { font: inherit; max-width: 100% }
+  pre { white-space: pre-wrap }
+</style>
+<h1>Can I read both recordings in one Ogg file?</h1>
+<p>In Firefox, select <b>tone.ogg</b> and <b>high.ogg</b> together. The page compares the playback duration with the packet count across all audio tracks.</p>
+<input type="file" multiple aria-label="Select both Ogg files" disabled>
 <pre role="status">Loading Mediabunny 1.66.8 from jsDelivr…</pre>
 <script type="module">
 import { Input, BlobSource, OGG, EncodedPacketSink } from 'https://cdn.jsdelivr.net/npm/mediabunny@1.66.8/dist/bundles/mediabunny.min.mjs';
 
+const picker = document.querySelector('input');
 const result = document.querySelector('pre');
 result.textContent = '';
-
-async function count(file) {
-  const input = new Input({ source: new BlobSource(file), formats: [OGG] });
-  try {
-    let packets = 0;
-    for (const track of await input.getAudioTracks()) {
-      const sink = new EncodedPacketSink(track);
-      packets += (await Array.fromAsync(sink.packets())).length;
-    }
-    return packets;
-  } finally {
-    input.dispose();
-  }
-}
+picker.disabled = false;
 
 async function check(files) {
   if (files.length !== 2) throw new Error('Select both recordings together.');
-  for (const file of files) {
-    result.textContent += file.name + '   ' + await count(file) + ' packets\n';
+  const low = files.find(f => f.name === 'tone.ogg');
+  const high = files.find(f => f.name === 'high.ogg');
+  if (!low || !high) throw new Error('Choose tone.ogg and high.ogg.');
+
+  const audio = new OfflineAudioContext(1, 1, 48000);
+  async function compare(label, file) {
+    const decoded = await audio.decodeAudioData(await file.arrayBuffer());
+    const input = new Input({ source: new BlobSource(file), formats: [OGG] });
+    try {
+      const tracks = await input.getAudioTracks();
+      let count = 0;
+      for (const track of tracks) {
+        const sink = new EncodedPacketSink(track);
+        count += (await Array.fromAsync(sink.packets())).length;
+      }
+      result.textContent += label + '   ' + decoded.duration + ' s   ' + count + ' packets\n';
+    } finally {
+      input.dispose();
+    }
   }
-  const joined = new Blob(files, { type: 'audio/ogg' });
-  result.textContent += 'Joined   ' + await count(joined) + ' packets';
+
+  await compare('Low only     ', low);
+  await compare('High only    ', high);
+  await compare('Low then high', new Blob([low, high], { type: 'audio/ogg' }));
+  await compare('High then low', new Blob([high, low], { type: 'audio/ogg' }));
 }
 
-document.querySelector('input').onchange = event => {
+picker.onchange = async () => {
+  if (!picker.files.length) return;
+  picker.disabled = true;
   result.textContent = '';
-  check(Array.from(event.target.files)).catch(error => { result.textContent += error.message; });
+  try {
+    await check(Array.from(picker.files));
+  } catch (error) {
+    result.textContent += error.message;
+  } finally {
+    picker.disabled = false;
+  }
 };
 </script>
 </html>

@@ -2,36 +2,57 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Where does the one-second MP3 end?</title>
-<style>body{font:17px/1.55 system-ui;max-width:40em;margin:7vh auto;padding:0 1em}button,input{font:inherit}pre{white-space:pre-wrap}h1{font-size:1.4em}</style>
-<h1>Where does the one-second MP3 end?</h1>
-<p>Choose tone.mp3. Both readings are in frames at 44.1 kHz.</p>
-<input type="file">
+<title>Where does a one-second MP3 end?</title>
+<style>
+  body { font: 17px/1.5 system-ui; max-width: 38em; margin: 7vh auto; padding: 0 1em }
+  h1 { font-size: 1.4em }
+  button, input { font: inherit; max-width: 100% }
+  pre { white-space: pre-wrap }
+</style>
+<h1>Where does a one-second MP3 end?</h1>
+<p>Choose <b>tone.mp3</b> in Chrome. Compare the playback length with the end time of the last packet at 44.1 kHz.</p>
+<input type="file" aria-label="Choose tone.mp3" disabled>
 <pre role="status">Loading Mediabunny 1.66.8 from jsDelivr…</pre>
 <script type="module">
-import { Input, BlobSource, MP3 } from 'https://cdn.jsdelivr.net/npm/mediabunny@1.66.8/dist/bundles/mediabunny.min.mjs';
+import { Input, BlobSource, MP3, EncodedPacketSink } from 'https://cdn.jsdelivr.net/npm/mediabunny@1.66.8/dist/bundles/mediabunny.min.mjs';
 
+const picker = document.querySelector('input');
 const result = document.querySelector('pre');
 result.textContent = '';
+picker.disabled = false;
 
 async function check(file) {
   const audio = new OfflineAudioContext(1, 1, 44100);
   const decoded = await audio.decodeAudioData(await file.arrayBuffer());
-  result.textContent = 'Browser playback   ' + decoded.length + ' frames\n';
-
   const input = new Input({ source: new BlobSource(file), formats: [MP3] });
   try {
     const track = await input.getPrimaryAudioTrack();
     const end = await track.computeDuration();
-    result.textContent += 'computeDuration()   ' + Math.round(end * 44100) + ' frames';
+    const last = await new EncodedPacketSink(track).getPacket(Infinity);
+    const frames = Math.round(end * 44100);
+    const packetEnd = Math.round((last.timestamp + last.duration) * 44100);
+    result.textContent = [
+      'decodeAudioData()   ' + decoded.length + ' frames',
+      'Last packet ends at frame ' + packetEnd,
+      'computeDuration()   ' + frames + ' frames (' + end.toFixed(5) + ' s)',
+      'Difference          ' + (frames - decoded.length) + ' frames'
+    ].join('\n');
   } finally {
     input.dispose();
   }
 }
 
-document.querySelector('input').onchange = event => {
+picker.onchange = async () => {
+  if (!picker.files.length) return;
+  picker.disabled = true;
   result.textContent = '';
-  check(event.target.files[0]).catch(error => { result.textContent += error.message; });
+  try {
+    await check(picker.files[0]);
+  } catch (error) {
+    result.textContent += error.message;
+  } finally {
+    picker.disabled = false;
+  }
 };
 </script>
 </html>

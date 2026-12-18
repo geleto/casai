@@ -2,38 +2,60 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Does copying the WebM change its length?</title>
-<style>body{font:17px/1.55 system-ui;max-width:40em;margin:7vh auto;padding:0 1em}button,input{font:inherit}pre{white-space:pre-wrap}h1{font-size:1.4em}</style>
-<h1>Does copying the WebM change its length?</h1>
-<p>Choose opus.webm. The browser decodes the original and the copy at 48 kHz.</p>
-<input type="file">
+<title>Does copying a WebM recording change its length?</title>
+<style>
+  body { font: 17px/1.5 system-ui; max-width: 38em; margin: 7vh auto; padding: 0 1em }
+  h1 { font-size: 1.4em }
+  button, input { font: inherit; max-width: 100% }
+  pre { white-space: pre-wrap }
+</style>
+<h1>Does copying a WebM recording change its length?</h1>
+<p>In Firefox, choose <b>opus.webm</b>. Firefox decodes the original and the copy at 48 kHz.</p>
+<input type="file" aria-label="Choose opus.webm" disabled>
 <pre role="status">Loading Mediabunny 1.66.8 from jsDelivr…</pre>
 <script type="module">
 import { Input, BlobSource, WEBM, WebMOutputFormat, Conversion, BufferTarget, Output } from 'https://cdn.jsdelivr.net/npm/mediabunny@1.66.8/dist/bundles/mediabunny.min.mjs';
 
+const picker = document.querySelector('input');
 const result = document.querySelector('pre');
 result.textContent = '';
+picker.disabled = false;
 
 async function check(file) {
   const audio = new OfflineAudioContext(1, 1, 48000);
   const original = await audio.decodeAudioData(await file.arrayBuffer());
-  result.textContent = 'Original   ' + original.length + ' frames\n';
-
   const input = new Input({ source: new BlobSource(file), formats: [WEBM] });
   try {
     const output = new Output({ format: new WebMOutputFormat(), target: new BufferTarget() });
     const copy = await Conversion.init({ input, output, copy: { mode: 'forced' } });
     await copy.execute();
     const decoded = await audio.decodeAudioData(output.target.buffer);
-    result.textContent += 'Copy   ' + decoded.length + ' frames';
+
+    const extra = decoded.length - original.length;
+    const after = decoded.getChannelData(0);
+    const same = original.getChannelData(0).every((value, i) => value === after[i]);
+    result.textContent = [
+      'Original     ' + original.length + ' frames',
+      'Copy         ' + decoded.length + ' frames',
+      'Difference   ' + extra + ' frames (' + extra / 48 + ' ms)',
+      'All original samples match the start of the copy: ' + same
+    ].join('\n');
   } finally {
     input.dispose();
   }
 }
 
-document.querySelector('input').onchange = event => {
+picker.onchange = async () => {
+  if (!picker.files.length) return;
+  picker.disabled = true;
   result.textContent = '';
-  check(event.target.files[0]).catch(error => { result.textContent += error.message; });
+  try {
+    await check(picker.files[0]);
+  } catch (error) {
+    result.textContent += error.message;
+  } finally {
+    picker.disabled = false;
+  }
 };
 </script>
 </html>

@@ -2,23 +2,28 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>How long is the one-second Opus tone?</title>
-<style>body{font:17px/1.55 system-ui;max-width:40em;margin:7vh auto;padding:0 1em}button,input{font:inherit}pre{white-space:pre-wrap}h1{font-size:1.4em}</style>
-<h1>How long is the one-second Opus tone?</h1>
-<p>Choose tone.ogg. Both decoders use 48 kHz.</p>
-<input type="file">
+<title>Where does a one-second Ogg Opus tone end?</title>
+<style>
+  body { font: 17px/1.5 system-ui; max-width: 38em; margin: 7vh auto; padding: 0 1em }
+  h1 { font-size: 1.4em }
+  button, input { font: inherit; max-width: 100% }
+  pre { white-space: pre-wrap }
+</style>
+<h1>Where does a one-second Ogg Opus tone end?</h1>
+<p>Choose <b>tone.ogg</b> in Chrome. At 48 kHz, one second is 48,000 audio frames.</p>
+<input type="file" aria-label="Choose tone.ogg" disabled>
 <pre role="status">Loading Mediabunny 1.66.8 from jsDelivr…</pre>
 <script type="module">
 import { Input, BlobSource, OGG, AudioSampleSink } from 'https://cdn.jsdelivr.net/npm/mediabunny@1.66.8/dist/bundles/mediabunny.min.mjs';
 
+const picker = document.querySelector('input');
 const result = document.querySelector('pre');
 result.textContent = '';
+picker.disabled = false;
 
 async function check(file) {
   const audio = new OfflineAudioContext(1, 1, 48000);
   const decoded = await audio.decodeAudioData(await file.arrayBuffer());
-  result.textContent = 'Browser   ' + decoded.length + ' frames\n';
-
   const input = new Input({ source: new BlobSource(file), formats: [OGG] });
   try {
     const sink = new AudioSampleSink(await input.getPrimaryAudioTrack());
@@ -27,15 +32,28 @@ async function check(file) {
       frames += sample.numberOfFrames;
       sample.close();
     }
-    result.textContent += 'AudioSampleSink   ' + frames + ' frames';
+    const extra = frames - decoded.length;
+    result.textContent = [
+      'decodeAudioData()   ' + decoded.length + ' frames',
+      'AudioSampleSink     ' + frames + ' frames',
+      'Difference          ' + extra + ' frames (' + extra / 48 + ' ms)'
+    ].join('\n');
   } finally {
     input.dispose();
   }
 }
 
-document.querySelector('input').onchange = event => {
+picker.onchange = async () => {
+  if (!picker.files.length) return;
+  picker.disabled = true;
   result.textContent = '';
-  check(event.target.files[0]).catch(error => { result.textContent += error.message; });
+  try {
+    await check(picker.files[0]);
+  } catch (error) {
+    result.textContent += error.message;
+  } finally {
+    picker.disabled = false;
+  }
 };
 </script>
 </html>

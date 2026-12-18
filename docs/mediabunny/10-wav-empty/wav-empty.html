@@ -2,24 +2,35 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Can a copy finish without any audio samples?</title>
-<style>body{font:17px/1.55 system-ui;max-width:40em;margin:7vh auto;padding:0 1em}button,input{font:inherit}pre{white-space:pre-wrap}h1{font-size:1.4em}</style>
-<h1>Can a copy finish without any audio samples?</h1>
-<p>Choose empty.wav. For comparison, try tone.wav.</p>
-<input type="file">
+<title>Does this WAV contain any audio?</title>
+<style>
+  body { font: 17px/1.5 system-ui; max-width: 38em; margin: 7vh auto; padding: 0 1em }
+  h1 { font-size: 1.4em }
+  button, input { font: inherit; max-width: 100% }
+  pre { white-space: pre-wrap }
+</style>
+<h1>Does this WAV contain any audio?</h1>
+<p>Choose <b>empty.wav</b>, then <b>tone.wav</b>. This example checks for a first packet and tries the copy even if the file is empty.</p>
+<input type="file" aria-label="Choose a WAV file" disabled>
 <pre role="status">Loading Mediabunny 1.66.8 from jsDelivr…</pre>
 <script type="module">
-import { Input, BlobSource, WAVE, Output, WavOutputFormat, BufferTarget, Conversion } from 'https://cdn.jsdelivr.net/npm/mediabunny@1.66.8/dist/bundles/mediabunny.min.mjs';
+import { Input, BlobSource, WAVE, EncodedPacketSink, Output, WavOutputFormat, BufferTarget, Conversion } from 'https://cdn.jsdelivr.net/npm/mediabunny@1.66.8/dist/bundles/mediabunny.min.mjs';
 
+const picker = document.querySelector('input');
 const result = document.querySelector('pre');
 result.textContent = '';
+picker.disabled = false;
 
 async function check(file) {
   const input = new Input({ source: new BlobSource(file), formats: [WAVE] });
   try {
+    const track = await input.getPrimaryAudioTrack();
+    const first = await new EncodedPacketSink(track).getFirstPacket();
+    result.textContent = 'getFirstPacket()   ' + (first === null ? 'null' : first.data.length + ' bytes') + '\n';
+
     const output = new Output({ format: new WavOutputFormat(), target: new BufferTarget() });
     const copy = await Conversion.init({ input, output, copy: { mode: 'forced' } });
-    result.textContent = 'copy.isValid = ' + copy.isValid + '\n';
+    result.textContent += 'copy.isValid       ' + copy.isValid + '\n';
     await copy.execute();
     result.textContent += 'Wrote ' + output.target.buffer.byteLength + ' bytes.';
   } finally {
@@ -27,9 +38,17 @@ async function check(file) {
   }
 }
 
-document.querySelector('input').onchange = event => {
+picker.onchange = async () => {
+  if (!picker.files.length) return;
+  picker.disabled = true;
   result.textContent = '';
-  check(event.target.files[0]).catch(error => { result.textContent += error.message; });
+  try {
+    await check(picker.files[0]);
+  } catch (error) {
+    result.textContent += error.message;
+  } finally {
+    picker.disabled = false;
+  }
 };
 </script>
 </html>

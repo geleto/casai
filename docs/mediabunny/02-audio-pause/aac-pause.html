@@ -3,16 +3,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>When does the AAC recording resume?</title>
-<style>body{font:17px/1.55 system-ui;max-width:40em;margin:7vh auto;padding:0 1em}button,input{font:inherit}pre{white-space:pre-wrap}h1{font-size:1.4em}</style>
+<style>
+  body { font: 17px/1.5 system-ui; max-width: 38em; margin: 7vh auto; padding: 0 1em }
+  h1 { font-size: 1.4em }
+  button, input { font: inherit; max-width: 100% }
+  pre { white-space: pre-wrap }
+</style>
 <h1>When does the AAC recording resume?</h1>
-<p>Choose paused.mp4. Compare the file, the browser decoder and the sink at the first block after the pause (block 32).</p>
-<input type="file">
+<p>In Firefox, choose <b>paused.mp4</b>. Compare the start of the first block after the recorder resumed (block 32).</p>
+<input type="file" aria-label="Choose paused.mp4" disabled>
 <pre role="status">Loading Mediabunny 1.66.8 from jsDelivr…</pre>
 <script type="module">
 import { Input, BlobSource, MP4, EncodedPacketSink, AudioSampleSink } from 'https://cdn.jsdelivr.net/npm/mediabunny@1.66.8/dist/bundles/mediabunny.min.mjs';
 
+const picker = document.querySelector('input');
 const result = document.querySelector('pre');
 result.textContent = '';
+picker.disabled = false;
 
 async function check(file) {
   const input = new Input({ source: new BlobSource(file), formats: [MP4] });
@@ -36,18 +43,35 @@ async function check(file) {
       sink.push(sample.timestamp);
       sample.close();
     }
-    for (const [name, times] of Object.entries({ File: packets, AudioDecoder: browser, AudioSampleSink: sink })) {
-      result.textContent += name + '   ' + (times[31] * 1000).toFixed(2) + ' ms\n';
+    if (packets.length !== 62 || browser.length !== 62 || sink.length !== 62) {
+      throw new Error('Expected 62 audio blocks from paused.mp4.');
     }
+
+    const ms = time => (time * 1000).toFixed(2) + ' ms';
+    result.textContent = [
+      'File (AAC packet)   ' + ms(packets[31]),
+      'AudioDecoder        ' + ms(browser[31]),
+      'AudioSampleSink     ' + ms(sink[31]),
+      '',
+      'Difference between decoder and sink   ' + ms(Math.abs(browser[31] - sink[31]))
+    ].join('\n');
   } finally {
     if (decoder.state !== 'closed') decoder.close();
     input.dispose();
   }
 }
 
-document.querySelector('input').onchange = event => {
+picker.onchange = async () => {
+  if (!picker.files.length) return;
+  picker.disabled = true;
   result.textContent = '';
-  check(event.target.files[0]).catch(error => { result.textContent += error.message; });
+  try {
+    await check(picker.files[0]);
+  } catch (error) {
+    result.textContent += error.message;
+  } finally {
+    picker.disabled = false;
+  }
 };
 </script>
 </html>

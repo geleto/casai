@@ -1,7 +1,14 @@
-# AudioSampleSink returns 648 extra frames for a one-second Ogg Opus tone
+# AudioSampleSink.samples() returns 13.5 ms of padding at the end of an Ogg Opus recording
 
-Casai’s recording tests found extra frames at the end of a Firefox recording. A one-second tone shows the same problem. At 48 kHz, Chrome decodes **48,000 frames** and `AudioSampleSink` returns **48,648**.
+I noticed this while preparing a Firefox recording for speech recognition. Here’s a one-second tone that isolates the [known end-trimming issue](https://github.com/Vanilagy/mediabunny/issues/676#issuecomment-7134447818).
 
-Unzip, open `ogg-opus-end.html` and choose `tone.ogg`. Related to [#676](https://github.com/Vanilagy/mediabunny/issues/676#issuecomment-7134447818).
+Unzip `ogg-opus-end.zip`, open `ogg-opus-end.html` in Chrome and choose `tone.ogg`. The page decodes the same file twice at 48 kHz.
 
-_Mediabunny 1.66.8 · Chrome 158 on Windows · Written and tested by an AI assistant._
+| Decoder | Audio frames | Duration |
+| --- | ---: | ---: |
+| Chrome’s `decodeAudioData()` | 48,000 | 1,000 ms |
+| `AudioSampleSink.samples()` | **48,648** | **1,013.5 ms** |
+
+The last Opus packet contains 960 frames. Only 312 belong to the tone. FFmpeg discards the remaining 648 and agrees with Chrome.
+
+_Mediabunny 1.66.8 · Chrome 158 and FFmpeg 8.1 on Windows 11 · Written and tested with the help of an AI assistant._

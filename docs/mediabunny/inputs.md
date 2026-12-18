@@ -4,7 +4,7 @@ The [live WebM example](01-chrome-webm/chrome-webm.html) records its own tone in
 
 ## Two notes
 
-FFmpeg wrote [two 250 ms notes](02-audio-pause/two-notes.mka) and a [continuous version](02-audio-pause/no-gap.mka). The first file leaves a 100 ms gap in the timestamps. Run `ffmpeg -i two-notes.mka -af ashowinfo -f null -` to see the second note at 0.35 s.
+FFmpeg wrote [two 250 ms notes](02-audio-pause/two-notes.mka) and a [continuous version](02-audio-pause/no-gap.mka). The first file leaves a 100 ms gap in the timestamps. Both tracks have exactly the same 4,000 PCM samples at 8 kHz. Run `ffmpeg -i two-notes.mka -af ashowinfo -f null -` to see two blocks of 2,000 samples with start times of 0 and 0.35 s. Repeat with `no-gap.mka` for 0 and 0.25 s.
 
 ## WebM Opus
 
@@ -26,6 +26,20 @@ ffmpeg -f lavfi -i sine=f=440:r=8000:d=1 -t 0 -c:a pcm_s16le -fflags +bitexact e
 ```
 
 </details>
+
+## Ogg and MP3
+
+Generate [the low note](09-ogg-chain/tone.ogg) and [the high note](09-ogg-chain/high.ogg) separately so they have distinct Ogg stream serial numbers. The low note is also the [one-second end-trim example](06-ogg-opus-end/tone.ogg). FFmpeg can assign new serial numbers each time.
+
+For [tone.mp3](08-mp3-padding/tone.mp3), run `ffmpeg -loglevel debug -i tone.mp3 -f null -` with the file on disk. The decoder skips 1,105 frames at the start and discards 875 at the end. Piping the MP3 into FFmpeg can change how it handles the end padding.
+
+## Longer HTTP check
+
+The [HTTP example](04-mp4-http/mp4-http.mjs) uses the 23,335-byte Chrome file. To repeat the default-cache test with a larger file, run this in the extracted folder and change `./chrome.mp4` to `./long.mp4` in the script. Use `16384` for both chunk boundaries instead of `4096` to match the longer run.
+
+```sh
+ffmpeg -stream_loop 3249 -i chrome.mp4 -c:a copy -movflags empty_moov+frag_keyframe+default_base_moof+skip_trailer -frag_duration 1000000 -f mp4 long.mp4
+```
 
 ## Cover art
 

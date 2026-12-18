@@ -1,9 +1,20 @@
-# Reading the first MP4 packet rewinds a sequential upload to byte zero
+# getFirstPacket() fails on a streamed MP4 when the cover art exceeds the cache
 
-In an upload test for transcription, Mediabunny read a 100 KB header with cover art, then requested byte zero again. With a **64 KiB** cache that read fails. **128 KiB** works.
+I use a 256 KiB cache to keep memory use down while transcribing fragmented MP4 uploads. With a 444 KB cover image, `getPrimaryAudioTrack()` finds the track but **`getFirstPacket()` tries to read the start of the file again**. The stream can’t replay those bytes.
 
-Unzip, open `mp4-header.html` and choose `with-cover.mp4`. With `without-cover.mp4`, both reads return the same 342-byte packet.
+### How to reproduce
 
-Could the reader continue past the header it already parsed?
+Unzip `mp4-header.zip` and open `mp4-header.html` in desktop Chrome. Choose `with-cover.mp4`, then `without-cover.mp4`. The page feeds `ReadableStreamSource` 16 KiB at a time.
 
-_Mediabunny 1.66.8 · Chrome 158 on Windows · Written and tested by an AI assistant._
+The example uses smaller files and caches. Both copies contain the same 62 AAC packets. I used `Conversion` to add a 100 KB JPEG to one of them.
+
+| First audio packet | 64 KiB cache | 128 KiB cache |
+| --- | --- | --- |
+| Without cover | 342 bytes | 342 bytes |
+| With cover | **Cache miss** | 342 bytes |
+
+### Possible cause
+
+The [fragment scan](https://github.com/Vanilagy/mediabunny/blob/4a470008c6ec73c0ae614d7446e84374f78770ac/src/isobmff/isobmff-demuxer.ts#L3842-L3853) starts at byte zero. I expected it to continue after the header it just parsed. Starting there in a local build let me read all 62 packets with the smaller cache.
+
+_Mediabunny 1.66.8 · Chrome 158 on Windows 11 · Written and tested with the help of an AI assistant._

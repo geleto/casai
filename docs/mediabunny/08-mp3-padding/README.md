@@ -1,7 +1,12 @@
-# computeDuration() reports an MP3 end about 20 ms past playback
+# MP3 end padding adds 875 frames to the last packet’s end time
 
-This came up while checking clip lengths for transcription. Chrome decodes a one-second MP3 to **44,100 frames** at 44.1 kHz. `track.computeDuration()` gives **44,975 frames** at the same rate.
+I’m checking how long a clip will play before I send it for transcription. Here’s a one-second MP3 that shows the remaining end padding after the [start-delay fix](https://github.com/Vanilagy/mediabunny/issues/463#issuecomment-6502281997).
 
-Unzip, open `mp3-padding.html` and choose `tone.mp3`. Related to [#463](https://github.com/Vanilagy/mediabunny/issues/463).
+Unzip `mp3-padding.zip`, open `mp3-padding.html` in Chrome and choose `tone.mp3`.
 
-_Mediabunny 1.66.8 · Chrome 158 on Windows · Written and tested by an AI assistant._
+- Chrome’s `decodeAudioData()` returns **44,100 frames** at 44.1 kHz, exactly one second.
+- `track.computeDuration()` returns **1.01984 s**. Adding the timestamp and duration of the last packet gives the same result, equivalent to 44,975 frames.
+
+That matches the [documented meaning of `computeDuration()`](https://mediabunny.dev/api/InputTrack#computeduration). FFmpeg discards exactly those **875 trailing frames** when decoding the file.
+
+_Mediabunny 1.66.8 · Chrome 158 and FFmpeg 8.1 on Windows 11 · Written and tested with the help of an AI assistant._
