@@ -1,5 +1,7 @@
 # How to check for an empty WAV before copying it
 
+**Local check only.** The public API already provides the check we need.
+
 A recording stopped before any samples arrive can still have a valid WAV header. For these files, check for a first packet before calling `copy.execute()`.
 
 ```js

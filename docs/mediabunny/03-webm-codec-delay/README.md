@@ -1,6 +1,6 @@
 # Copying WebM Opus with Conversion makes FFmpeg skip 24 extra samples
 
-I use `Conversion` with `copy: { mode: 'forced' }` to prepare recordings for speech recognition without re-encoding them. I expected the audio to stay intact. All 50 Opus packet payloads match, but **the decoded copy is missing the first 0.5 ms**.
+I copy WebM recordings for speech recognition with `Conversion` and `copy: { mode: 'forced' }`. All 50 Opus packet payloads match the original, but **FFmpeg skips the first 0.5 ms of audio** when it decodes the copy.
 
 ### How to reproduce
 
@@ -9,7 +9,7 @@ Unzip `webm-codec-delay.zip` and run `node webm-codec-delay.mjs` with FFmpeg on 
 - Original and FFmpeg copy — **47,688 samples**, identical.
 - Mediabunny copy — **47,664 samples**. Skip the first 24 samples of the original and the rest matches exactly.
 
-The tone fills 50 packets with no end padding. I used FFmpeg because Chrome and Firefox each report the same length before and after the copy.
+There’s no re-encoding and the tone has no end padding. I used FFmpeg because Chrome and Firefox each report the same length before and after the copy.
 
 ### Possible cause
 

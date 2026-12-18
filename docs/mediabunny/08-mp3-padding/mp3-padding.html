@@ -10,11 +10,11 @@
   pre { white-space: pre-wrap }
 </style>
 <h1>Where does a one-second MP3 end?</h1>
-<p>Choose <b>tone.mp3</b> in Chrome. Compare the playback length with the end time of the last packet at 44.1 kHz.</p>
+<p>Choose <b>tone.mp3</b> in Chrome. Compare the decoded end times at 44.1 kHz. The encoded packet may include padding.</p>
 <input type="file" aria-label="Choose tone.mp3" disabled>
 <pre role="status">Loading Mediabunny 1.66.8 from jsDelivr…</pre>
 <script type="module">
-import { Input, BlobSource, MP3, EncodedPacketSink } from 'https://cdn.jsdelivr.net/npm/mediabunny@1.66.8/dist/bundles/mediabunny.min.mjs';
+import { Input, BlobSource, MP3, EncodedPacketSink, AudioSampleSink } from 'https://cdn.jsdelivr.net/npm/mediabunny@1.66.8/dist/bundles/mediabunny.min.mjs';
 
 const picker = document.querySelector('input');
 const result = document.querySelector('pre');
@@ -27,15 +27,24 @@ async function check(file) {
   const input = new Input({ source: new BlobSource(file), formats: [MP3] });
   try {
     const track = await input.getPrimaryAudioTrack();
+    // The first sample can start before time zero because of MP3 encoder delay.
+    let decodedEnd = 0;
+    for await (const sample of new AudioSampleSink(track).samples()) {
+      decodedEnd = sample.timestamp + sample.duration;
+      sample.close();
+    }
+    const endFrame = Math.round(decodedEnd * 44100);
     const end = await track.computeDuration();
     const last = await new EncodedPacketSink(track).getPacket(Infinity);
     const frames = Math.round(end * 44100);
     const packetEnd = Math.round((last.timestamp + last.duration) * 44100);
     result.textContent = [
-      'decodeAudioData()   ' + decoded.length + ' frames',
+      'decodeAudioData() ends at  ' + decoded.duration.toFixed(5) + ' s (frame ' + decoded.length + ')',
+      'AudioSampleSink ends at    ' + decodedEnd.toFixed(5) + ' s (frame ' + endFrame + ')',
+      'Difference                 ' + (endFrame - decoded.length) + ' frames',
+      '',
       'Last packet ends at frame ' + packetEnd,
-      'computeDuration()   ' + frames + ' frames (' + end.toFixed(5) + ' s)',
-      'Difference          ' + (frames - decoded.length) + ' frames'
+      'computeDuration()   ' + frames + ' frames (' + end.toFixed(5) + ' s)'
     ].join('\n');
   } finally {
     input.dispose();

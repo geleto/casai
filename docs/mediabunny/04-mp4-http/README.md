@@ -1,4 +1,4 @@
-# UrlSource reads the whole MP4 before returning audio when HTTP 200 includes Content-Length
+# UrlSource reads the whole fragmented MP4 before returning audio when HTTP 200 includes Content-Length
 
 I’m converting speech to text as a fragmented MP4 downloads from a server that ignores range requests. When the server includes `Content-Length`, `getPrimaryAudioTrack()` waits for the entire file. **If the start has already been evicted from the cache, `getFirstPacket()` fails.**
 
@@ -15,6 +15,6 @@ Unzip `mp4-http.zip` and run `node mp4-http.mjs`. A local server sends the same 
 
 ### Possible cause
 
-I expected [sequential reading](https://github.com/Vanilagy/mediabunny/issues/457#issuecomment-5204396712) to work either way. The [MP4 reader](https://github.com/Vanilagy/mediabunny/blob/4a470008c6ec73c0ae614d7446e84374f78770ac/src/isobmff/isobmff-demuxer.ts#L502-L508) checks the last four bytes for an index. Skipping that lookup on sequential HTTP responses returned the same first packet after 4 KiB in a local build.
+I expected [sequential reading](https://github.com/Vanilagy/mediabunny/issues/457#issuecomment-5204396712) to work either way. The file has its header at the start and no trailing index (`mfra`). When the size is known, the [MP4 reader](https://github.com/Vanilagy/mediabunny/blob/4a470008c6ec73c0ae614d7446e84374f78770ac/src/isobmff/isobmff-demuxer.ts#L502-L508) checks the last four bytes for that index. Skipping the check on sequential responses returned the same first packet after 4 KiB in a local build.
 
 _Mediabunny 1.66.8 · Node 24 on Windows 11 · Written and tested with the help of an AI assistant._

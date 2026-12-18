@@ -13,11 +13,11 @@ The low note lasts 250 ms. After a 100 ms pause, the high note should start at *
 | With pause | 350 ms | 350 ms | **250 ms** |
 | Without pause | 250 ms | 250 ms | 250 ms |
 
-FFmpeg generated both files with identical PCM samples. I reproduced this in Node without a browser decoder.
+The two files contain identical PCM audio. FFmpeg set different timestamps for the second note. I got the same results in Node without a browser decoder.
 
 ### Possible cause
 
-The sink [smooths out rounding errors](https://github.com/Vanilagy/mediabunny/issues/105#issuecomment-3270622068). The [PCM path](https://github.com/Vanilagy/mediabunny/blob/4a470008c6ec73c0ae614d7446e84374f78770ac/src/media-sink.ts#L2784-L2801) uses a whole audio block as the threshold. With 250 ms blocks, a 249 ms gap disappears and a 250 ms gap survives.
+I understand why the sink [smooths out sub-millisecond rounding errors](https://github.com/Vanilagy/mediabunny/issues/105#issuecomment-3270622068). The [PCM path](https://github.com/Vanilagy/mediabunny/blob/4a470008c6ec73c0ae614d7446e84374f78770ac/src/media-sink.ts#L2784-L2801) uses a whole audio block as the threshold. With 250 ms blocks, a 249 ms gap disappears and a 250 ms gap survives.
 
 <details>
 <summary>The same problem after pausing Chrome’s MediaRecorder</summary>
