@@ -9,7 +9,7 @@ export default function render(options, resources) {
     : has(options, 'run') ? invoke('voiceSupport.run', settings) : invoke('voiceSupport', coded ? context : '');
   return renderExample({ component: 'VoiceAgentBackend', variable: 'voiceSupport', functionName: 'prepareVoiceSupportSession', options, modelType: 'Experimental_RealtimeModel',
     params: has(options, 'webRTC') ? ['offerSdp: string'] : [],
-    description: 'Prepare a browser voice assistant with a realtime model\n// supporting the selected session method.',
+    description: 'Pair this server helper with the AI SDK realtime client in the browser.\n// Choose a model that supports this setup method. Authenticate the user\n// and authorize session setup before calling this function.',
     imports: tools ? ['Function', 'z'] : [],
     setup: tools ? [`const lookupOrder = Function.asTool({
   description: 'Look up an order delivery date.',

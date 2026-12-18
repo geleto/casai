@@ -2159,7 +2159,7 @@ Use this ordinary call for an entire finished recording in a format the provider
 
 For a meeting transcript with speaker labels, choose a transcription model that supports diarization. With the OpenAI diarization model, request `providerOptions: { openai: { responseFormat: 'diarized_json' } }` and read the `speaker` field on entries in `transcript.providerMetadata.openai.segments`. The ElevenLabs file adapter exposes `speaker_id` on entries in `transcript.providerMetadata.elevenlabs.words` when supplied. The common `transcript.segments` carry text and timing. Word-confidence scores depend on the provider and response format. If a model needs speaker labels from a tool, a Function tool can call ordinary Transcriber and return the speaker and text for each segment.
 
-`recordedAudio` contains encoded audio bytes (`Uint8Array`, Buffer or `ArrayBuffer`) or base64 data. With a native HTTP(S) `URL`, the SDK offers the address to an adapter that supports URL transcription. On an ordinary application call, that provider receives the address, including its signed query. Transcription tool execution uses a local SDK download for URL inputs by default. Other adapters and declined URLs use the SDK downloader. To apply local address checks and a byte limit, set `download: createDownload({ maxBytes })`. This selects local downloading even for a URL-capable adapter. If the response has a generic content type, the SDK inspects the bytes. Strings remain encoded data. Outside `.loadsAudio`, a native `URL` cannot be combined with `inputAudioFormat`: URLs use encoded-file execution, while that format selects supplied raw audio. The `download` setting is available only on the encoded-file path. Use `.loadsAudio` for FFmpeg preparation of paths/URLs. The selected provider determines supported formats. The [result](https://ai-sdk.dev/docs/reference/ai-sdk-core/transcribe#returns) retains text, segments, language information, and other available SDK fields.
+`recordedAudio` contains encoded audio bytes (`Uint8Array`, Buffer or `ArrayBuffer`) or base64 data. With a native HTTP(S) `URL`, the SDK offers the address to an adapter that supports URL transcription. On an ordinary application call, that provider receives the address, including its signed query. Transcription tool execution uses a local SDK download for URL inputs by default. Other adapters and declined URLs use the SDK downloader. To apply local address checks and a byte limit, set `download: createDownload({ maxBytes })`. This selects local downloading even for a URL-capable adapter. If the response has a generic content type, the SDK inspects the bytes. Strings remain encoded data. Outside `.loadsAudio`, a native `URL` cannot be combined with `inputAudioFormat`: URLs use encoded-file execution, while that format selects supplied raw audio. The `download` setting is available only on the encoded-file path. Use `.loadsAudio` to prepare an HTTP(S) recording locally in either runtime or to read a file path on Node.js. The selected provider determines supported formats. The [result](https://ai-sdk.dev/docs/reference/ai-sdk-core/transcribe#returns) retains text, segments, language information, and other available SDK fields.
 
 Use `.withScript`, `.withFunction`, or `.loadsScript` to obtain audio before transcription, and `.asTool` to expose the completed operation. Text/template modifiers do not apply to audio payloads. See [SDK transcription](https://ai-sdk.dev/docs/ai-sdk-core/transcription).
 
@@ -2176,7 +2176,9 @@ const transcribeRecording = create.Transcriber.loadsAudio.asTool({
 });
 ```
 
-Install the desired node-av build; no loader setting is required. This example uses a streaming-capable model accepting 24 kHz mono PCM16 and returns a completed transcript. The model invokes the tool with no resource argument. Trusted application calls can override the recording with a path, URL, encoded bytes or a byte stream: `transcribeRecording(uploadedStream)` and `transcribeRecording.run({ audio: uploadedStream })` both select the supplied stream. Your application authorizes the configured resource, including redirects and playlist children. To let a model select a recording for native preparation, expose a Function/Script workflow that resolves an authorized recording ID and calls an ordinary `.loadsAudio` component through `.run({ audio, mediaSettings })`. Source credentials and native options stay in trusted settings. See [media loading](#guide-recorded-audio-and-optional-codecs).
+In the browser, pass a supported recording or an authorized HTTP(S) URL. On Node.js, install `node-av` to prepare recordings, including local files. Neither runtime needs a loader. This example sends 24 kHz mono PCM16 to a streaming-capable model and returns a completed transcript. The model invokes the tool without a resource argument.
+
+Trusted application calls can override the recording with `transcribeRecording(uploadedStream)` or `transcribeRecording.run({ audio: uploadedStream })`. Authorize the source, redirects and any playlist resources. To let a model select a recording, expose a Function or Script that resolves an authorized recording ID and calls an ordinary `.loadsAudio` component. Keep credentials and native options in trusted settings. [Audio sources and formats](#guide-recorded-audio-and-optional-codecs)
 
 For a tool that accepts a public recording URL from the model, transform the string to a URL. Tool execution uses local downloading even on URL-capable models. By default Node checks resolved addresses with a guarded transport. The browser uses SDK URL and redirect checks and its platform transport. To set a smaller limit on Node, add `guarded-fetch` to the application's dependencies and give the custom downloader its own guarded transport. This example caps the file at 20 MiB.
 
@@ -2355,13 +2357,17 @@ When saving to a file, choose an extension matching the actual media type or con
 
 #### Streaming speech
 
-`SpeechGenerator.asStream` speaks a complete string or a native stream of text deltas/parts. Use a streaming-capable speech model; the SDK reports unsupported models. The current OpenAI speech adapter generates complete audio, while the SDK's [streaming speech example](https://ai-sdk.dev/docs/reference/ai-sdk-core/stream-speech) uses ElevenLabs.
+`SpeechGenerator.asStream` needs a [streaming speech model](https://ai-sdk.dev/docs/reference/ai-sdk-core/stream-speech), even for a complete string. This server example streams the agent’s words to ElevenLabs Flash v2.5. Install `@ai-sdk/elevenlabs@3` and set `ELEVENLABS_API_KEY` on the server.
+
+The OpenAI speech adapter supports complete audio generation only. With that adapter, pass the finished text to an ordinary `SpeechGenerator`, for example `await speaker(await reply.output)` for a text agent.
 
 <!-- typecheck: streaming-speech -->
 ```typescript
+import { elevenLabs } from '@ai-sdk/elevenlabs';
+
 const answerer = create.LLMAgent.asStream({ model });
 const say = create.SpeechGenerator.asStream({
-  model: streamingSpeechModel,
+  model: elevenLabs.speech('eleven_flash_v2_5'),
 });
 
 const reply = await answerer('Describe a peaceful mountain scene.');
@@ -2649,7 +2655,7 @@ Use `.withAudio` to return an inherited audio component to ordinary supplied-aud
 
 Casai tracks each stream handed to a component or to native preparation. Handing the same `ReadableStream` to Casai again raises `ValidationError` before another native read or provider request. A failure after handoff still claims that stream; validation, missing-installation and cancellation failures before handoff do not. Supply a fresh stream for another attempt. This identity check does not detect external consumption or every reused iterator, and never buffers or replays the input.
 
-Use `Transcriber.loadsAudio` or `Translator.loadsAudio` for a file path, media URL, encoded `Uint8Array`/`ArrayBuffer` or `ReadableStream<Uint8Array>`. FFmpeg/node-av handles acquisition internally; no loader or public backend binding is configured. A relative path therefore resolves against the process working directory, not a loader root. Every Node.js `.loadsAudio` call requires node-av, including a simple WAV recording. A missing native installation is reported when preparation is requested. Construction does not open media. Source settings live in `mediaSettings`: `track` selects an absolute container stream index, `format` optionally forces an input demuxer, and `options` is an open dictionary of native FFmpeg input options and native-compatible scalar values. Option availability and handling belong to the installed backend. Omit `format` for normal recordings.
+On Node.js, `Transcriber.loadsAudio` and `Translator.loadsAudio` use FFmpeg through `node-av` for file paths, media URLs, supplied recordings and byte streams. No loader or public backend binding is required. A relative path therefore resolves against the process working directory, not a loader root. Every Node.js `.loadsAudio` call requires node-av, including a simple WAV recording. A missing native installation is reported when preparation is requested. Construction does not open media. Source settings live in `mediaSettings`: `track` selects an absolute container stream index, `format` optionally forces an input demuxer, and `options` is an open dictionary of native FFmpeg input options and native-compatible scalar values. Option availability and handling belong to the installed backend. Omit `format` for normal recordings.
 
 FFmpeg probes the content. A path or URL can also provide a filename or response Content-Type. Casai currently passes an uploaded `File` or `Blob` to FFmpeg as bytes, so detection uses its contents. An extensionless recording can work. Stream inspection may read packets or decode frames from other tracks, including video, to discover their metadata. Only the selected audio goes into the prepared output. Compatibility depends on the installed build's demuxers/codecs and the input's ability to seek. A supplied byte stream retains its read-ahead for the same execution and remains forward-only.
 
@@ -2717,7 +2723,9 @@ When an agent invokes `Translator.asTool`, the application receives the audio an
 
 ### Browser voice sessions
 
-Use the AI SDK’s experimental realtime client in the browser and `VoiceAgentBackend` on your server. For a token-based session in React, pass a browser-compatible realtime model and `api: { token: '/api/voice/setup' }` to `experimental_useRealtime` from `@ai-sdk/react`. Call `connect()` when the user starts the conversation and `close()` when it ends. For a model that supports Live WebRTC, point `api.session` at your server’s WebRTC route instead. [AI SDK browser example](https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime)
+For live voice conversations, pair the AI SDK’s experimental realtime client in the browser with `VoiceAgentBackend` on your server. Casai’s [planned `VoiceAgentClient`](#guide-browser-voice-sessions-planned) will add a reusable session factory and state subscriptions.
+
+For a token-based session in React, pass a browser-compatible realtime model and `api: { token: '/api/voice/setup' }` to `experimental_useRealtime` from `@ai-sdk/react`. Call `connect()` when the user starts the conversation and `close()` when it ends. For a model that supports Live WebRTC, point `api.session` at your server’s WebRTC route instead. [AI SDK browser example](https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime)
 
 When a realtime model supplies its own browser transport, pass `api: { provider: '/api/voice/setup' }` and implement the setup route expected by that model. The native session forwards the route, optional capture stream and cancellation signal to the transport. For an application-owned WebSocket relay, use `api.websocket` and optional `api.protocols`.
 

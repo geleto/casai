@@ -8,6 +8,12 @@ The [Phase 6 and 7 framework comparison](phase6-7-langgraph-review.md#what-survi
 
 **December 15, 2026.** The codebase implements all four deliverables. A covers streaming modifiers and tools, B covers native audio preparation, C covers browser audio preparation and D covers input composition. This is the development build after 0.7.0. The [publication checks](#outstanding-release-gates) apply to the next release.
 
+### Browser media and speech examples
+
+**December 18, 2026.** All 15 `.loadsAudio` examples for Config, Transcriber and Translator ran with a file URL in `npm run test:matrix:native`. A separate Chrome check bundled the same generated examples against the browser source and passed a `File` recorded with VP8 video and Opus audio. Each example delivered the same length of non-silent 24 kHz PCM to one mock model call. This checks the examples and the default track on this recording.
+
+The [streaming speech example](matrix/documentation.md#guide-streaming-speech) ran with `@ai-sdk/elevenlabs@3.0.90` and a mock WebSocket. The first audio reached the application while the language model's second text chunk was withheld. With `@ai-sdk/openai@4.0.125`, `openai.speech('tts-1')` rejected streaming before any request. Ordinary `SpeechGenerator` accepted the finished text in one mocked HTTP request. These checks used no live providers.
+
 ### Recording review follow-up
 
 **December 18, 2026.** The [December 15 device run](#browser-and-device-verification) covers the earlier decoder. Repeat Safari, the iOS Simulator and Android Emulator on the next publication candidate. The local browser checks below use Windows. The new [Linux Firefox job](../.github/workflows/browser-audio.yml) still needs a hosted run.

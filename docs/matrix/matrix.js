@@ -262,7 +262,7 @@ export const components = [
   component('VoiceAgentClient', 'Create and control voice conversations in the browser.', {
     description: 'Create independent browser voice sessions from a stateless reusable component. Pass the returned handle between browser Cascada scripts or application callbacks. Each call returns a disconnected session; connect explicitly to start the conversation. Use native microphone, playback, text, audio and tool controls, and subscribe to snapshots to update any framework or plain JavaScript UI.\n\nImport from casai/client. Your application routes pair with VoiceAgentBackend for session setup and private tools, keeping provider API keys and tool executors on the server. Native token, WebRTC and relay options retain their provider and browser restrictions. Share explicitly public typed preferences when useful; do not pass backend configuration to the browser.',
     sourceDefault: null, experimental: 'Uses the experimental AI SDK realtime session interface.',
-    workInProgress: ['Work in progress: VoiceAgentClient browser entry, session factory and state subscriptions.'],
+    workInProgress: ['Work in progress: VoiceAgentClient browser entry, session factory and state subscriptions. For live voice sessions, pair VoiceAgentBackend with the AI SDK realtime client.'],
     groups: [{ ...invocation(), choices: [choice('run', {
       description: 'Create a disconnected session through client.run(settings?), with optional native session-setting overrides.',
       shortDescription: 'Create a session with [`client.run(settings?)`](method:run?option=run).',
@@ -270,7 +270,7 @@ export const components = [
     })] }],
   }),
   component('VoiceAgentBackend', 'Set up realtime voice sessions and execute their tool calls on the server.', {
-    description: 'Set up the server side of a realtime voice conversation with an AI model and execute its tool calls. Configure the model, instructions and tools, then use the setup method supported by the provider: create a short-lived client secret, prepare session configuration or answer a browser WebRTC offer. The browser handles audio capture and playback; your application owns network connections and the conversation lifecycle.\n\nWhen the session supports tools, executeTool validates and runs a registered tool with the incoming call information and trusted server context. Those tools can access private application data and server services.\n\nKeep provider API keys and tool executors on the server. For direct provider connections, the browser receives a short-lived session credential or a WebRTC setup response. Your application server authenticates users and authorizes session creation and tool calls. A session credential authenticates the provider connection; it does not replace these application access checks.',
+    description: 'Set up the server side of a realtime voice conversation with an AI model and execute its tool calls. Configure the model, instructions and tools, then use the setup method supported by the provider: create a short-lived client secret, prepare session configuration or answer a browser WebRTC offer. Pair VoiceAgentBackend with the AI SDK’s realtime client in the browser for microphone capture and playback. Your application owns the connection and conversation lifecycle.\n\nWhen the session supports tools, executeTool validates and runs a registered tool with the incoming call information and trusted server context. Those tools can access private application data and server services.\n\nKeep provider API keys and tool executors on the server. For direct provider connections, the browser receives a short-lived session credential or a WebRTC setup response. Your application server authenticates users and authorizes session creation and tool calls. A session credential authenticates the provider connection; it does not replace these application access checks.',
     descriptionSources: [sdkGuide('36-realtime')],
     resources: ['VoiceAgentBackend.cat', 'VoiceAgentBackend.cas', 'VoiceAgentBackend.txt'], experimental,
     groups: [
@@ -374,9 +374,9 @@ function sourceState(name, selected) {
   return { id: 'source', name: 'Source', kind: current?.id ?? null, affectsReference: true,
     choices: kinds.map(kind => ({ id: kind.id, name: kind.id === 'default' && group.choices.some(choice => choice.id === 'loadText') ? 'Text' : kind.name,
       description: group.choices.find(choice => choice.id === kind.inline)?.description
-        ?? (kind.id === 'audio' ? component.sourceDefault === 'audio' ? 'Supply audio data directly, or enable Load media for a file path or URL.' : choices.loadAudio.description : 'Use the supplied input.') })),
+        ?? (kind.id === 'audio' ? component.sourceDefault === 'audio' ? 'Supply audio directly, or enable Load media to extract or convert a recording.' : choices.loadAudio.description : 'Use the supplied input.') })),
     loads: { id: 'loads', name: current?.id === 'audio' ? 'Load media' : 'Load from file', active: Boolean(current?.loaded && selected.includes(current.loaded)), available: Boolean(current?.loaded && group.choices.some(choice => choice.id === current.loaded)),
-      shortDescription: current?.id === 'audio' ? 'Prepare a recording with [mediaSettings](property:mediaSettings).' : 'Use the configured [loader](property:loader).',
+      shortDescription: current?.id === 'audio' ? 'Extract or convert audio from a recording.' : 'Use the configured [loader](property:loader).',
       description: current?.id === 'audio' ? choices.loadAudio.description : 'Read the source file using the configured loader.' },
     modifier: sourceMode(selected)?.replace(/^load/, 'loads') ?? null,
     description: 'The source property keeps its name; this choice changes how its value is interpreted.',

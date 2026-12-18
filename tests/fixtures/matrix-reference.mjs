@@ -38,7 +38,11 @@ export async function checkReference(examples) {
   assert.match(describeType('(context: PreparedContext) => PromptValue'), /inputSchema/);
   assert.match(describeType('(context: PreparedContext) => PromptValue'), /message object/);
   // These concise expansions must stay equivalent to the actual declarations.
-  for (const [file, alias] of [['src/types/prompt.ts', 'PromptValue'], ['node_modules/@ai-sdk/provider-utils/dist/index.d.ts', 'DataContent']]) {
+  for (const [file, alias] of [
+    ['src/types/prompt.ts', 'PromptValue'],
+    ['src/audio/preparation.ts', 'AudioSource'],
+    ['node_modules/@ai-sdk/provider-utils/dist/index.d.ts', 'DataContent'],
+  ]) {
     const source = ts.createSourceFile(file, await readFile(new URL(file, root), 'utf8'), ts.ScriptTarget.Latest, true);
     const declaration = source.statements.find(node => ts.isTypeAliasDeclaration(node) && node.name.text === alias);
     assert.equal(typeReference[alias].display.replace(/\s/g, ''), declaration.type.getText(source).replace(/\s/g, ''), `${alias}: readable expansion follows its owning declaration`);
@@ -489,7 +493,12 @@ createMatrix('compact');
       assert(loaded.config.operationAlternatives.every(operation => !operation.properties.some(property => property.name === 'download')), 'Source restrictions also apply to operation-specific inventories');
     }
     assert(describe(name, ['loadAudio', 'asStream']).config.properties.mediaSettings);
-    assert.equal(loaded.config.properties.audio.type, 'string | URL | Uint8Array | ArrayBuffer | ReadableStream<Uint8Array>');
+    for (const options of [['loadAudio'], ['loadAudio', 'asStream'], ['loadAudio', 'asTool']]) {
+      const { audio } = describe(name, options).config.properties;
+      assert.equal(audio.type, 'AudioSource');
+      assert.equal(audio.displayType, typeReference.AudioSource.display);
+      assert.match(audio.typeDescription, /File.*Blob.*AudioBuffer/);
+    }
     const direct = describe(name, ['withAudio']);
     assert.equal(direct.form.factory, `${name}.withAudio`);
     assert.equal(direct.form.sourceMode, 'text');

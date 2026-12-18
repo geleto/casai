@@ -68,7 +68,7 @@ function describeProperty(property, spec, { definition, mode, selected, runKeys,
   const sourceTypes = {
     direct: input.direct,
     template: input.template,
-    resource: 'string', media: 'string | URL | Uint8Array | ArrayBuffer | ReadableStream<Uint8Array>', script: 'string',
+    resource: 'string', media: 'AudioSource', script: 'string',
     function: `(context: PreparedContext) => ${input.prepared ?? 'unknown'} | PromiseLike<${input.prepared ?? 'unknown'}>`,
   };
   const requiredAtCreation = !spec.fragment && (definition?.required.includes(name)

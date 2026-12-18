@@ -68,10 +68,13 @@ export async function generate() {
       assert(!Object.hasOwn(example, 'status'));
       assert(!Object.hasOwn(example, 'notice'));
       if (future) assert(example.workInProgress.length, `${example.id}: pending examples need a work-in-progress marker`);
+      if (options.includes('loadAudio')) {
+        assert.match(example.files[0].code, /recording: File \| URL/, `${example.id}: accept a selected file or an authorized URL`);
+      }
       if (options.includes('loadAudio') && options.includes('asTool')) {
         const code = example.files[0].code;
         if (code.includes('inputSchema:')) assert.match(code, /inputSchema: z\.object\(\{\}\)/, `${example.id}: the model cannot supply resource selectors`);
-        assert.match(code, /audio: recordingUrl/, `${example.id}: the application configures the resource`);
+        assert.match(code, /audio: recording,/, `${example.id}: the application configures the resource`);
       }
       if (future) {
         // Check syntax without inventing a planned implementation or declaration.

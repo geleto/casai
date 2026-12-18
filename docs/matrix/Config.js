@@ -1,4 +1,4 @@
-import { has, factory, prepared, source, lookup, literal, multiline, indent } from './shared.js';
+import { has, factory, prepared, source, lookup, literal, multiline, indent, suppliedRecording } from './shared.js';
 
 export default function render(options, resources) {
   if (has(options, 'loadAudio') || has(options, 'withAudio')) return renderAudio(options);
@@ -41,8 +41,9 @@ ${indent(call)}
 }
 
 function renderAudio(options) {
-  const asTool = has(options, 'asTool'), stream = has(options, 'asStream'), loaded = has(options, 'loadAudio');
-  const fields = ['model,', `audio: ${loaded ? 'recordingUrl' : 'pcm24k'},`, "inputAudioFormat: { type: 'audio/pcm', rate: 24000 },", ...(loaded ? ['mediaSettings: {},'] : []),
+  const asTool = has(options, 'asTool'), stream = has(options, 'asStream');
+  const recording = suppliedRecording(options);
+  const fields = ['model,', `audio: ${recording?.audio ?? 'pcm24k'},`, "inputAudioFormat: { type: 'audio/pcm', rate: 24000 },",
     ...(asTool ? ["description: 'Transcribe the available delivery note.',"] : [])];
   const call = asTool ? `const workflow = Script({ tools: { outlet }, script: 'return outlet({})' });
 return await workflow();` : `const result = await outlet();
@@ -56,9 +57,9 @@ import type { TranscriptionModel } from 'ai';
 // This example requires a model with streaming support for 24 kHz mono PCM16.
 export async function shareDeliverySettings(
   model: TranscriptionModel,
-  ${loaded ? 'recordingUrl: URL' : 'pcm24k: Uint8Array'},
+  ${recording?.parameter ?? 'pcm24k: Uint8Array'},
 ) {
-  ${loaded ? '// Install node-av and supply an application-authorized URL,\n  // including trusted child resources.' : '// Supply finite 24 kHz mono PCM16 bytes; no native preparation is needed.'}
+${indent(recording ? '// ' + recording.note : '// Supply finite 24 kHz mono PCM16 bytes.')}
   const shared = ${factory('Config', options)}({
 ${indent(fields.join('\n'), 4)}
   });
