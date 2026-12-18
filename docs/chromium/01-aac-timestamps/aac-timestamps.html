@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Does AudioDecoder keep the pause?</title>
+<style>body{font:17px/1.55 system-ui;max-width:44em;margin:7vh auto;padding:0 1em}input{font:inherit}pre{white-space:pre-wrap}h1{font-size:1.4em}</style>
+<h1>Does AudioDecoder keep the pause?</h1>
+<p>Choose paused.mp4. Packet 32 is the first after the pause. Compare its input and decoded times.</p>
+<input type="file">
+<pre role="status"></pre>
+<script>
+const result = document.querySelector('pre');
+
+// Original packet times (48 kHz), sizes and file positions for packets 22 to 34.
+// Check with ffprobe -v error -select_streams a -show_entries packet=pts,size,pos -of csv=p=0 paused.mp4
+const packets = [
+  [21504, 343,  8713], [22527, 345,  9056], [23550, 344,  9401],
+  [24574, 341,  9745], [25597, 340, 10086], [26623, 343, 10566],
+  [27647, 345, 10909], [28670, 340, 11254], [29693, 340, 11594],
+  [30717, 345, 11934], [32127, 345, 12419], [33150, 376, 12764],
+  [34174, 403, 13140]
+];
+
+async function check(file) {
+  const mp4 = await file.arrayBuffer();
+  if (mp4.byteLength !== 23823) throw Error('Choose the included paused.mp4 recording.');
+  const decoded = [];
+  const decoder = new AudioDecoder({
+    output(frame) {
+      decoded.push({ time: frame.timestamp, frames: frame.numberOfFrames });
+      frame.close();
+    },
+    error(error) { result.textContent = error.message; }
+  });
+  try {
+    // Read the recording's original AAC configuration and packets, unchanged.
+    decoder.configure({ codec: 'mp4a.40.2', sampleRate: 48000,
+      numberOfChannels: 2, description: mp4.slice(625, 627) });
+    for (const [pts, size, pos] of packets) {
+      const timestamp = Math.trunc(pts * 1e6 / 48000);
+      decoder.decode(new EncodedAudioChunk({ type: 'key', timestamp, data: mp4.slice(pos, pos + size) }));
+    }
+    await decoder.flush();
+    if (decoded.length !== packets.length) throw Error('Unexpected output count: ' + decoded.length);
+    result.textContent = 'Packet          Input         Decoded       Frames\n';
+    for (const i of [9, 10, 11]) {
+      const input = (packets[i][0] / 48).toFixed(2);
+      const output = (decoded[i].time / 1000).toFixed(2);
+      result.textContent += (22 + i) + '              ' + input + ' ms     ' + output + ' ms     ' + decoded[i].frames + '\n';
+    }
+  } finally {
+    if (decoder.state !== 'closed') decoder.close();
+  }
+}
+
+document.querySelector('input').onchange = event => {
+  result.textContent = '';
+  check(event.target.files[0]).catch(error => { result.textContent = error.message; });
+};
+</script>
+</html>

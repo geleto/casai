@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can the upload return its first audio packet?</title>
+<style>body{font:17px/1.55 system-ui;max-width:40em;margin:7vh auto;padding:0 1em}button,input{font:inherit}pre{white-space:pre-wrap}h1{font-size:1.4em}</style>
+<h1>Can the upload return its first audio packet?</h1>
+<p>Choose with-cover.mp4, then try without-cover.mp4. Each file is read twice in 16 KiB chunks.</p>
+<input type="file">
+<pre role="status">Loading Mediabunny 1.66.8 from jsDelivr…</pre>
+<script type="module">
+import { Input, ReadableStreamSource, MP4, EncodedPacketSink } from 'https://cdn.jsdelivr.net/npm/mediabunny@1.66.8/dist/bundles/mediabunny.min.mjs';
+
+const result = document.querySelector('pre');
+result.textContent = '';
+
+async function check(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  for (const size of [128, 64]) {
+    let offset = 0;
+    const stream = new ReadableStream({
+      pull(controller) {
+        if (offset >= bytes.length) return controller.close();
+        controller.enqueue(bytes.subarray(offset, offset + 16384));
+        offset += 16384;
+      }
+    });
+    const source = new ReadableStreamSource(stream, { maxCacheSize: size * 1024 });
+    const input = new Input({ source, formats: [MP4] });
+    try {
+      const track = await input.getPrimaryAudioTrack();
+      result.textContent += size + ' KiB cache — found audio track. ';
+      const first = await new EncodedPacketSink(track).getFirstPacket();
+      result.textContent += 'First packet ' + first.data.length + ' bytes.\n';
+    } finally {
+      input.dispose();
+    }
+  }
+}
+
+document.querySelector('input').onchange = event => {
+  result.textContent = '';
+  check(event.target.files[0]).catch(error => { result.textContent += error.message; });
+};
+</script>
+</html>

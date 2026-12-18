@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When does the AAC recording resume?</title>
+<style>body{font:17px/1.55 system-ui;max-width:40em;margin:7vh auto;padding:0 1em}button,input{font:inherit}pre{white-space:pre-wrap}h1{font-size:1.4em}</style>
+<h1>When does the AAC recording resume?</h1>
+<p>Choose paused.mp4. Compare the file, the browser decoder and the sink at the first block after the pause (block 32).</p>
+<input type="file">
+<pre role="status">Loading Mediabunny 1.66.8 from jsDelivr…</pre>
+<script type="module">
+import { Input, BlobSource, MP4, EncodedPacketSink, AudioSampleSink } from 'https://cdn.jsdelivr.net/npm/mediabunny@1.66.8/dist/bundles/mediabunny.min.mjs';
+
+const result = document.querySelector('pre');
+result.textContent = '';
+
+async function check(file) {
+  const input = new Input({ source: new BlobSource(file), formats: [MP4] });
+  const packets = [], browser = [], sink = [];
+  const decoder = new AudioDecoder({
+    output(frame) {
+      browser.push(frame.timestamp / 1e6);
+      frame.close();
+    },
+    error(error) { result.textContent = error.message; }
+  });
+  try {
+    const track = await input.getPrimaryAudioTrack();
+    decoder.configure(await track.getDecoderConfig());
+    for await (const packet of new EncodedPacketSink(track).packets()) {
+      packets.push(packet.timestamp);
+      decoder.decode(packet.toEncodedAudioChunk());
+    }
+    await decoder.flush();
+    for await (const sample of new AudioSampleSink(track).samples()) {
+      sink.push(sample.timestamp);
+      sample.close();
+    }
+    for (const [name, times] of Object.entries({ File: packets, AudioDecoder: browser, AudioSampleSink: sink })) {
+      result.textContent += name + '   ' + (times[31] * 1000).toFixed(2) + ' ms\n';
+    }
+  } finally {
+    if (decoder.state !== 'closed') decoder.close();
+    input.dispose();
+  }
+}
+
+document.querySelector('input').onchange = event => {
+  result.textContent = '';
+  check(event.target.files[0]).catch(error => { result.textContent += error.message; });
+};
+</script>
+</html>
