@@ -79,6 +79,7 @@ async function checkPackage() {
   assert.equal(fs.realpathSync(engineRoot), engineRoot, 'The engine must be installed, not linked to a workspace.');
   const lock = JSON.parse(fs.readFileSync(path.join(temporary, 'package-lock.json'), 'utf8'));
   assert.ok(!lock.packages['node_modules/mediabunny'], 'Casai must include the worker without installing a decoder dependency.');
+  assert.ok(!lock.packages['node_modules/mediabunny-casai'], 'The recorder fork must stay a build dependency.');
   const entry = lock.packages['node_modules/cascada-engine'];
   assert.deepEqual(Object.keys(lock.packages).filter(key => key.endsWith('node_modules/cascada-engine')), ['node_modules/cascada-engine'],
     'Casai and its consumer must share one engine.');
@@ -92,8 +93,11 @@ async function checkPackage() {
   const installed = JSON.parse(fs.readFileSync(path.join(temporary, 'node_modules/casai/package.json'), 'utf8'));
   const decoder = path.join(temporary, 'node_modules/casai', covered);
   assert.equal(installed.license, '(Apache-2.0 AND MPL-2.0)');
-  assert.deepEqual(recorderManifest(decoder), expectedSources, 'Installed decoder sources must exactly match the patched inputs.');
-  assert.equal(JSON.parse(fs.readFileSync(path.join(decoder, 'package.json'), 'utf8')).version, installed.devDependencies.mediabunny);
+  assert.deepEqual(recorderManifest(decoder), expectedSources, 'Installed decoder sources must exactly match the worker inputs.');
+  const selected = JSON.parse(fs.readFileSync(path.join(decoder, 'package.json'), 'utf8'));
+  const linked = fs.lstatSync(path.join(workspace, 'node_modules/mediabunny-casai'), { throwIfNoEntry: false });
+  assert.equal(selected.name, linked?.isSymbolicLink() ? 'mediabunny-casai' : 'mediabunny');
+  assert.equal(selected.version, installed.devDependencies.mediabunny);
   assert.deepEqual(fs.readFileSync(path.join(decoder, 'LICENSE')), fs.readFileSync(path.join(workspace, 'node_modules/mediabunny/LICENSE')));
   assert.equal(installed.dependencies.typescript, undefined);
   assert.equal(installed.dependencies['ts-node'], undefined);

@@ -14,6 +14,28 @@ The [Phase 6 and 7 framework comparison](phase6-7-langgraph-review.md#what-survi
 
 The [streaming speech example](matrix/documentation.md#guide-streaming-speech) ran with `@ai-sdk/elevenlabs@3.0.90` and a mock WebSocket. The first audio reached the application while the language model's second text chunk was withheld. With `@ai-sdk/openai@4.0.125`, `openai.speech('tts-1')` rejected streaming before any request. Ordinary `SpeechGenerator` accepted the finished text in one mocked HTTP request. These checks used no live providers.
 
+### Local Mediabunny fork
+
+**December 18, 2026.** The local `casai` branch starts at [1.66.8](https://github.com/Vanilagy/mediabunny/tree/4a470008c6ec73c0ae614d7446e84374f78770ac). The [worker build](../scripts/build-recording-worker.mjs) uses the linked `mediabunny-casai` sources directly. In a separate build directory without the link, the pinned release plus [snapshot](../vendor/mediabunny/recorder-timing.patch) produced identical worker bytes. The package manifest and modification notice identify the build path. The two source trees and their licenses matched.
+
+The fork's packed archive installed offline and loaded through ESM and CommonJS. The [open-cluster probe](../tests/fixtures/mediabunny-open-cluster-probe.mjs) returned the same 1,286-byte packet before the held tail arrived, both with defaults and with Casai's explicit setting. The original [reports](mediabunny/README.md) still use stock 1.66.8. Separate copies used the packed fork in Chrome 158, Firefox 151 and Node 24 on Windows.
+
+| Cases | Result |
+| --- | --- |
+| 01–02 | Chrome returned the first WebM packet at 1 s, before stop at 3 s. PCM retained the 100 ms pause. Both browsers placed the AAC block at 669.31 ms even though Chrome's raw decoder returned 661.33 ms. |
+| 03, 07 | FFmpeg decoded all 47,688 matching samples and Firefox decoded all 48,000 matching frames. WebM keeps the exact 6.5 ms header delay separate from the rounded block clock and carries over the original end padding. |
+| 04–05 | All four HTTP cases found the track after 4,096 bytes. Both cache sizes returned the 342-byte packet with and without cover art. |
+| 06, 08 | Ogg decoded to 48,000 frames and the Firefox fixture to 64,384. MP3 playback ended at frame 44,100. The last encoded packet still ends at 44,975. |
+| 09–10 | Chained Ogg and empty WAV remain local controls. The worker rejects chained input and checks for a first packet. |
+
+With the worker's strict options, the [integrity cases](../tests/fixtures/mediabunny-integrity-probe.mjs) kept all 62 AAC and 16 Opus packets in each intact file and rejected backward timestamps with logging on or off. A metadata-only stream scan could count a truncated final AAC packet in Chrome, Safari and iOS Safari recordings. Reading the payload rejected all three. Use actual packet reads for integrity checks. Strict reads also rejected partial WebM blocks, bad Ogg checksums and granules, damaged FLAC frames and short WAV data.
+
+Both browsers passed all 31 decoder checks with FFmpeg. The installed Casai archive passed 93 Chrome checks without workspace links or runtime decoder dependencies. Firefox passed 92 checks against source. Each browser skipped two paid calls and three Phase 7 scenarios. The mutation suite caught all ten faults in private copies. Type checks and lint passed on the changed code.
+
+The fork passed 933 Node tests including the ten new recording cases. The nine stream target tests passed in a separate run after a timeout under load. All 19 failures in the Windows server video extension also occurred on the unmodified revision. Casai's stricter copy policy and supported browser formats are unchanged.
+
+For the next release, follow the [decoder plan](streaming-modifiers-plan.md) and [publication checks](#outstanding-release-gates). Rebuild from the registry without a link and repeat the installed-package, browser and device checks on that candidate.
+
 ### Recording review follow-up
 
 **December 18, 2026.** The [December 15 device run](#browser-and-device-verification) covers the earlier decoder. Repeat Safari, the iOS Simulator and Android Emulator on the next publication candidate. The local browser checks below use Windows. The new [Linux Firefox job](../.github/workflows/browser-audio.yml) still needs a hosted run.

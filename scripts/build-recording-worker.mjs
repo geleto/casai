@@ -42,10 +42,8 @@ export async function stageDistribution(source, scratch, workspace = root) {
   }
 }
 
-// Build from a private copy. Neither the installed dependency nor an earlier build is a patch target.
-export async function withRecorderSource(use) {
-  const { devDependencies } = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
-  const pinned = devDependencies.mediabunny;
+// Temporary clean-install fallback until the first mediabunny-casai release.
+async function copyPatchedRelease(source, pinned) {
   const requirement = `The recorder patch requires mediabunny@${pinned}. Run npm ci.`;
   let manifest;
   try {
@@ -61,24 +59,42 @@ export async function withRecorderSource(use) {
   if (!(await readFile(join(vendor, 'NOTICE'), 'utf8')).startsWith(`Mediabunny ${version},`)) {
     throw new Error('Requalify the pinned decoder and update its modification notice.');
   }
+  for (const file of ['src', 'package.json']) await cp(join(upstream, file), join(source, file), { recursive: true });
+  // The upstream npm tarball omits the shared TypeScript files imported by src/.
+  for (const file of ['shared', 'LICENSE', 'NOTICE']) await cp(join(vendor, file), join(source, file), { recursive: true });
+  const changes = parsePatch(await readFile(join(vendor, 'recorder-timing.patch'), 'utf8'));
+  if (!changes.length || changes.some(change => !change.hunks.length)) throw new Error('Empty Mediabunny recorder patch.');
+  for (const change of changes) {
+    const path = /^a\/(src\/[\w/-]+\.ts)$/.exec(change.oldFileName)?.[1];
+    if (!path || change.newFileName !== 'b/' + path) throw new Error('Unexpected recorder patch path.');
+    const file = join(source, path);
+    const modified = applyPatch(await readFile(file, 'utf8'), change);
+    if (modified === false) throw new Error('Mediabunny patch failed for ' + path);
+    await writeFile(file, modified);
+  }
+}
+
+// Only a direct npm link opts this checkout into the local fork. Build and type-check the same private copy.
+export async function withRecorderSource(use) {
+  const { devDependencies } = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
+  const fork = join(root, 'node_modules/mediabunny-casai');
   await mkdir(join(root, '.cache'), { recursive: true });
   const scratch = await mkdtemp(join(root, '.cache/recorder-'));
   if (dirname(resolve(scratch)) !== join(root, '.cache')) throw new Error('Unexpected worker build location.');
   const source = join(scratch, 'mediabunny');
   try {
-    for (const file of ['src', 'package.json']) await cp(join(upstream, file), join(source, file), { recursive: true });
-    // The npm tarball omits the shared TypeScript files imported by src/.
-    for (const file of ['shared', 'tsconfig.json', 'LICENSE', 'NOTICE']) await cp(join(vendor, file), join(source, file), { recursive: true });
-    const changes = parsePatch(await readFile(join(vendor, 'recorder-timing.patch'), 'utf8'));
-    if (!changes.length || changes.some(change => !change.hunks.length)) throw new Error('Empty Mediabunny recorder patch.');
-    for (const change of changes) {
-      const path = /^a\/(src\/[\w/-]+\.ts)$/.exec(change.oldFileName)?.[1];
-      if (!path || change.newFileName !== 'b/' + path) throw new Error('Unexpected recorder patch path.');
-      const file = join(source, path);
-      const modified = applyPatch(await readFile(file, 'utf8'), change);
-      if (modified === false) throw new Error('Mediabunny patch failed for ' + path);
-      await writeFile(file, modified);
+    if (lstatSync(fork, { throwIfNoEntry: false })?.isSymbolicLink()) {
+      const { name, version } = JSON.parse(await readFile(join(fork, 'package.json'), 'utf8'));
+      if (name !== 'mediabunny-casai' || version !== devDependencies.mediabunny) {
+        throw new Error(`Expected a linked mediabunny-casai@${devDependencies.mediabunny}. Requalify the decoder before upgrading.`);
+      }
+      for (const file of ['src', 'shared', 'package.json', 'LICENSE', 'NOTICE']) {
+        await cp(join(fork, file), join(source, file), { recursive: true });
+      }
+    } else {
+      await copyPatchedRelease(source, devDependencies.mediabunny);
     }
+    await cp(join(vendor, 'tsconfig.json'), join(source, 'tsconfig.json'));
     return await use(source, scratch);
   } finally {
     await rm(scratch, { recursive: true, force: true });
