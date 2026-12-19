@@ -124,6 +124,7 @@ The eleven phases separate improvements to existing components from the new Agen
 | 9: Cascada streaming integration | Phase 2 stream infrastructure, Phase 3 for LLMAgent composition, and new Cascada capabilities; not Phases 4/5/6 | Native `stream`/`tstream` channels, live Script returns, Template streaming, runtime kinds, source-order snapshots, and Cascada-owned validation and failure semantics |
 | 10: Async call context and deadlines | Phase 2 invocation conventions, Phase 3 for LLMAgent integration, and Cascada async call context shared with telemetry; not Phase 9 or native abort | Inherit absolute end times and call ancestry implicitly, enforce SDK deadlines at dispatch, and bound Function/Script/Template waits with timeout races; add native interruption when available |
 | 11: Out-of-order streaming | Phase 9 and Cascada's positioned streams (`at()` and positioned views) | Deferred positioned delivery |
+| [Browser model access](browser-model-access-plan.md) (proposed) | Provider transports, application authorization and Phase 5 for realtime setup | Share one browser configuration across providers. Use scoped credentials or proxy an approved operation through the backend. |
 | Future features | Applicable Cascada telemetry reporting and native abort capabilities, building on Phase 10 context | Workflow usage/telemetry APIs and actual engine interruption; see [abort.md](abort.md) and [future.md](future.md) |
 
 ### Design Status
