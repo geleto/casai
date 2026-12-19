@@ -3,13 +3,16 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { tsImport } from 'tsx/esm/api';
 import { pcmWave } from './pcm-recordings.mjs';
 
 const entry = process.argv[2];
 const {
   BufferSource, BufferTarget, Conversion, EncodedPacketSink, FLAC, Input, Logging, LogLevel, MP4,
-  Mp4OutputFormat, OGG, Output, ReadableStreamSource, WAVE, WEBM, WebMOutputFormat,
-} = await import(entry ? pathToFileURL(resolve(entry)).href : 'mediabunny');
+  InvalidRecordingError, Mp4OutputFormat, OGG, Output, ReadableStreamSource, WAVE, WEBM, WebMOutputFormat,
+} = entry
+  ? await import(pathToFileURL(resolve(entry)).href)
+  : await tsImport('../../node_modules/mediabunny-casai/src/index.ts', import.meta.url);
 
 const file = name => readFile(new URL(name, import.meta.url));
 const formats = [FLAC, MP4, OGG, WAVE, WEBM];
@@ -49,7 +52,13 @@ async function copy(name, data, Format) {
       const conversion = await Conversion.init({
         input, output, copy: { mode: 'forced', shiftTolerance: 0, boundaryTolerance: 0 },
       });
-      await conversion.execute();
+      try {
+        await conversion.execute();
+      } catch (error) {
+        if (!InvalidRecordingError || !(error instanceof InvalidRecordingError)) throw error;
+        console.log(name, LogLevel[level], 'copy rejected', error.message);
+        continue;
+      }
       const copied = await packets(new Uint8Array(target.buffer));
       let next = 0;
       const missing = [];

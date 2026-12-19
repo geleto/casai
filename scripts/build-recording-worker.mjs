@@ -1,14 +1,12 @@
-import { applyPatch, parsePatch } from 'diff';
 import { build } from 'esbuild';
-import { cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, rename, rm } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { findPackageJSON } from 'node:module';
 import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const vendor = join(root, 'vendor/mediabunny');
+const fork = join(root, 'node_modules/mediabunny-casai');
 const notice = '/*! Includes modified Mediabunny under the Mozilla Public License 2.0. See dist/vendor/mediabunny/ for source and license. */';
 
 // The package test compares the installed archive with the private pre-bundle snapshot.
@@ -42,59 +40,17 @@ export async function stageDistribution(source, scratch, workspace = root) {
   }
 }
 
-// Temporary clean-install fallback until the first mediabunny-casai release.
-async function copyPatchedRelease(source, pinned) {
-  const requirement = `The recorder patch requires mediabunny@${pinned}. Run npm ci.`;
-  let manifest;
-  try {
-    manifest = findPackageJSON('mediabunny', import.meta.url);
-  } catch (cause) {
-    if (cause.code !== 'ERR_MODULE_NOT_FOUND') throw cause;
-    throw new Error(requirement, { cause });
-  }
-  if (!manifest) throw new Error(requirement);
-  const { name, version } = JSON.parse(await readFile(manifest, 'utf8'));
-  if (name !== 'mediabunny' || version !== pinned) throw new Error(requirement);
-  const upstream = dirname(manifest);
-  if (!(await readFile(join(vendor, 'NOTICE'), 'utf8')).startsWith(`Mediabunny ${version},`)) {
-    throw new Error('Requalify the pinned decoder and update its modification notice.');
-  }
-  for (const file of ['src', 'package.json']) await cp(join(upstream, file), join(source, file), { recursive: true });
-  // The upstream npm tarball omits the shared TypeScript files imported by src/.
-  for (const file of ['shared', 'LICENSE', 'NOTICE']) await cp(join(vendor, file), join(source, file), { recursive: true });
-  const changes = parsePatch(await readFile(join(vendor, 'recorder-timing.patch'), 'utf8'));
-  if (!changes.length || changes.some(change => !change.hunks.length)) throw new Error('Empty Mediabunny recorder patch.');
-  for (const change of changes) {
-    const path = /^a\/(src\/[\w/-]+\.ts)$/.exec(change.oldFileName)?.[1];
-    if (!path || change.newFileName !== 'b/' + path) throw new Error('Unexpected recorder patch path.');
-    const file = join(source, path);
-    const modified = applyPatch(await readFile(file, 'utf8'), change);
-    if (modified === false) throw new Error('Mediabunny patch failed for ' + path);
-    await writeFile(file, modified);
-  }
-}
-
-// Only a direct npm link opts this checkout into the local fork. Build and type-check the same private copy.
+// The GitHub archive and npm link both supply TypeScript. Bundle and ship the same private copy.
 export async function withRecorderSource(use) {
-  const { devDependencies } = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
-  const fork = join(root, 'node_modules/mediabunny-casai');
   await mkdir(join(root, '.cache'), { recursive: true });
   const scratch = await mkdtemp(join(root, '.cache/recorder-'));
   if (dirname(resolve(scratch)) !== join(root, '.cache')) throw new Error('Unexpected worker build location.');
   const source = join(scratch, 'mediabunny');
   try {
-    if (lstatSync(fork, { throwIfNoEntry: false })?.isSymbolicLink()) {
-      const { name, version } = JSON.parse(await readFile(join(fork, 'package.json'), 'utf8'));
-      if (name !== 'mediabunny-casai' || version !== devDependencies.mediabunny) {
-        throw new Error(`Expected a linked mediabunny-casai@${devDependencies.mediabunny}. Requalify the decoder before upgrading.`);
-      }
-      for (const file of ['src', 'shared', 'package.json', 'LICENSE', 'NOTICE']) {
-        await cp(join(fork, file), join(source, file), { recursive: true });
-      }
-    } else {
-      await copyPatchedRelease(source, devDependencies.mediabunny);
+    for (const file of ['src', 'shared', 'package.json', 'LICENSE', 'NOTICE']) {
+      await cp(join(fork, file), join(source, file), { recursive: true });
     }
-    await cp(join(vendor, 'tsconfig.json'), join(source, 'tsconfig.json'));
+    await cp(join(root, 'scripts/tsconfig.mediabunny.json'), join(source, 'tsconfig.json'));
     return await use(source, scratch);
   } finally {
     await rm(scratch, { recursive: true, force: true });
@@ -104,7 +60,7 @@ export async function withRecorderSource(use) {
 export async function buildRecordingWorker(sdkNotice, stage) {
   return withRecorderSource(async (source, scratch) => {
     const result = await build({
-      entryPoints: [join(root, 'scripts/recording-worker.entry.ts')], alias: { mediabunny: join(source, 'src/index.ts') },
+      entryPoints: [join(root, 'scripts/recording-worker.entry.ts')], alias: { 'mediabunny-casai': join(source, 'src/index.ts') },
       bundle: true, minify: true, write: false, platform: 'browser', format: 'iife', target: 'es2022',
       banner: { js: sdkNotice + '\n' + notice },
     });

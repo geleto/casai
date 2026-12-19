@@ -1,7 +1,7 @@
-// Type-checked against the same patched decoder that the worker build bundles.
+// Type-checked against the same fork sources that the worker build bundles.
 import { Input, BufferSource, BlobSource, ReadableStreamSource, UrlSource, AudioSampleSink, EncodedPacketSink, Conversion, Output,
   StreamTarget, WebMOutputFormat, Mp4OutputFormat, WavOutputFormat, MP4, QTFF, WEBM, MATROSKA, OGG, WAVE, FLAC, MP3,
-  PCM_AUDIO_CODECS, UnsupportedInputFormatError, InvalidRecordingError, SourceCacheMissError, Logging, LogLevel, EncodedPacket, type ConversionAudioOptions } from 'mediabunny';
+  PCM_AUDIO_CODECS, UnsupportedInputFormatError, InvalidRecordingError, SourceCacheMissError, Logging, LogLevel, EncodedPacket, type ConversionAudioOptions } from 'mediabunny-casai';
 import { ConfigError, ValidationError } from '../src/errors.js';
 import { browserTargetSupported, prepareDecodedAudio, storageFormats } from '../src/audio/browser-pcm.js';
 import { resampledFrameCount, sampleBytes } from '../src/audio/pcm-format.js';

@@ -7,7 +7,7 @@
 		"lib": ["ES2022", "WebWorker", "WebWorker.Iterable", "WebWorker.AsyncIterable"],
 		"tsBuildInfoFile": "../.cache/recorder.tsbuildinfo",
 		"paths": {
-			"mediabunny": ["../.cache/recorder-types/src/index.d.ts"]
+			"mediabunny-casai": ["../.cache/recorder-types/src/index.d.ts"]
 		}
 	},
 	"references": [{ "path": "../tsconfig.build.json" }],

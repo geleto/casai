@@ -4,24 +4,25 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { withRecorderSource } from '../../scripts/build-recording-worker.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const browser = 'browser-media-contracts.test.mjs', decoder = 'mediabunny-recorders.test.mjs';
-const worker = 'scripts/recording-worker.entry.ts', patch = 'vendor/mediabunny/recorder-timing.patch';
+const worker = 'scripts/recording-worker.entry.ts', fork = 'node_modules/mediabunny-casai';
 export const recorderMutations = [
   ['raw worker selection', 'src/audio/browser-worker.ts', 'if (!layout && sourceFormat)', 'if (false)', browser, 'a code-split consumer'],
   ['container precedence', 'src/audio/browser-input.ts', 'if (preparedContainer(prefix, mime)) return;', '', browser, 'bounded movie and EBML headers'],
   ['validation errors', worker, 'if (error instanceof InvalidRecordingError)', 'if (false)', browser, 'malformed container headers'],
   ['leading delay', worker, 'position ??= first;', 'position ??= originFrame;', browser, 'a late fragment clock'],
   ['mono float conversion', worker, "if (target?.codec === 'pcm_f32le'", "if (channels > 1 && target?.codec === 'pcm_f32le'", browser, 'mono and stereo WAV and FLAC'],
-  ['final block trim', patch, 'sideData.audioDiscardSamples = discarded;', 'sideData.audioDiscardSamples = discarded - 1;', decoder, 'only the final complete Opus block'],
-  ['separate Ogg end', patch, '(end === null && pageEnd < codedEnd)', 'false', browser, 'a lost Ogg page'],
-  ['damaged FLAC frame', patch, 'if (!checkFrame(slice.length))', 'if (false)', decoder, 'strict recorder reads reject partial'],
-  ['stream rewind limit', patch, 'if (start < reached - this._maxCacheSize)', 'if (false)', decoder, 'stream rewind has an inclusive byte limit'],
-  ['short movie box', patch, 'if (strict && !openData)', 'if (false)', decoder, 'strict readers validate incomplete headers'],
+  ['final block trim', fork + '/src/matroska/matroska-demuxer.ts', 'sideData.audioDiscardSamples = discarded;', 'sideData.audioDiscardSamples = discarded - 1;', decoder, 'only the final complete Opus block'],
+  ['separate Ogg end', fork + '/src/ogg/ogg-demuxer.ts', '(end === null && pageEnd < codedEnd)', 'false', browser, 'a lost Ogg page'],
+  ['damaged FLAC frame', fork + '/src/flac/flac-demuxer.ts', 'if (!checkFrame(slice.length))', 'if (false)', decoder, 'strict recorder reads reject partial'],
+  ['stream rewind limit', fork + '/src/source.ts', 'if (start < reached - this._maxCacheSize)', 'if (false)', decoder, 'stream rewind has an inclusive byte limit'],
+  ['short movie box', fork + '/src/isobmff/isobmff-demuxer.ts', 'if (strict && !openData)', 'if (false)', decoder, 'strict readers validate incomplete headers'],
 ];
 
-function verify() {
+async function verify() {
   const filter = new RegExp(process.argv[2] ?? '');
   const selected = recorderMutations.filter(([name]) => filter.test(name));
   assert.ok(selected.length, 'No matching recorder mutations.');
@@ -43,9 +44,11 @@ function verify() {
     assert.equal(result.status, 0, result.stdout + result.stderr);
   }
   try {
-    for (const file of ['src', 'package.json', 'vendor/mediabunny', worker, 'scripts/build-audio-workers.mjs', 'scripts/build-recording-worker.mjs']) {
+    for (const file of ['src', 'package.json', 'scripts/tsconfig.mediabunny.json', worker, 'scripts/build-audio-workers.mjs', 'scripts/build-recording-worker.mjs']) {
       cpSync(join(root, file), join(cwd, file), { recursive: true });
     }
+    // Copy the inputs, never the npm link, so faults cannot reach the developer's fork.
+    await withRecorderSource(source => cpSync(source, join(cwd, fork), { recursive: true }));
     build();
     for (const file of new Set(selected.map(m => m[4]))) {
       run(file, selected.filter(m => m[4] === file).map(m => m[5]).join('|'), false);
@@ -65,4 +68,4 @@ function verify() {
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) verify();
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await verify();

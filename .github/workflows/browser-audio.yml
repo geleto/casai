@@ -10,10 +10,10 @@ on:
       - 'package*.json'
       - 'tsconfig*.json'
       - 'scripts/*worker*'
+      - 'scripts/tsconfig.mediabunny.json'
       - 'scripts/tsconfig.recorder.json'
       - 'src/**'
       - 'tests/fixtures/**'
-      - 'vendor/mediabunny/**'
   push:
     branches: [main]
     paths: *audio-paths

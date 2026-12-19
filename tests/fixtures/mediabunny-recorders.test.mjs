@@ -16,7 +16,7 @@ let server, browser, page;
 before(async () => {
   const entry = process.env.CASAI_MEDIABUNNY_ENTRY ?? 'dist/vendor/mediabunny/src/index.ts';
   const script = await build({ stdin: { contents: `
-    import { Input, BufferSource, BlobSource, ReadableStreamSource, OGG, MP4, QTFF, MATROSKA, WEBM, WAVE, FLAC, AudioSampleSink } from 'mediabunny';
+    import { Input, BufferSource, BlobSource, ReadableStreamSource, OGG, MP4, QTFF, MATROSKA, WEBM, WAVE, FLAC, AudioSampleSink } from 'mediabunny-casai';
     self.onmessage = async ({ data: { bytes, form, strictWave, skipMovieTags, strict } }) => {
       let offset = 0;
       const source = form === 'bytes' ? new BufferSource(bytes) : form === 'blob' ? new BlobSource(new Blob([bytes]))
@@ -41,7 +41,7 @@ before(async () => {
       } catch (error) { postMessage({ error: String(error) }); }
       finally { input.dispose(); }
     };
-  `, resolveDir: process.cwd() }, alias: { mediabunny: resolve(entry) }, bundle: true, write: false, platform: 'browser' });
+  `, resolveDir: process.cwd() }, alias: { 'mediabunny-casai': resolve(entry) }, bundle: true, write: false, platform: 'browser' });
   server = createServer((req, res) => {
     res.setHeader('Content-Type', req.url === '/worker.js' ? 'text/javascript' : 'text/html');
     res.end(req.url === '/worker.js' ? script.outputFiles[0].contents : '<title>Recorder qualification</title>');

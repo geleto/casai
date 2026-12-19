@@ -95,10 +95,13 @@ async function checkPackage() {
   assert.equal(installed.license, '(Apache-2.0 AND MPL-2.0)');
   assert.deepEqual(recorderManifest(decoder), expectedSources, 'Installed decoder sources must exactly match the worker inputs.');
   const selected = JSON.parse(fs.readFileSync(path.join(decoder, 'package.json'), 'utf8'));
-  const linked = fs.lstatSync(path.join(workspace, 'node_modules/mediabunny-casai'), { throwIfNoEntry: false });
-  assert.equal(selected.name, linked?.isSymbolicLink() ? 'mediabunny-casai' : 'mediabunny');
-  assert.equal(selected.version, installed.devDependencies.mediabunny);
-  assert.deepEqual(fs.readFileSync(path.join(decoder, 'LICENSE')), fs.readFileSync(path.join(workspace, 'node_modules/mediabunny/LICENSE')));
+  const fork = path.join(workspace, 'node_modules/mediabunny-casai');
+  const buildLock = JSON.parse(fs.readFileSync(path.join(workspace, 'package-lock.json'), 'utf8'));
+  assert.equal(selected.name, 'mediabunny-casai');
+  assert.equal(selected.version, buildLock.packages['node_modules/mediabunny-casai'].version);
+  for (const file of ['LICENSE', 'NOTICE']) {
+    assert.deepEqual(fs.readFileSync(path.join(decoder, file)), fs.readFileSync(path.join(fork, file)));
+  }
   assert.equal(installed.dependencies.typescript, undefined);
   assert.equal(installed.dependencies['ts-node'], undefined);
   assert.equal(installed.dependencies.zod, undefined);
