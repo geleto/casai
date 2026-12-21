@@ -2845,7 +2845,13 @@ const answer = await liveSupport.createWebRTCSession({
 // Return the native answer to the SDK browser's api.session endpoint.
 ```
 
-`liveModel` is a provider model with the native Live WebRTC capability. The server selects its allowed native delegation/event policy; do not replace it with policy submitted by the browser. For an application-owned WebSocket relay, obtain native connection information and prepared session configuration separately:
+`liveModel` needs native Live WebRTC support. The server chooses the delegation and event policy. With OpenAI GPT-Live, omitted [data channel permissions](https://developers.openai.com/api/reference/resources/live/methods/create) allow all events. Restrict browser commands and received events with `providerOptions.openai.client.dataChannel` at WebRTC setup. Keep the events the SDK and your application need for startup, graceful shutdown and delegation. Never forward browser-supplied policy.
+
+Keep `answer.sessionId` with the authenticated account on the server. The SDP answer supplies connection details. Wait for the SDK's `session-started` event and connected state before treating GPT-Live as ready. Setup returns no usage total.
+
+An optional [server WebSocket](https://developers.openai.com/api/docs/guides/voice-server-controls) can request closure and receive final usage. It also receives copies of audio in both directions, even with a restricted browser data channel. If the browser disconnects first, the server may miss the final usage event.
+
+For an application-owned WebSocket relay, obtain native connection information and prepared session configuration separately.
 
 <!-- typecheck: voice-relay -->
 ```typescript

@@ -124,7 +124,7 @@ The eleven phases separate improvements to existing components from the new Agen
 | 9: Cascada streaming integration | Phase 2 stream infrastructure, Phase 3 for LLMAgent composition, and new Cascada capabilities; not Phases 4/5/6 | Native `stream`/`tstream` channels, live Script returns, Template streaming, runtime kinds, source-order snapshots, and Cascada-owned validation and failure semantics |
 | 10: Async call context and deadlines | Phase 2 invocation conventions, Phase 3 for LLMAgent integration, and Cascada async call context shared with telemetry; not Phase 9 or native abort | Inherit absolute end times and call ancestry implicitly, enforce SDK deadlines at dispatch, and bound Function/Script/Template waits with timeout races; add native interruption when available |
 | 11: Out-of-order streaming | Phase 9 and Cascada's positioned streams (`at()` and positioned views) | Deferred positioned delivery |
-| [Browser model access](browser-model-access-plan.md) (proposed) | Provider transports, application authorization and Phase 5 for realtime setup | Share one browser configuration across providers. Use scoped credentials or proxy an approved operation through the backend. |
+| [Browser model access](browser-model-access-plan.md) (proposed) | Provider transports, application authorization and Phase 5 for realtime setup | Share one browser configuration across providers. Resolve model aliases and apply quotas on the server for proxies, credentials and explicit WebRTC setup. |
 | Future features | Applicable Cascada telemetry reporting and native abort capabilities, building on Phase 10 context | Workflow usage/telemetry APIs and actual engine interruption; see [abort.md](abort.md) and [future.md](future.md) |
 
 ### Design Status
@@ -1416,7 +1416,7 @@ Shared invocation deadlines and automatic nested propagation belong to [Phase 10
 
 Verify native SDK timeout/signal forwarding, original abort reasons, native terminal failures, native message availability/rejection in history, and unchanged configuration. Cooperative JavaScript checks verify explicit forwarding and no later backend dispatch after awaited preparation reports cancellation. Phase 10 verifies inherited end times, async call ancestry, race limits, late-running work, and stream lifetimes. Actual engine interruption tests follow the native capability.
 
-LLMAgent reports its own SDK usage and callbacks. Phase 10 uses the Cascada async call context developed with telemetry to identify parents and nested calls, including calls through ordinary JavaScript. Whole-workflow usage reporting is a separate consumer of that foundation; Casai adds no parallel call tracker. See [future.md](future.md).
+LLMAgent reports its own SDK usage and callbacks. Phase 10 uses the Cascada async call context developed with telemetry to identify parents and nested calls, including calls through ordinary JavaScript. Whole-workflow usage reporting is a separate consumer of that foundation. Casai adds no parallel call tracker. Count each underlying model attempt once and preserve missing usage in workflow totals. [Server quota enforcement](browser-model-access-plan.md#what-a-route-can-guarantee) can proceed independently of this work. See the [SDK and provider findings](model-usage-and-limits-review.md) and [future directions](future.md).
 
 ### Phase 3 Follow-up: Default Step Limit
 
