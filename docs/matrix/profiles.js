@@ -8,7 +8,7 @@ export const matrixProfiles = {
     kinds: ['configuration', 'component'],
     choices: [
       'asTool', 'asStream', 'useTools', 'structured', 'batch', 'topN',
-      'referenceImage', 'count', 'voice', 'wavFile', 'webAudioBuffer', 'channelSamples',
+      'referenceImage', 'count', 'voice', 'viaBackend', 'wavFile', 'webAudioBuffer', 'channelSamples',
       'withText', 'withAudio', 'withTemplate', 'withScript', 'withFunction',
     ],
   },

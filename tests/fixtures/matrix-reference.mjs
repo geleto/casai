@@ -258,7 +258,7 @@ export async function checkReference(examples) {
     assert.deepEqual(target.properties, actualProperties, `${example.id}: used-property metadata matches the displayed code`);
     JSON.stringify(ref); // The web project needs plain portable data.
     // Compile real nested output, not only a hand-authored consumer of the declarations.
-    if (!example.activeOptions.length || example.activeOptions.length === 1 && ['asStream', 'asTool', 'withFunction', 'prepareSession', 'webRTC'].includes(example.activeOptions[0])) {
+    if (!example.activeOptions.length || example.activeOptions.length === 1 && ['asStream', 'asTool', 'withFunction', 'prepareSession', 'webRTC', 'viaBackend'].includes(example.activeOptions[0])) {
       const data = { ...example };
       delete data.url;
       consumerCases.push(`const case${consumerCases.length} = ${JSON.stringify({ schemaVersion: 5, reference: ref, example: data })} satisfies SelectionExport;`);
@@ -335,6 +335,23 @@ createMatrix('compact');
     variant.properties.map(property => property.name).sort().join(','));
   assert.deepEqual(connectionForms.sort(), ['protocols,websocket', 'provider', 'session', 'token']);
   assert.equal(voiceClient.config.properties.onToolCall.descriptionOrigin, 'ai');
+  const namedVoice = describe('VoiceAgentClient', ['viaBackend']);
+  assert.deepEqual(namedVoice.canonical.activeOptions, ['viaBackend']);
+  assert.equal(namedVoice.config.properties.model.origin, 'casai');
+  assert(namedVoice.config.properties.model.required.construction);
+  assert(!namedVoice.config.properties.model.locations.includes('run'));
+  assert(!namedVoice.config.properties.api);
+  assert.deepEqual(namedVoice.result, voiceClient.result);
+  for (const form of [[], ['run']]) {
+    const regular = await render('VoiceAgentClient', form);
+    const named = await render('VoiceAgentClient', ['viaBackend', ...form]);
+    assert.match(regular.files[0].code, /api: \{ token:/);
+    assert.match(named.files[0].code, /viaBackend\(\{ adapters: \[openAIRealtime\] \}\)/);
+    assert.match(named.files[0].code, /model: models\.realtime\('support'\)/);
+    assert.doesNotMatch(named.files[0].code, /\bapi:|await models\./);
+    const invocation = form.length ? 'await voiceSupport.run()' : 'await voiceSupport()';
+    for (const example of [regular, named]) assert(example.files[0].code.includes(invocation));
+  }
   const clientResult = voiceClient.result.shapes[0].properties;
   assert.deepEqual(clientResult.map(property => property.name).sort(), ['onToolCall', 'onEvent', 'onError', 'connect', 'disconnect', 'close', 'sendEvent', 'sendTextMessage', 'sendAudio', 'commitAudio', 'clearAudioBuffer', 'requestResponse', 'cancelResponse', 'addToolOutput', 'startAudioCapture', 'resumeAudioCapture', 'stopAudioCapture', 'stopPlayback', 'resumePlayback', 'dispose', 'getSnapshot', 'subscribe'].sort());
   assert.deepEqual(clientResult.find(property => property.name === 'getSnapshot').details.variants[0].properties.map(property => property.name).sort(), ['status', 'messages', 'events', 'isCapturing', 'isPlaying', 'session'].sort());

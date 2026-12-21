@@ -22,7 +22,7 @@ Then install the provider you want to use. Choose one, or add more as needed:
 
 Each command selects the latest 4.x release of that provider package. The workflow below uses OpenAI; see the [AI SDK provider directory](https://ai-sdk.dev/providers/ai-sdk-providers) for more options.
 
-Use TypeScript 7.0.2 or newer with `strictNullChecks` enabled (normally through `strict: true`). This workflow runs on a Node.js server, where you keep provider credentials and private tools. Browser chat clients call that server. For a browser voice conversation, use the AI SDK’s realtime client with Casai’s `VoiceAgentBackend`. [Audio with and without node-av](#guide-recorded-audio-and-optional-codecs) · [Browser voice sessions](#guide-browser-voice-sessions)
+Use TypeScript 7.0.2 or newer with `strictNullChecks` enabled (normally through `strict: true`). This workflow runs on a Node.js server, where you keep provider credentials and private tools. Browser chat clients call that server. For a browser voice conversation, use the AI SDK’s realtime client with Casai’s `VoiceAgentBackend`. [Audio with and without node-av](#guide-recorded-audio-and-optional-codecs) · [Browser voice sessions](#guide-browser-voice-sessions) · [Planned browser model access](#guide-browser-model-access)
 
 Use ESM imports in your JavaScript or TypeScript application (`"type": "module"` in `package.json`). Run provider calls in your server or Node.js process, with credentials in its environment. For a local example, create `.env`:
 
@@ -2873,7 +2873,7 @@ Text and template modifiers prepare the instructions; script and function modifi
 
 > **Work in progress.** The example below previews the planned `VoiceAgentClient` export from `casai/client`.
 
-Each call will create an independent, disconnected session. A UI will be able to observe that session with `getSnapshot()` and `subscribe()` while browser Cascada scripts use the same handle.
+Each call will create an independent, disconnected session. A UI will be able to observe that session with `getSnapshot()` and `subscribe()` while browser Cascada scripts use the same handle. The example uses a browser model and an explicit `api`. With a [named model](#guide-browser-model-access), only the configuration changes.
 
 <!-- typecheck-skip: voice-agent-client -->
 ```typescript
@@ -3127,6 +3127,42 @@ await localizedChat.run({
 The SDK UI helper passes the same raw context as `options: { language: 'Spanish' }` alongside its conversation. This prepares system instructions without rewriting user, tool, approval, or media messages. For an application that renders new user turns, [separate new input from saved prepared history](#guide-render-only-the-new-message).
 
 For voice interfaces, see [voice session setup](#guide-voiceagentbackend) and the [planned browser client](#guide-browser-voice-sessions-planned). Keep the connection and UI lifecycle with the application; the reusable backend component prepares sessions and executes authorized tools.
+
+<a id="guide-browser-model-access" name="guide-browser-model-access"></a>
+
+#### Use server models in the browser
+
+> **Work in progress.** The proposed `viaBackend()` and `modelBackend()` helpers are still in development.
+
+Give each model a name on the server. The browser uses that name for ordinary calls and streams. Keep permanent provider keys on the server.
+
+| Register in `modelBackend({ authenticate, models })` | Use with `const models = viaBackend()` |
+| --- | --- |
+| `writer: openai.chat('gpt-4o-mini')` | `LLMAgent({ model: models.chat('writer') })` |
+| `narrator: elevenLabs.speech('eleven_flash_v2_5')` | `SpeechGenerator.asStream({ model: models.speechModel('narrator') })` |
+
+The backend checks the signed-in user's access on every call. It can give different users different models under `writer`. Change providers without a browser update when the new model supports the request and its history. If the SDK model is ambiguous, declare its kind once with `narrator: { kind: 'speech', model: customVoice }`.
+
+For editor checks, use `import type { POST } from './backend.js'` and `const models = viaBackend<typeof POST>()`. TypeScript catches calls such as `models.transcriptionModel('narrator')`. The type import adds no server code to the browser.
+
+You can wrap the language model with AI SDK middleware on either side. Register the wrapped model on the server for required checks such as redaction. The browser can pass approved provider options. Server results use the public name and omit provider metadata, warnings and raw diagnostics by default.
+
+Live speech uses the server by default. For direct ElevenLabs speech, import `elevenLabsSpeech` from `casai/client/elevenlabs` and use `viaBackend({ adapters: [elevenLabsSpeech] })`. The server must also allow the full `elevenlabs.tts_websocket` grant. Without the adapter or grant, the same call needs a relay. Set `forceProxy: true` on the server to require it.
+
+For [token voice](#guide-browser-voice-sessions-planned), register `support: { backend: voice, direct: { grant: 'openai.realtime' } }` on the server. Use a configured `VoiceAgentBackend` for `voice`. Only grant this access to users allowed the full scope of the provider credential.
+
+In the browser, import `openAIRealtime` from `casai/client/openai` and set `const models = viaBackend({ adapters: [openAIRealtime] })`. The named model supplies its own setup endpoint.
+
+| Model selection | Client configuration |
+| --- | --- |
+| Browser chooses the model | `const support = VoiceAgentClient({ model: browserModel, api: { token: '/api/voice/setup' } })` |
+| Backend chooses the model for the signed-in user | `const support = VoiceAgentClient({ model: models.realtime('support') })` |
+
+Both forms use the same two awaits. Create a disconnected session with `const session = await support()` or `const session = await support.run()`. Start setup with `await session.connect()`. For a named model, this one authenticated request resolves `support` and returns the temporary credential. Wait for `status === 'connected'` before sending messages.
+
+For Live WebRTC, pair a compatible browser model with `api: models.webrtc('support')`. Both named voice routes require a same-origin session.
+
+To share a quota with server jobs, pass `quotas: budget` to `modelBackend()`. In the job, use `withQuotas(model, budget, { identity: job.owner })` from `casai/server`. It counts language model attempts. Provider requests hidden inside one attempt can cost more than the final result shows.
 
 <a id="guide-sources" name="guide-sources"></a>
 

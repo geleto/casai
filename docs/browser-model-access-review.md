@@ -1,10 +1,16 @@
 # Browser model access feasibility review
 
-**December 19–20, 2026 · Local prototype.** The [design](browser-model-access-plan.md) pairs `viaBackend()` in the browser with `modelBackend()` on the server. The checks below used real Casai components and AI SDK adapters, mocked provider endpoints and a loopback server. No live provider requests were made.
+**December 19–21, 2026 · Local prototypes.** The [design](browser-model-access-plan.md) pairs `viaBackend()` in the browser with `modelBackend()` on the server. The checks below used real Casai components and AI SDK adapters, mocked provider endpoints and loopback servers. No live provider requests were made.
+
+**Current direction.** [Named models](#named-models) are the only planned public model interface for `viaBackend()`. [Named live media](#named-live-media) demonstrates direct and server connections behind one name. [Native forwarding experiments](#native-forwarding-experiments) record the separate provider-factory API, its problems and two working middleware alternatives.
+
+**Historical scope.** The original fixture used provider and operation lists, checked a cookie, treated `speech: true` as consent to issue credentials and returned 501 or 503 for some permanent refusals. Its browser transport hooks, client ID mappings and local budget checks describe earlier experiments. The proposal uses [application identities](#per-user-access), [explicit credential opt-in](browser-model-access-plan.md#direct-credentials) and [non-retryable refusals](#adapter-contracts-and-retries).
 
 The [usage and limits review](model-usage-and-limits-review.md) compares AI SDK 7.0.183 and 7.1.15, tests a shared way to read usage across providers and distinguishes enforceable limits from estimates.
 
 ## What ran
+
+The first three groups of checks concern the earlier forwarding prototype. They establish SDK and transport behavior. Use the [named model checks](#named-models) for the selected design.
 
 Node 24.14.1, Chrome through Playwright 1.61.0, `ai@7.0.183`, `@ai-sdk/openai@4.0.125`, `@ai-sdk/elevenlabs@3.0.90` and `@ai-sdk/gateway@4.0.156`. The isolated server used `httpxy@0.5.6` for forwarding and `ws@8.23.1` for the test peer.
 
@@ -32,10 +38,10 @@ The follow-up checks used in-memory versions of the browser helper and loopback 
 | Endpoint and cookies | Serve the page and API on two ports of the same loopback host. The default and positional paths sent the same-origin session cookie. The second port received the cookie only with `credentials: 'include'`. Chrome issued a CORS preflight. With `'omit'`, even a same-origin request left out the cookie. |
 | Application headers | Run the bearer example against the second port with an application token stub. Construction made zero token calls. Two speech requests received two different bearer tokens. Static headers and a synchronous callback also worked. A rejected callback sent no request. |
 | Native voice setup | Repeat the second-port test with the SDK's `api.token` setup, first with the bearer callback and then with `credentials: 'include'`. The SDK's own requests carried neither the bearer header nor the cookie. Both received 403. The same-origin cookie case above connected. |
-| One provider and model | For each of the three `viaBackend` forms, run the [transcription example](browser-model-access-plan.md#one-provider-two-transports) with one `createOpenAI(access)` instance. Start one file and two live calls together. Each multipart request preserved the 5,804-byte WAV file. The six direct sockets used six distinct test credentials and each delivered 5,760 bytes of PCM intact. The setup requests contained no audio. |
+| One provider and model | For each of the three `viaBackend` forms, run the original file and live transcription trial with one `createOpenAI(access)` instance. Start one file and two live calls together. Each multipart request preserved the 5,804-byte WAV file. The six direct sockets used six distinct test credentials and each delivered 5,760 bytes of PCM intact. The setup requests contained no audio. |
 | Route selection | Disable direct grants on the server and repeat the same live call. The authenticated `httpxy` relay delivered the transcript without another grant. The relay checked a session cookie and the page origin. Denying setup on the next attempt produced no additional socket, grant or proxy retry. |
 
-The transcription socket URL identified the operation. All seven connections supplied the model in the first session update. The test relay accepted the transcription protocol for the fixture. It did not enforce model restrictions on subsequent frames. These checks establish routing and byte preservation. They do not measure when a live provider starts returning text.
+The transcription socket URL identified the operation. All seven connections supplied the model in the first session update. The test relay accepted the transcription protocol for the fixture. It did not enforce model restrictions on subsequent frames. These checks establish routing and byte preservation. The original proxy would require a relay to validate that late selection. The [named protocol](browser-model-access-plan.md#one-provider-two-transports) supplies the name before setup. They do not measure when a live provider starts returning text.
 
 ## Adapter and relay checks
 
@@ -51,9 +57,164 @@ All six revised TypeScript examples passed strict checking with TypeScript 6.0.3
 | Voice setup | Supply a configured `VoiceAgentBackend` to the prototype's `openai.realtime`. Only the authorized automatic call requested a mock client secret. The server's instructions survived an attempted browser override during setup. This does not establish that the provider enforces them during the session. |
 | Bearer relay | Exchange a test bearer header on a second port for a single-use ticket. With capture off, the native OpenAI voice session supplied the ticket through `api.protocols`, sent `session.update` and reached `connected` with a simulated peer. The upgrade carried neither a cookie nor an Authorization header. The peer selected only `casai-relay`. Reuse failed. Two simultaneous sockets presenting a fresh ticket produced one acceptance and one denial in a single process. |
 
+## Adapter contracts and retries
+
+**December 21, 2026.** Run the [offline probe](../tests/fixtures/browser-model-access-probe.mjs) from the repository root with the installed packages above. It uses the existing Casai and SDK APIs. It needs no API key or local prototype.
+
+```powershell
+node --import tsx/esm --conditions=casai-source tests/fixtures/browser-model-access-probe.mjs
+```
+
+| Check | Observed result |
+| --- | --- |
+| Chat retries | Return OpenAI-shaped errors with a short retry hint from the transport behind `LLMAgent`. A 400, 401, 403, 404, 413 or 422 made one attempt. A 408, 409, 429, 500, 501, 502 or 503 made **three attempts in total**. This tested the default chat path. Socket and native session setup have separate error handling. |
+| Voice secret | Call `experimental_realtime.getToken` with input transcription enabled. The captured request to `/v1/realtime/client_secrets` still used `session.type: 'realtime'`. The [provider's separate transcription configuration](https://developers.openai.com/api/reference/resources/realtime/subresources/client_secrets/methods/create) needs its own issuance and scope checks. |
+| SDK token request | Use `Experimental_AbstractRealtimeSession` with capture disabled. Point two token URLs at a loopback handler returning 403. Both sent `{ sessionConfig: {} }`. The URL held exactly one name, including a round trip for `voice & sales/+?=`. Neither denial requested a provider credential. |
+| Token startup order | Constructing the SDK session made no request. Connecting sent one POST to `/api/ai?op=voice&model=support`. The session's `getWebSocketConfig` read the selected ID from the mock response before the fake socket opened. The first `session.update` used `gpt-realtime`. See the [concurrent browser checks](#token-voice-model-ids). |
+| File ordering | Move the original OpenAI `File` after the text fields in a fresh `FormData` before serialization. The same file object was reused. Both `languages[]` values, their order, file name, type and bytes survived a multipart round trip. |
+| Model and asset requests | The OpenAI image adapter sent a supplied asset URL to the configured fetch hook first. The probe rejected it before any network access. ElevenLabs used distinct voice paths for timestamps and streaming. The socket URL carried the model, output format, inactivity timeout and alignment setting. The pending test socket received no real credential. |
+| Node Fetch | Withhold the upload tail until a loopback server reads the prefix. Native Fetch with `duplex: 'half'` delivered both parts in order. With `redirect: 'error'`, a 307 never reached the second destination. Cancelling during output closed the server response. |
+
+Two separate Chrome 158 checks used a stand-in browser helper. Sending the file last preserved the same bytes and options. Manually appending another model after the file produced 400. The loopback server buffered the form, so this does not prove early rejection during streaming. The helper can control order before serialization. An intermediary must preserve [submitted field order](https://www.rfc-editor.org/rfc/rfc7578.html#section-5.2).
+
+An earlier forwarding check constructed OpenAI, Anthropic and ElevenLabs providers with the settings object and a spread copy. Non-enumerable helpers stayed dormant. Calling `realtime(name)` or `webrtc(name)` rejected custom headers, a different origin and omitted cookies without evaluating the header callback. Same-origin setup accepted explicit `credentials: 'include'`. Chrome also repeated both token POSTs against a same-origin loopback handler, which saw the page origin and no helper marker. The handler returned 403 before any provider connection. This established URL encoding and cookie behavior only.
+
+### Token voice model IDs
+
+**December 21 · Node and Chrome 158.** The offline probe gave `openai.experimental_realtime('support')` a mock connection URL ending in `?model=gpt-realtime`. The adapter used that URL but serialized `session.model: 'support'` in `session.update`. Constructing the browser model with the resolved ID fixed the mismatch. The [OpenAI event reference](https://developers.openai.com/api/reference/resources/realtime/client-events) excludes model changes in session updates.
+
+Adding an ID to the response does not change the browser's existing model. The [SDK setup](#adapter-contracts-and-retries) consumes the token, URL, expiry and tools. We tried three ways to preserve aliases.
+
+**Selected · One request with a model per session.** In the [planned API](browser-model-access-plan.md#token-voice), `models.realtime('support')` immediately returns a reusable handle that supplies the token endpoint to `VoiceAgentClient`. Type checks with stand-ins rejected a second `api` on the factory or its `.run()` call and kept the native SDK form available. The matrix checks syntax and configuration for both forms, including `.run()`. It marks all four examples as planned.
+
+The installed SDK reads transport capabilities at construction. For token WebSockets it calls `getWebSocketConfig({ token, url })` after authenticated setup and before creating the socket or serializing the first event. The OpenAI URL already includes the server's actual `model`. A local `VoiceAgentClient` stand-in created a fresh adapter for each disconnected session. Its synchronous configuration hook checked the URL and created `openai.experimental_realtime(id, { api: 'realtime' })`. It delegated socket configuration, parsing and serialization to that model. No event rewrite or separate ID lookup was needed. Application commands still need a connected session.
+
+With Chrome 158, repeat against browser SDK 7.0.183 and 7.1.15 and their [corresponding OpenAI adapters](model-usage-and-limits-review.md#reproduction). Use the installed `VoiceAgentBackend.run()`, mocked secret issuer, application cookie and a local socket peer. Substitute only the provider origin for loopback, disable microphone capture and record the requested IDs and outgoing frames.
+
+| Check | Observed result on both browser stacks |
+| --- | --- |
+| Create three sessions from one `support` handle | All three were disconnected. No setup POST, secret or provider connection. |
+| Hold A's setup response, connect B to a different target, then release A | B and A opened in that order. First and later updates matched each socket's actual model. |
+| Reconnect A after switching its target to C | A used C. The still-open B kept its original ID. |
+| Deny access or force proxying, then test duplicate IDs, a different origin and a missing ID | Neither 403 reached the issuer. Invalid responses opened no socket. Issuance may already have occurred for a bad response. |
+| Hold a credential past the 500 ms startup timeout, reconnect, then release the old response | Only the new socket opened. The late response could not change its model. |
+
+Four successful connections delivered four distinct mock credentials on their intended sockets. The socket peer received no application cookie or authorization header. All four `session.created` events reached the client, and both live handles reported connected status after recovery. The adapter and native options passed strict TypeScript 7.0.2 checks in both optional-property modes. These checks depend on the OpenAI URL shape and the SDK's hook order. A shared mutable adapter would mix sessions. No real provider or published Casai client was used.
+
+**Alternative · Two requests with a concrete model.** The earlier `const { model, api } = await models.realtime('support')` design required a separate lookup. A Chrome trial first requested an authorized ID, built a native browser model and supplied the token endpoint with the public name and expected ID. Changing the mapping before connection (422), requiring the proxy (403) or revoking access (403) stopped issuance. Fresh preparation and connection produced one mock secret. Both updates used the new ID. This works with a native SDK session without relying on the order of its hooks. It adds one lookup and a stale-binding check.
+
+**Alternative · One request with modified updates.** Another adapter removed only `session.model` from conversation updates. One token POST selected the model through the socket URL. Neither of two updates contained the alias, and the second preserved its instructions. This depends on the provider accepting the modified frames and on the SDK's event shape. An exact ID in the app would also avoid the lookup but require a client change when the server switches models.
+
+**Registration.** In a separate Node check both Casai backend instances exposed their original model through `backend.config.model` without a provider request. The OpenAI Realtime model exposed `doCreateClientSecret` and the Live model exposed `doCreateWebRTCSession`. Check the configured model before selecting a route.
+
+## Named models
+
+**December 21, 2026 · Revised proposal.** The [offline probe](#adapter-contracts-and-retries) exercises the text generation path with a stand-in for `models.languageModel('writer')`. It calls a registered OpenAI object through a JSON boundary. The fixture recognizes two trusted registrations and refuses a bare ElevenLabs speech model on the language path. It does not implement the full request schema.
+
+| Check | Observed result |
+| --- | --- |
+| Exact name | Register both `writer` and `gpt-4o-mini`. Both worked. Removing the explicit ID and changing `writer` to `gpt-4.1-mini` switched the existing agent. Neither raw target was then accessible. Inherited names and requests for the wrong interface failed before dispatch. |
+| Public ID | The same agent received `response.modelId: 'writer'` across the change. The server kept public, resolved and provider-reported IDs. The text-only response omitted the upstream body and raw usage, preserved 3 normalized tokens and finished with `stop`. Streaming metadata and nested redaction need separate checks. |
+| Server middleware | Wrap the model with the SDK's `wrapLanguageModel`. The wrapper and original reported identical provider and model IDs. The registered model changed `Hello EXAMPLE` to `Hello [redacted]`. Calling the unwrapped adapter sent the original text. Both accepted the approved `providerOptions.openai.logprobs` setting. A separate mock raw proxy reproduced the difference after forwarding was enabled. |
+| Runtime type | The installed `createOpenAI` returns `OpenAIProvider`. Its chat and Responses factories both declare `LanguageModelV4`. The same ID sent to each selected different URLs and payloads. The provider option `name` changed both labels. The transcription adapter also exposed `doGenerate` and `doStream`. Neither the label nor those two methods identify a safe protocol on their own. |
+
+**Separate local checks.** An in-memory access object supplied the same function for `chat` and `languageModel`. Both methods and `createProviderRegistry({ managed: models }).languageModel('managed:writer')` ran the registered model. The [earlier dual-purpose settings](#native-forwarding-experiments) also worked with both browser factories. Construction made no requests. Unsupported image and embedding lookups failed locally.
+
+Chrome 158 ran the [browser example](browser-model-access-plan.md#browser) with a stand-in client, a loopback HTTP handler and a WebSocket for duplex speech. The server used the installed OpenAI and ElevenLabs adapters with mock endpoints. Withhold the second chat delta until the browser receives audio. Three audio chunks arrived, the first before the text ended. A complete speech call returned the expected bytes too. An initial test mistakenly treated base64 strings as byte arrays and produced zeroes. Preserving the SDK's string or binary representation corrected the round trip.
+
+The esbuild output for this browser trial contained `@ai-sdk/provider`, `@ai-sdk/provider-utils` and `@ai-sdk/gateway`. Neither `@ai-sdk/openai` nor `@ai-sdk/elevenlabs` contributed code. A comparison bundle using both browser factories included both packages. This measures the prototype with Casai source. Verify the packaged client separately.
+
+**Required middleware across aliases.** A second Chrome check omitted all browser middleware. Both `writer` and `gpt-4o-mini` resolved to the same wrapped server object. For each name, send `hello` with `LLMAgent` and `LLMAgent.asStream`. The mock provider observed `[redacted]` on all four requests and the browser received `ok` four times. The [registration example](browser-model-access-plan.md#where-middleware-runs) keeps this binding explicit.
+
+### Named live media
+
+**December 21 · Chrome 158.** A local stand-in ran the [chat-to-speech example](browser-model-access-plan.md#browser) with the [optional speech adapter](browser-model-access-plan.md#direct-speech-example) and without it. Before consuming text, a cookie-authenticated setup POST sent the version, `narrator`, `streamSpeech` and either `['elevenlabs.tts_websocket']` or `[]`. The app and mock provider ran on loopback.
+
+| Configuration | Browser adapter loads | Test tokens issued and redeemed | Server relay connections |
+| --- | --- | --- | --- |
+| Adapter registered and direct speech allowed | 1 | 1 | 0 |
+| Same permission with `forceProxy` | 0 | 0 | 1 |
+| No permission for the wider grant | 0 | 0 | 1 |
+| Direct speech allowed, no adapter registered | 0 | 0 | 1 |
+
+The direct branch dynamically imported a separate ElevenLabs adapter. It used the resolved ID and put a mock single-use token on the socket URL. The opening message carried no placeholder key. The mock provider saw no application cookie. The relay ran the registered server model. In each run, withhold the last chat delta until the first audio arrives. All four produced the same three audio chunks. A separate complete speech call always ran on the server.
+
+**Bundle check.** An in-memory esbuild fixture used stand-ins for the three proposed client entry points, with the actual Casai components and provider packages. Deny resolution of both provider packages. The base app built without requesting either. Add each subpath in isolation with its own dynamic provider import. Only that optional dependency was required at build time. Its implementation appeared in a lazy chunk. Removing that dependency failed the opted-in build.
+
+These trials used local stand-ins, a fixed model and simulated policy. Verify the published exports, optional dependencies, issuer scope, revocation, production authorization and distributed accounting [before release](#before-shipping).
+
+### Wrong models
+
+The [offline probe](#adapter-contracts-and-retries) deliberately bypassed TypeScript and passed the wrong SDK models to Casai in JavaScript. The transports stopped every outbound call. Separate checks with `generateSpeech` and `transcribe` reproduced the complete-file behavior.
+
+| Call on AI SDK 7.0.183 | Observed behavior |
+| --- | --- |
+| `SpeechGenerator` with OpenAI or ElevenLabs transcription | Both threw a local `TypeError` before HTTP. |
+| `Transcriber` with OpenAI or ElevenLabs speech | Both reached a mock speech endpoint. One request lacked `input` and the other lacked `text`. |
+| `Transcriber.asStream` with ElevenLabs speech | Reached the speech WebSocket constructor before failure. |
+
+The [two-version probe](model-usage-and-limits-review.md#reproduction) checked public fields. The default OpenAI and ElevenLabs adapters exposed distinct `.speech` and `.transcription` labels. Gateway speech and transcription with the same test ID shared `specificationVersion`, `provider`, `modelId`, `doGenerate`, `doStream` and the inspected optional capabilities. The SDK describes the provider field as a logging label. A registered label can be a convention for a tested adapter. It cannot prove which implementation is present or justify forwarding. Require [an explicit kind](browser-model-access-plan.md#operations-and-credentials) for ambiguous objects.
+
+### Typed names
+
+All 16 TypeScript blocks across the [browser](browser-model-access-plan.md) and [quota](model-usage-and-limits-plan.md) plans passed strict checking with TypeScript 6.0.3 and 7.0.2 in both optional-property modes. This local check used installed provider and Casai types, a `ProviderV4` stand-in and declarations for proposed exports and application bindings. The 52 negative checks covered incorrect names and interfaces, invalid or boolean grants, invalid WebRTC registration, endpoint overrides on named voice handles, browser transport hooks, provider factories, browser aliases and incorrect quota settings.
+
+A separate in-memory TypeScript 6.0.3 check used a server module, a browser module and stand-in declarations. Infer a name-to-interface map on the handler type from bare and wrapped values. Distribute over synchronous and asynchronous per-user maps and exclude absent entries. Narrow the model methods on the client without retaining a second overload that accepts every string. Preserve structural compatibility with `ProviderV4`.
+
+Both optional-property modes passed 15 negative checks, including mismatched models in ordinary Casai calls. The emitted declaration associated `writer` with `language`, `narrator` with `speech`, `dictation` with `transcription`, `support` with `webrtc` and `hotline` with `realtime`. The generated handler declaration contained no provider IDs, grant configuration or issuer key. The browser's `import type` disappeared. The emitted `viaBackend()` contained no runtime hint. The output had no backend import, API key or server model ID. Static typing cannot protect a handler from a raw request. Repeat with real exports at implementation.
+
+## Native forwarding experiments
+
+**Historical alternative · deferred December 21.** [Design decision and conditions for reconsideration](browser-model-access-plan.md#native-forwarding-alternative). The earlier prototype exposed `models = viaBackend()` as both a named provider and settings for other providers. These two expressions reached the application backend through different contracts.
+
+| Browser expression in the old design | Request and server behavior |
+| --- | --- |
+| `models.chat('writer')` | Send a prepared V4 call to Casai. The server resolves `writer` and invokes its registered model. |
+| `createOpenAI(models).chat('writer')` | The browser builds OpenAI Chat Completions JSON. Casai checks the request, substitutes the resolved model ID, adds a server credential and forwards the JSON. The browser parses the provider response. |
+
+The native form preserved existing factory calls such as `.chat` and `.responses`. Its settings supplied a placeholder `apiKey`, a custom `fetch` and a `webSocket` constructor. Earlier `aliases` settings translated SDK IDs when a browser adapter rejected public names. The [named client](browser-model-access-plan.md#browser-client) omits all four settings. An application can still use provider SDKs independently.
+
+### Middleware results
+
+Chrome 158 used the real AI SDK `wrapLanguageModel` and Casai `LLMAgent` against a loopback application and mock OpenAI responses. Send `hello` through the two clients with a wrapper prefixing `client:` in the browser and a wrapper prefixing `server:` on the registered model. Repeat with `LLMAgent.asStream`. Observe the input at the provider transport and the returned text.
+
+| Server implementation | Named input at provider | Native input at provider |
+| --- | --- | --- |
+| Forward the native JSON unchanged except for the target | `server:client:hello` | `client:hello` |
+| Apply one outbound `fetch` hook that replaces `hello` on both paths | `server:client:[redacted]` | `client:[redacted]` |
+| Translate a native call and run the registered model | `server:client:hello` | `server:client:hello` |
+
+In all three experiments each of the four calls returned `ok`. Browser `transformParams`, `wrapGenerate` and `wrapStream` ran for their respective calls. The initial named stream fixture used `ReadableStream.from`, unavailable in this Chrome build. Constructing a `ReadableStream` explicitly and restoring dates fixed the empty result. The fixture buffered the named stream parts for this comparison. It tested middleware execution only. Measure latency and backpressure separately.
+
+**Shared HTTP hook.** Configure the server adapter with `createOpenAI({ fetch: checkedFetch })` and let the forwarder call `checkedFetch` too. This worked for a known JSON shape. Checks on the final HTTP request can be shared even when the server model wrapper does not run. The hook must understand each protocol, nested content, headers, uploads and streaming bodies it claims to protect. It cannot automatically inherit model-level caching, tool changes or stream transformations.
+
+**Protocol translation.** Decode a single user text message into V4 call options, run the wrapped model and encode the result as Chat Completions JSON or SSE. The prototype saw both server hooks for their respective modes. It covered a single text response with a normal stop. A real bridge would need a tested mapping for history, tool calls, multimodal parts, option precedence, multiple choices, usage, metadata, errors, cancellation and version changes. Reject unmapped combinations. Reconstructing a request can lose information that the browser adapter has already changed or discarded.
+
+### Other constraints and mitigations
+
+- **No safe automatic switch.** A wrapper and its underlying adapter reported identical public IDs. The provider factory's `fetch` hook received serialized JSON. Registering a separate middleware flag would miss wrappers attached elsewhere. Always invoking the registered model for ordinary calls removes that ambiguity.
+- **Upstream binding.** The old design considered `writer: { model: openai.chat('gpt-4o-mini'), native: { protocol: 'openai.chat', apiKey: teamKey } }`. This made the intended protocol and credential explicit. It could still select a different account from a wrapped model with a custom endpoint or project. A `native: true` flag could establish none of these details. Keep forwarding off for plain entries and whenever equivalent controls cannot be proven.
+- **Names and options.** Native factory ID types accepted `.chat('narrator')` and `.speech('writer')` even with a typed client. The browser might also choose a different field or API before alias resolution. Check wire compatibility before dispatch for each [target substitution](#aliases-and-backend-quotas). Never replace IDs inside prompt text.
+- **Uploads and sockets.** The [multipart check](#adapter-contracts-and-retries) moved the original file after validated options without re-encoding it. Live transcription selected the model in a later frame, so a raw tunnel could not enforce an allowlist. Terminate and validate the socket before opening upstream. The named protocol carries the name at setup.
+- **Usage and failure.** With a raw proxy, trusted accounting needs a server parser or a provider receipt. The browser SDK may retry an ambiguous response. Check every [retry boundary](#adapter-contracts-and-retries), reserve once per attempt and retain unresolved charges.
+
+If an existing browser integration ever requires this path, test one explicit protocol against both wrapped and custom models. Verify account binding, field validation, identity, usage, credentials, cancellation, retries and output equivalence before expanding support. The [named media experiment](#named-live-media) works without exposing any native forwarding API.
+
+## Per-user access
+
+**December 21, 2026 · In-memory experiment.** The earlier list-based examples supplied the [per-user rules](browser-model-access-plan.md#per-user-models-and-aliases) to a stand-in handler. Two real `LLMAgent` callers used the OpenAI chat adapter with mocked HTTP responses. The session and quota stores were maps in one process.
+
+| Check | Observed result |
+| --- | --- |
+| Identity and aliases | A missing session returned 401 with the body unread. Two concurrent `writer` calls selected `gpt-4o-mini` for Basic and `gpt-4.1-mini` for Pro. Only Pro could use `editor`. Even Pro could not request an unlisted raw target. Fixed settings worked with `authenticate` alone. |
+| Changes and denials | After a downgrade, the same client received the Basic target and lost access to `editor`. Its account retained prior usage. The optional `authorize` callback saw both names and could deny the call before reservation. A failed or empty lookup, duplicate names, mixed configuration and an exhausted quota all stopped dispatch. |
+| Relay tickets | Simulate two attempts to redeem one ticket against an in-memory store. Only one reserved capacity. Expiry, a wrong origin, logout, a changed account, a downgrade, a changed target or a new denial blocked redemption. This checked policy decisions without opening sockets. Cross-worker redemption remains untested. |
+
+All eleven TypeScript blocks passed strict checking with TypeScript 6.0.3 in both optional-property modes. The check used installed Casai and provider types, native session options and stand-ins for the proposed helpers and application callbacks. Fourteen negative checks covered authentication, conflicting provider settings, direct consent, aliases, quotas and server-only controls. The examples do not establish that the proposed exports exist.
+
 ## Quotas across sessions
 
-**December 20, 2026 · Design investigation.** The application can count work it admits. A provider credential, a connection and a billable operation are different units. See the [proposed handler and shared store](browser-model-access-plan.md#quotas-and-work-in-progress).
+**December 20, 2026 · Design investigation.** The application can count work it admits. A provider credential, a connection and a billable operation are different units. See the [proposed handler and shared store](model-usage-and-limits-plan.md#server-setup).
 
 | Reference | What it measures |
 | --- | --- |
@@ -73,9 +234,11 @@ All six revised TypeScript examples passed strict checking with TypeScript 6.0.3
 | Incomplete usage | Return the same text and stop reason to `LLMAgent.asStream` with and without the final usage chunk. The SDK requested usage both times. The totals were 6 and `undefined`. An [interrupted stream](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) can lose this chunk. |
 | Voice | `VoiceAgentBackend` returned a Realtime credential or a Live session ID and SDP. Neither setup result reported usage. An [OpenAI Realtime secret](https://developers.openai.com/api/reference/resources/realtime/subresources/client_secrets/methods/create) can start several sessions. Expiry does not end them. |
 
+**December 21 · Store failure cases.** An in-memory SQLite simulation exercised the [proposed state changes](model-usage-and-limits-plan.md#store-contract) on a single connection. Apply cancellation before and after a reservation with a lost acknowledgement. Replay both writes. In both orders the cancelled ID held nothing and could never admit a later dispatch. For a dispatched attempt, settle the request count and end without usage. The 500-token hold remained reserved as the attempt moved from `pending` to `unresolved`. A late receipt settled 75 once. An invalid second hold rolled back the full update. A conflicting final amount failed. Replaying a separate report correction reduced 894 to 893 once. This covered transaction ordering and duplicate handling only. Concurrent workers, denial, crash recovery and the real adapter still require [release checks](#before-shipping).
+
 ## Admission and revocation
 
-**December 20, 2026 · Local checks.** The [quota proposal](browser-model-access-plan.md#quotas-and-work-in-progress) was tested in Node with an in-memory counter, the existing prototype, mock endpoints and a loopback WebSocket peer. The fixture wrapped `fetch` and used the server's authorization callback for valid requests. It tested when work could start. Production reservations still need to run after validation and before dispatch.
+**December 20, 2026 · Earlier transport experiment.** A Node prototype used an in-memory counter, mock endpoints and a loopback WebSocket peer. It wrapped `fetch` and used the server's authorization callback for valid requests. These tests measured when work could start. The [proposed job wrapper](model-usage-and-limits-plan.md#direct-server-calls) counts calls to an SDK model. See the [nested model check](model-usage-and-limits-review.md#what-the-sdk-actually-reported) for the difference.
 
 In a separate in-memory TypeScript check, OpenAI and ElevenLabs accepted the same `fetch` and `webSocket` types, both alone and extended with the prototype's browser settings. Strict checking passed in both optional-property modes.
 
@@ -100,6 +263,8 @@ In a separate in-memory TypeScript check, OpenAI and ElevenLabs accepted the sam
 1. Allow one setup. The SDK posted JSON with the session cookie and no helper marker or Authorization header. Only one offer reached the mock provider. The browser received `{ sessionId, sdp }`. Wait for `session-started` and connected state. In this test `connect()` could return while the session was still connecting.
 2. Reject the second setup with 403. The first peer continued to receive audio packets after the refusal. The application had no usage reading from signaling alone.
 3. Send cumulative reports of 18 seconds, a duplicate and a stale 16 through the mock server connection. The running amount stayed at 18. A server close command led to two deliveries of the same final event for 21 seconds. The fixture settled once and the browser disconnected.
+
+**December 21 · Unrestricted Live data channel.** Repeated the local peer test with the browser's `experimental_realtime('support', { api: 'live' })`, a server model of `gpt-live-1` and no channel restrictions. Record all client frames. The setup body contained no alias and the browser sent no startup frame. It waited for `session.started`. A second `session-start` and a `session-update` were rejected locally. Mute, unmute and context append reached the peer without a model selector. This checks the installed SDK's WebRTC path only. Restrict channel events independently of the browser library.
 
 **Provider behavior to verify live.** The [server-created route](browser-model-access-plan.md#server-created-webrtc) uses the provider ID received on the server. [Encrypted media forwarding](https://www.rfc-editor.org/rfc/rfc8827.html) alone cannot supply token counts.
 
@@ -138,7 +303,7 @@ These are documented alternatives outside the tested Casai WebRTC path.
 
 **December 20, 2026 · Documentation and SDK checks.** Query the provider from a trusted server. A reporting interval describes the size of a bucket. It gives no guarantee about when the last charge will appear. No customer account data was queried.
 
-The AI SDK's [text generation usage](https://ai-sdk.dev/docs/reference/ai-sdk-core/generate-text) covers the steps of a call. We found no shared historical billing method in `ai@7.0.183`, its provider interface or the installed OpenAI, Anthropic 4.0.110, Google 4.0.128 and ElevenLabs adapters. Reporting depends on the account, product and credential scope. Keep the [application ledger](browser-model-access-plan.md#provider-usage-and-estimates) usable without provider reports.
+The AI SDK's [text generation usage](https://ai-sdk.dev/docs/reference/ai-sdk-core/generate-text) covers the steps of a call. We found no shared historical billing method in `ai@7.0.183`, its provider interface or the installed OpenAI, Anthropic 4.0.110, Google 4.0.128 and ElevenLabs adapters. Reporting depends on the account, product and credential scope. Keep the [application ledger](model-usage-and-limits-plan.md#provider-usage-and-estimates) usable without provider reports.
 
 | Provider | Available reports | Limits on interpretation |
 | --- | --- | --- |
@@ -160,7 +325,7 @@ The AI SDK's [text generation usage](https://ai-sdk.dev/docs/reference/ai-sdk-co
 | A refreshed report of 860 includes the earlier 60 | 860 | 890 | 100 | 40 |
 | The unfinished request settles at 34 | 894 | 894 | 0 | 106 |
 
-The local fixture checked 720 delivery orders including duplicate, stale and wrong-scope reports. A later correction replaced 894 with 893. The fixture supplied a trusted list of covered charges. With no reliable way to match coverage, it kept the provider aggregate separate. The [quota proposal](browser-model-access-plan.md#provider-usage-and-estimates) requires the same separation for shared keys.
+The local fixture checked 720 delivery orders including duplicate, stale and wrong-scope reports. A later correction replaced 894 with 893. The fixture supplied a trusted list of covered charges. With no reliable way to match coverage, it kept the provider aggregate separate. The [quota proposal](model-usage-and-limits-plan.md#provider-usage-and-estimates) requires the same separation for shared keys.
 
 ### LiteLLM implementation
 
@@ -175,7 +340,7 @@ Inspected the source and tests at [`23ec221eb3`](https://github.com/BerriAI/lite
 
 ## Aliases and backend quotas
 
-**December 20, 2026 · Node and Chrome 158.** The [proposed handler](browser-model-access-plan.md#model-aliases) resolved each public name before checking the target and reserving capacity. The fixtures used fixed compatible targets, test identities and in-memory request or session counts. The [transactional store checks](#quotas-across-sessions) ran separately.
+**December 20, 2026 · Node and Chrome 158.** These fixtures used the earlier native forwarding path, local budgets and browser ID mappings. The [proposed handler](browser-model-access-plan.md#per-user-models-and-aliases) resolved each public name before checking the target and reserving capacity. The fixtures used fixed compatible targets, test identities and in-memory request or session counts. The [transactional store checks](#quotas-across-sessions) ran separately.
 
 | Check | Observed result |
 | --- | --- |
@@ -187,11 +352,11 @@ Inspected the source and tests at [`23ec221eb3`](https://github.com/BerriAI/lite
 | Live transcription | The adapter rejected `dictation` before opening a socket. With `gpt-transcribe`, a test socket mapped the first session update to `dictation` and a mock relay resolved it back to the allowed ID before accepting 960 PCM bytes. The SDK returned the test transcript. This checked the message sequence in memory. |
 | WebRTC | The OpenAI adapter advertised WebRTC for `support` only with explicit `api: 'live'`. Repeat the [two-peer test](#webrtc-with-direct-media) through `access.webrtc(model.modelId)`. The handler rejected an unlisted ID, an override, a wrong identity and forced proxying with zero provider calls. After one successful session, changing the target left the next setup blocked by the account limit. Audio continued on the original connection. Only one provider setup and one final settlement occurred. |
 
-All ten TypeScript blocks in the revised plan passed strict checking with TypeScript 6.0.3 in both optional-property modes. The in-memory check used installed Casai and provider types, the SDK's native session options and stand-ins for the proposed helpers and application bindings. It rejected a missing alias target, a non-string client name, a missing WebRTC name, a missing period, a bare number in place of a budget and a browser `forceProxy` setting. The helper exports, production store and live provider behavior remain unverified.
+All ten TypeScript blocks in the December 20 draft passed strict checking with TypeScript 6.0.3 in both optional-property modes. The in-memory check used installed Casai and provider types, the SDK's native session options and stand-ins for the proposed helpers and application bindings. It rejected a missing alias target, a non-string client name, a missing WebRTC name, a missing period, a bare number in place of a budget and a browser `forceProxy` setting. The helper exports, production store and live provider behavior remain unverified.
 
 ## Reproduction scope
 
-All fourteen commands below passed on December 20, 2026. The local scripts and helper modules are in `.cache/model-routing` and excluded from Git. With the prototype and its dependencies installed, rerun the checks from the Casai root. These commands exclude the combined chat-to-speech example, the separate type checks and the earlier in-memory follow-up checks.
+All fourteen commands below passed on December 20, 2026. The local scripts and helper modules are in `.cache/model-routing` and excluded from Git. With the prototype and its dependencies installed, rerun the checks from the Casai root. These commands exclude the separate type checks and later in-memory trials for [named media](#named-live-media) and [middleware](#middleware-results). Those sections describe how to reproduce their inputs and observations.
 
 ```powershell
 $env:CASAI_RECORDER_BROWSER = 'chrome'
@@ -217,16 +382,20 @@ The isolated upload test covered incremental forwarding by the library. The Chro
 
 ## Before shipping
 
-- **At implementation**, port the cases above to versioned fixtures. Type-check the proposed imports against real exports, verify that browser bundles exclude server modules and credentials, and exercise shared calls from browser-hosted Cascada. Preserve existing direct SDK use.
-- **Before enabling aliases for an operation**, verify SDK request and response compatibility for each target, including effective token fields, pricing, streaming and protocol selection. Test late model selection, multipart rewriting, a mapping change during ticket redemption, conflicting selectors, revoked access and retries. Verify that an alias cannot enable a broader grant or reset a shared budget.
-- **Before enabling forced routing for each operation**, confirm that every step stays on the backend, including gateway requests, polling, uploads and downloads. Test redirects and signed URLs. Require a working media and data relay before claiming WebRTC support in this mode. The prototype forwards HTTP and WebSocket traffic. Its WebRTC test uses direct media.
-- **Before promising a hard quota**, verify each route and unit against the provider and a shared application store. Test overlapping periods, simultaneous sessions on different servers, retries, store outages, lost final events and duplicate settlement. Count a relay admission once across setup and upgrade. Test revocation between setup and upgrade, during streaming and before an automatic reply. Reject routes that cannot enforce the required bound.
+- **At implementation**, port the remaining prototype cases to versioned fixtures. Type-check the proposed imports against real exports, verify that browser bundles exclude server modules and credentials, and exercise shared calls from browser-hosted Cascada. Preserve existing direct SDK use.
+- **Before enabling named models**, verify the interface of each supported registration against renamed providers, wrappers, ambiguous Gateway models and conflicting names. Test the optional typed client against generated declarations, including a per-user map and a dynamic string map. Exercise the [SDK framing checks](model-usage-and-limits-review.md#remote-model-transport) with a real handler. Test truncated streams, large complete and split events, malformed and out-of-order parts, binary and base64 audio, dates, disconnects and backpressure. Send nested option overrides, file references and URLs in tool results. Check public IDs and history compatibility after a provider change. Test nested metadata, raw usage, warnings and errors in generation and every stream part. Check registry use and bundle contents against the published entry points. Test permission changes with actual model objects.
+- **Before enabling named live media**, repeat the four route cases above with the packaged client and server. Build without provider packages, then with one optional dependency. Verify lazy loading, invalid protocol refusal, issuer and execution accounts, custom HTTP transport, consent for the grant, cancellation during setup, no automatic retries after a failed exchange and no text or audio in setup. Server-only operations must receive no credentials. Reject raw provider requests even with a valid session.
+- **Before enabling per-user access**, verify that unauthenticated uploads reach no body parser. Exercise fixed rules and asynchronous `models(user)` through the public handler. Change account, plan and permissions during a stream, on retry and before ticket redemption. Check that an empty, failed or stale lookup cannot expose another user's targets or grant credentials. Confirm that additional denials spend no quota.
+- **Before enabling aliases for an operation**, verify SDK request and response compatibility for each target, including effective token fields, pricing, streaming and protocol selection. Test public names on file and socket requests, a mapping change during ticket redemption, conflicting selectors, revoked access and retries. Verify that an alias cannot enable a broader grant or reset a shared budget.
+- **Before enabling forced routing for each operation**, confirm that every step stays on the backend, including gateway requests, polling, uploads and downloads. Test redirects and signed URLs. Require a working media and data relay before claiming WebRTC support in this mode. The old proxy fixture forwarded HTTP and WebSocket traffic. Its WebRTC test uses direct media.
+- **Before promising a hard quota**, run the [store acceptance checks](model-usage-and-limits-plan.md#acceptance-criteria) on the proposed interface and verify each route and unit against the provider. The earlier SQLite and in-memory checks did not exercise the final adapter contract. Test overlapping periods, simultaneous sessions on different servers, retries, store outages, lost final events and duplicate settlement. Count a relay admission once across setup and upgrade. Test revocation between setup and upgrade, during streaming and before an automatic reply. Reject routes that cannot enforce the required bound.
+- **Before enabling token voice**, run the [session binding checks](#token-voice-model-ids) against real exports. Verify one authorized setup per connection, zero setup before connect, fresh grants, isolated concurrent sessions, invalid model selectors and destinations, forced routing, revocation and timeout recovery. On every SDK upgrade check that the provider URL still carries the ID and the socket configuration hook precedes all serialization. Verify expiry and actual startup with an authorized provider account.
 - **Before enabling direct WebRTC**, exercise both `modelBackend()` and any independent setup endpoint against one shared store. Verify authorization, session ownership, startup charges on failed offers, control connection loss, concurrent slots, replayed events, closure delay and final usage. Check reflected audio handling and forced-proxy refusal. Live provider tests require an authorized test account.
 - **Before enabling delayed attachment**, verify browser event restrictions, required delegations, early exit and late attachment on the provider. Measure audio received, elapsed time to confirmed closure and any overrun. Test restart and concurrent stop requests across workers. No retry may start another call. A lost final event must leave charges unresolved. Exclude this mode when audio must never reach the server.
 - **Before using provider reports for billing**, verify product coverage, attribution, time zones, freshness, pagination and corrections against a controlled ledger. Include a shared provider key and an unrelated charge. Prove that a missing report cannot release an active reservation.
-- **Before enabling custom authentication**, test missing and incorrect markers on every helper route. Reject untrusted or absent origins and test the native JSON setup separately. Verify cross-site cookies, denied preflights, redirects, cancellation during header resolution and removal of application headers.
+- **Before enabling custom authentication**, compare the configured page origins on HTTP and upgrades, including a different port and an untrusted forwarded host. Test missing and incorrect markers on every helper route. Reject untrusted or absent origins and test the native JSON setup separately. Verify cross-site cookies, denied preflights, redirects, cancellation during header resolution and removal of application headers.
 - **Before enabling bearer relays**, test the real upgrade handler with speech, transcription and voice. Check expiry, wrong account or origin, altered operation or settings, reconnection and simultaneous redemption across server instances. Require one accepted upgrade at most and no provider contact for a rejected ticket. Check protocol redaction in logs and upstream handshakes.
-- **Before enabling file transcription**, split multipart boundaries across chunks and withhold the file tail. Verify early delivery for approved uploads and byte preservation. Test oversized parts, a late disallowed option and duplicate model or file fields. Confirm cancellation in both directions. When authorization depends on a trailing field, require zero upstream file bytes before approval.
-- **Before enabling each operation**, verify the provider's effective grants and limits, including multiple sessions and later changes to settings. Exercise an older server with a newer SDK field, unsupported dialogue and a host without upgrades. Check cancellation, expiry, account isolation, bounded buffering and disconnects. Inspect both opening frames and subprotocols for placeholders.
+- **Before enabling file transcription**, test the named upload with the final bytes withheld. Verify early delivery when supported, bounded staging otherwise and preservation of media bytes. Test oversized input, duplicate selectors, trailing fields and cancellation in both directions. Require zero upstream file bytes before approval.
+- **Before enabling each operation**, verify the provider's effective grants and limits, including other models and voices, repeated sessions and later changes to settings. Confirm that a plain registration cannot issue a credential and that a named grant cannot issue a broader one. Test full-grant permission separately, including revocation and a conflicting quota. For direct OpenAI transcription, test a transcription-specific secret against both session types and attempt to change the model and session type after setup. Exercise an older server with a newer SDK field, unsupported dialogue and a host without upgrades. Check cancellation, expiry, account isolation, bounded buffering and disconnects. Inspect both opening frames and subprotocols for placeholders.
 - **Before recommending deployment**, check the [server controls](browser-model-access-plan.md#application-and-server) with real application middleware, origin checks, quotas, rate limits, log redaction and the target host's streaming behavior. Verify each provider path with an authorized test account before claiming live compatibility. Paid checks remain opt-in.
 - **At public acceptance**, publish the verified provider and operation combinations, deployment requirements, guide recipes and matrix examples. Keep unverified combinations visibly distinct.

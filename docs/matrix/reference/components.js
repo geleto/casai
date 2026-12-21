@@ -220,13 +220,26 @@ export const componentReference = {
   },
   VoiceAgentClient: {
     operation: 'Experimental_AbstractRealtimeSession', result: 'VoiceAgentClient', omit: ['abortSignal'],
-    input: 'Configured browser realtime model and native API endpoint settings; no source argument.',
+    input: 'A browser realtime model and an application endpoint in `api`.',
     resultSummary: 'An independent disconnected realtime session with native controls and observable state.',
     resultDescription: 'Each call returns independent state in a native session handle; the reusable component stores no current session. Pass the handle between browser Cascada scripts or callbacks. Connect explicitly and observe connected status before readiness-dependent commands. getSnapshot and subscribe provide optional framework-independent observation. Native controls, audio and capability errors retain SDK behavior. The host owns close/dispose and unsubscribe, including cleanup after script failure.',
     concepts: ['voice-client', 'voice-session'], call: 'client()',
     callDescription: 'Creates a new disconnected session from the reusable configuration, without connecting or accessing the microphone. Returns a promise for the session.',
     runSignature: 'client.run(settings?)',
-    runDescription: 'Creates a new disconnected session with native option overrides, except the fixed model. Omitted options inherit; supplied values replace whole values, including api and sessionConfig. Configuration and other sessions are unchanged.',
+    runDescription: 'Creates a disconnected session. You can replace `api` and `sessionConfig` for this call. The model stays fixed.',
+    variants: [{
+      requires: { modelAccess: ['viaBackend'] },
+      omit: ['abortSignal', 'api'],
+      input: 'A named voice model from `viaBackend()`. The handle supplies its own token endpoint.',
+      overrides: {
+        model: {
+          type: 'ReturnType<typeof models.realtime>', origin: 'casai',
+          description: 'Pass `models.realtime(\'support\')`. It returns a reusable handle immediately. Do not supply or inherit a separate `api`.',
+          notes: 'Register the OpenAI Realtime adapter on `viaBackend()`. At `connect()` the backend checks access, selects the model and requests a short-lived credential in one setup request.',
+        },
+      },
+      runDescription: 'Creates a disconnected session. You can replace `sessionConfig` for this call. The named model and its endpoint stay fixed.',
+    }],
   },
   VoiceAgentBackend: {
     ...native('doCreateClientSecret', 'VoiceAgentBackend'), input: 'Server-owned instructions, model, session preferences and optional tools.',

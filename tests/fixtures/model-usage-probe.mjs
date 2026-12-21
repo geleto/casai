@@ -9,7 +9,8 @@ import { pathToFileURL } from 'node:url';
 const prefix = resolve(process.argv[2] ?? '.');
 const requireFrom = createRequire(resolve(prefix, 'package.json'));
 const version = name => requireFrom(name + '/package.json').version;
-const packages = ['ai', '@ai-sdk/openai', '@ai-sdk/anthropic', '@ai-sdk/google', '@ai-sdk/elevenlabs', '@ai-sdk/gateway'];
+const packages = ['ai', '@ai-sdk/openai', '@ai-sdk/anthropic', '@ai-sdk/google',
+  '@ai-sdk/elevenlabs', '@ai-sdk/gateway', '@ai-sdk/provider-utils', 'zod'];
 for (const name of packages) {
   // A missing alternate install could otherwise silently resolve Casai's own dependencies.
   if (process.argv[2]) {
@@ -98,6 +99,44 @@ for (const telemetry of [{ isEnabled: false }, { integrations: [] }]) {
   await ai.generateText({ ...options, model, telemetry });
 }
 assert.equal(counts.telemetry, 2);
+
+// For one fixed prompt, the first lookup does two calls. The second is a cache hit.
+let cached;
+const inner = ai.wrapLanguageModel({
+  model,
+  middleware: {
+    specificationVersion: 'v4',
+    async wrapGenerate({ doGenerate }) {
+      if (cached) return cached;
+      await doGenerate();
+      cached = await doGenerate();
+      return cached;
+    },
+  },
+});
+const before = counts.fetch;
+let admissions = 0;
+const outer = ai.wrapLanguageModel({
+  model: inner,
+  middleware: {
+    specificationVersion: 'v4',
+    wrapGenerate({ doGenerate }) {
+      admissions++;
+      return doGenerate();
+    },
+  },
+});
+const hidden = await ai.generateText({ ...options, model: outer, maxRetries: 0 });
+assert.equal(admissions, 1);
+assert.equal(counts.fetch - before, 2);
+assert.equal(hidden.usage.totalTokens, 8);
+console.log('Nested model', { admissions, fetches: counts.fetch - before, visibleTokens: hidden.usage.totalTokens });
+const after = counts.fetch;
+const hit = await ai.generateText({ ...options, model: outer, maxRetries: 0 });
+assert.equal(admissions, 2);
+assert.equal(counts.fetch, after);
+assert.equal(hit.usage.totalTokens, 8);
+console.log('Cached result', { admissions, newFetches: counts.fetch - after, visibleTokens: hit.usage.totalTokens });
 
 // A completed step can lack usage. The aggregate alone cannot reveal it.
 const twoSteps = chat({
@@ -207,13 +246,48 @@ const retryModel = new MockLanguageModelV4({
     return { stream: ReadableStream.from([{ type: 'error', error }]) };
   },
 });
-const retry = ai.streamText({ ...options, model: retryModel, onError() {} });
+let streamAdmissions = 0;
+const wrappedStream = ai.wrapLanguageModel({
+  model: retryModel,
+  middleware: {
+    specificationVersion: 'v4',
+    wrapStream({ doStream }) {
+      streamAdmissions++;
+      return doStream();
+    },
+  },
+});
+const retry = ai.streamText({ ...options, model: wrappedStream, onError() {} });
 const types = [];
 for await (const part of retry.fullStream) types.push(part.type);
+assert.equal(streamAdmissions, attempts);
 const observed = [attempts, types.includes('error'), types.includes('text-delta')];
 if (version('ai') === '7.0.183') assert.deepEqual(observed, [1, true, false]);
 if (version('ai') === '7.1.15') assert.deepEqual(observed, [2, false, true]);
 console.log('Stream error before output', { attempts, visibleError: observed[1], text: observed[2] });
+
+// A named call can lose the response after admission. A 502 alone would
+// invite a retry. Check the explicit override at both SDK retry boundaries.
+for (const failure of ['setup', 'first part']) {
+  let calls = 0;
+  const unknown = new ai.APICallError({
+    message: 'Provider outcome unknown', url: 'https://example.invalid/', requestBodyValues: {},
+    statusCode: 502, isRetryable: false, responseHeaders: { 'retry-after-ms': '1' },
+  });
+  const model = new MockLanguageModelV4({
+    doStream: async () => {
+      calls++;
+      if (failure === 'setup') throw unknown;
+      return { stream: ReadableStream.from([{ type: 'error', error: unknown }]) };
+    },
+  });
+  const result = ai.streamText({ ...options, model, onError() {} });
+  const parts = await Array.fromAsync(result.fullStream);
+  assert.equal(calls, 1);
+  assert.ok(parts.some(part => part.type === 'error' && part.error === unknown));
+  assert.ok(!parts.some(part => part.type === 'text-delta'));
+}
+console.log('Unknown outcome at setup or first part, one attempt each');
 
 // Check units and which layer can see usage on non-text operations.
 const embeddings = new MockEmbeddingModelV4({
@@ -336,3 +410,100 @@ await createGateway(issuer).experimental_realtime('openai/gpt-realtime').doCreat
 });
 assert.deepEqual(minted, { model: 'openai/gpt-realtime', expiresIn: 30 });
 console.log('Gateway grant fields', Object.keys(minted));
+
+// The SDK already transports V4 calls. Exercise the public SDK frame
+// helpers independently of Gateway credentials, headers and URL routing.
+const utils = await load('@ai-sdk/provider-utils');
+// Labels distinguish some trusted registrations. They cannot identify all
+// media models. No request or connection is needed to inspect these fields.
+const signature = model => [
+  model.specificationVersion, model.provider, model.modelId, typeof model.doGenerate,
+  typeof model.doStream, typeof model.doGenerateFromUrl, 'supportedUrls' in model,
+];
+for (const [factory, label] of [[createOpenAI, 'openai'], [createElevenLabs, 'elevenlabs']]) {
+  const provider = factory({ apiKey: 'fixture' });
+  assert.equal(provider.speech('example').provider, label + '.speech');
+  assert.equal(provider.transcription('example').provider, label + '.transcription');
+}
+const gatewayModels = createGateway({ apiKey: 'fixture' });
+const gatewaySpeech = signature(gatewayModels.speech('example/model'));
+assert.deepEqual(gatewaySpeech, signature(gatewayModels.transcription('example/model')));
+assert.equal(gatewaySpeech[1], 'gateway');
+console.log('Gateway speech and transcription share the inspected V4 fields and methods.');
+
+const gateCalls = [];
+const remote = createGateway({
+  apiKey: 'fixture', baseURL: 'https://example.invalid/v4/ai',
+  fetch: async (url, init) => {
+    const h = new Headers(init.headers);
+    assert.equal(new URL(url).pathname, '/v4/ai/language-model');
+    assert.equal(h.get('ai-language-model-specification-version'), '4');
+    assert.equal(h.get('ai-language-model-id'), 'openai/gpt-4o-mini');
+    const streaming = h.get('ai-language-model-streaming');
+    gateCalls.push(streaming);
+    const body = JSON.parse(init.body);
+    assert.equal(body.prompt[0].content[0].text, 'hello');
+    if (streaming === 'false') return Response.json({ content: [{ type: 'text', text: 'ok' }] });
+    return eventStream([
+      { type: 'response-metadata', timestamp: '2026-12-21T08:00:00.000Z' },
+      { type: 'text-start', id: 'a' },
+      { type: 'text-delta', id: 'a', delta: 'ok' },
+      { type: 'text-end', id: 'a' },
+    ]);
+  },
+}).languageModel('openai/gpt-4o-mini');
+const call = { prompt: [{ role: 'user', content: [{ type: 'text', text: 'hello' }] }] };
+assert.equal((await remote.doGenerate(call)).content[0].text, 'ok');
+const streamed = await Array.fromAsync((await remote.doStream(call)).stream);
+assert.deepEqual(gateCalls, ['false', 'true']);
+assert.ok(streamed[0].timestamp instanceof Date);
+assert.equal(streamed[2].delta, 'ok');
+// Gateway passes through an incomplete stream. Casai must require a terminal event.
+assert.equal(streamed.some(p => p.type === 'finish'), false);
+
+// maxEventSize protects the incomplete-event buffer. A complete event in
+// one chunk needs an independent limit before it reaches the JSON parser.
+const { z } = await load('zod');
+const schema = z.object({ type: z.literal('finish') }).strict();
+const parseEvents = data => Array.fromAsync(utils.parseJsonEventStream({
+  stream: new Response(data).body, schema, maxEventSize: 64,
+}));
+assert.equal((await parseEvents('data: {"type":"finish"}\n\n'))[0].success, true);
+assert.equal((await parseEvents('data: {"type":"finish","unknown":1}\n\n'))[0].success, false);
+assert.deepEqual(await parseEvents('data: [DONE]\n\n'), []);
+const oversized = 'data: {"type":"finish"' + ' '.repeat(100);
+await assert.rejects(parseEvents(oversized), /buffer size/i);
+assert.equal((await parseEvents(oversized + '}\n\n'))[0].success, true);
+
+const parseSpeech = utils.experimental_parseSpeechStreamClientFrame;
+const parseAudio = utils.experimental_parseTranscriptionStreamClientFrame;
+const speechStart = parseSpeech(JSON.stringify({ type: 'speech-stream.start', voice: 'demo', extra: 1 }));
+assert.equal(speechStart.type, 'start');
+assert.equal(Object.hasOwn(speechStart.frame, 'extra'), false);
+assert.equal(parseSpeech('{"type":"speech-stream.text-delta","delta":"one"}').delta, 'one');
+assert.equal(parseSpeech('{"type":"speech-stream.text-done"}').type, 'text-done');
+assert.equal(parseSpeech('{"type":"speech-stream.text-delta","delta":1}').type, 'invalid');
+assert.equal(parseAudio(JSON.stringify({
+  type: 'transcription-stream.start', inputAudioFormat: { type: 'audio/pcm', rate: 24000 },
+})).type, 'start');
+assert.equal(parseAudio('{"type":"transcription-stream.audio-done"}').type, 'audio-done');
+assert.equal(parseAudio('{"type":"unsupported"}').type, 'unknown');
+const metadata = { type: 'response-metadata', timestamp: new Date('2026-12-21T00:00:00Z') };
+for (const [serialize, parse] of [
+  [utils.experimental_serializeSpeechStreamPart, utils.experimental_parseSpeechStreamPart],
+  [utils.experimental_serializeTranscriptionStreamPart, utils.experimental_parseTranscriptionStreamPart],
+]) {
+  assert.deepEqual(parse(serialize(metadata)), metadata);
+  assert.equal(parse('invalid'), undefined);
+}
+for (const audio of [Uint8Array.of(1, 2, 3), 'AQID']) {
+  const encoded = utils.experimental_serializeSpeechStreamPart({
+    type: 'audio', audio, audioFormat: { type: 'audio/pcm', rate: 24000 },
+  });
+  assert.equal(utils.experimental_parseSpeechStreamPart(encoded).audio, 'AQID');
+}
+const finalText = { type: 'finish', text: 'ok', segments: [] };
+assert.deepEqual(utils.experimental_parseTranscriptionStreamPart(
+  utils.experimental_serializeTranscriptionStreamPart(finalText),
+), finalText);
+console.log('Gateway V4 JSON and SSE, speech and transcription frame checks passed');

@@ -84,6 +84,7 @@ const choices = {
   asStream: { name: 'Stream results', shortDescription: 'Streaming data.', description: 'The .asStream modifier returns the live AI SDK result so you can consume output as it arrives.', properties: ['inputAudioFormat', 'outputFormat', 'outputAudioFormat', 'onChunk', 'onError', 'onAbort', 'streamRetries'] },
   useTools: { name: 'Use tools', shortDescription: 'Call registered [tools](property:tools).', description: 'Registers tools that this component can call from its model, workflow or input preparer.', properties: ['tools', 'toolsContext', 'toolChoice', 'stopWhen'] },
   run: { name: '.run() call', shortDescription: 'Use named inputs.', description: 'Calls this component with named inputs. For an asTool component, demonstrates direct invocation rather than a host agent calling it.' },
+  viaBackend: { name: 'Named model', shortDescription: 'Let the backend select the [voice model](property:model).', description: 'Use viaBackend() with a public name. The backend selects the model for the signed-in user when the session connects.', properties: ['model'] },
   prepareSession: { name: 'Session configuration', shortDescription: 'Prepare [instructions](property:instructions) and [tools](property:tools).', description: 'Prepares instructions and tool definitions without opening a provider session.' },
   webRTC: { name: 'WebRTC session', shortDescription: 'Set up a browser voice connection.', description: 'Answers a browser SDP offer using a model that supports WebRTC setup.' },
   structured: { name: 'Structured output', shortDescription: 'Return an object matching a [schema](property:output).', description: 'Returns an object matching a declared schema.', properties: ['output'] },
@@ -113,7 +114,7 @@ const choices = {
 };
 const textSources = ['withTemplate', 'withScript', 'withFunction', 'loadText', 'loadTemplate', 'loadScript'];
 const audioSources = ['withAudio', 'withScript', 'withFunction', 'loadScript', 'loadAudio'];
-const referenceChoices = ['asTool', 'asStream', 'withAudio', 'withText', ...textSources, 'loadAudio', 'prepareSession', 'webRTC'];
+const referenceChoices = ['asTool', 'asStream', 'withAudio', 'withText', ...textSources, 'loadAudio', 'prepareSession', 'webRTC', 'viaBackend'];
 const choice = (id, rules = {}) => ({ id, properties: [], ...choices[id], affectsReference: referenceChoices.includes(id), ...rules });
 const group = (id, name, ids, rules = {}) => ({ id, name, optional: true, choices: ids.map(value => choice(value, rules)) });
 
@@ -260,10 +261,10 @@ export const components = [
       invocation()],
   }),
   component('VoiceAgentClient', 'Create and control voice conversations in the browser.', {
-    description: 'Create independent browser voice sessions from a stateless reusable component. Pass the returned handle between browser Cascada scripts or application callbacks. Each call returns a disconnected session; connect explicitly to start the conversation. Use native microphone, playback, text, audio and tool controls, and subscribe to snapshots to update any framework or plain JavaScript UI.\n\nImport from casai/client. Your application routes pair with VoiceAgentBackend for session setup and private tools, keeping provider API keys and tool executors on the server. Native token, WebRTC and relay options retain their provider and browser restrictions. Share explicitly public typed preferences when useful; do not pass backend configuration to the browser.',
+    description: 'Create independent browser voice sessions from a stateless reusable component. Pass the returned handle between browser Cascada scripts or application callbacks. Each call returns a disconnected session. Connect explicitly to start the conversation. Use native microphone, playback, text, audio and tool controls, and subscribe to snapshots to update any framework or plain JavaScript UI.\n\nImport from `casai/client`. Choose a browser model and an `api` endpoint, or use a named model from `viaBackend()`. A named model supplies its own endpoint. Both use `await client()` or `await client.run()` to create the session and `await session.connect()` to start setup. Keep provider keys and private tools on the server with `VoiceAgentBackend`.',
     sourceDefault: null, experimental: 'Uses the experimental AI SDK realtime session interface.',
-    workInProgress: ['Work in progress: VoiceAgentClient browser entry, session factory and state subscriptions. For live voice sessions, pair VoiceAgentBackend with the AI SDK realtime client.'],
-    groups: [{ ...invocation(), choices: [choice('run', {
+    workInProgress: ['Work in progress: VoiceAgentClient, session subscriptions and named voice access through viaBackend(). For live voice sessions, pair VoiceAgentBackend with the AI SDK realtime client.'],
+    groups: [group('modelAccess', 'Voice model', ['viaBackend']), { ...invocation(), choices: [choice('run', {
       description: 'Create a disconnected session through client.run(settings?), with optional native session-setting overrides.',
       shortDescription: 'Create a session with [`client.run(settings?)`](method:run?option=run).',
       defaultControl: { name: 'Shorthand call', shortDescription: 'Create a session with [`client()`](method:call).', description: 'Create a disconnected session from configured settings. Turn off to show client.run().' },

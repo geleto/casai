@@ -1,6 +1,6 @@
 # Model usage and limits
 
-**Feasibility review · December 20–21, 2026** · [Browser access plan](browser-model-access-plan.md#quotas-and-work-in-progress) · [Experiments](#what-the-sdk-actually-reported) · [AI SDK outlook](#what-to-wait-for) · [Provider support](#where-provider-support-pays-off) · [Pricing](#how-to-get-prices)
+**Feasibility review · December 20–21, 2026** · [Usage and limits plan](model-usage-and-limits-plan.md) · [Browser access](browser-model-access-plan.md) · [Experiments](#what-the-sdk-actually-reported) · [AI SDK outlook](#what-to-wait-for) · [Provider support](#where-provider-support-pays-off) · [Pricing](#how-to-get-prices)
 
 **Use one quota system across providers. Promise exact figures only for work the server controls or can verify.** Casai can enforce an account's daily request allowance and an organization's monthly allowance together. It cannot promise an exact bill or a strict dollar ceiling for every model and route.
 
@@ -8,7 +8,7 @@ Suppose two users each receive a temporary credential. One never connects. The o
 
 ## What to build
 
-1. **One server admission path.** Keep the planned `{ rules, store }` on `modelBackend()` and `withQuotas()`. Share it across servers, jobs and sessions. Keep `viaBackend({ quotas })` local and advisory. Use the [same rule shape](browser-model-access-plan.md#quotas-and-work-in-progress) for daily, weekly and monthly windows and any account or organization key.
+1. **One server admission path.** Use [the same rules and store](model-usage-and-limits-plan.md#server-setup) for browser endpoints, jobs and sessions. The local browser quota experiment could avoid a request but could never enforce the shared budget. Keep it out of the initial API.
 2. **One record per admitted attempt.** Observe provider usage at the most reliable available point. Preserve partial results. An account can have a known request count, a partial token total and unknown spend on the same run.
 3. **Small integrations for missing facts.** Use the AI SDK for inference and normalization. Add code for a protocol or billing product when Casai needs a particular restriction, receipt or recovery operation. Keep model limits and rates in versioned data where possible. Expose support per operation and route.
 4. **Two separate totals.** The application may sell three sessions, 100 requests or a fixed number of credits per job. Those can be exact even when supplier costs vary. Show supplier usage separately. When selling actual provider usage, offer only routes with adequate attribution and a policy for missing charges.
@@ -24,12 +24,14 @@ Suppose two users each receive a temporary credential. One never connects. The o
 
 ### Where to measure
 
-For server-side model calls, use [SDK middleware](https://ai-sdk.dev/docs/ai-sdk-core/middleware) where supported and the actual dispatch path for enforcement. A hook around `doGenerate` or `doStream` sees a model attempt. A transport sees HTTP submissions or socket connections. Neither alone identifies every charge. Choose one admission owner, link subsequent observations to it and avoid a second reservation in a nested hook. Enforce the final settings after model selection and option overrides.
+The [proposed job wrapper](model-usage-and-limits-plan.md#direct-server-calls) can use [SDK middleware](https://ai-sdk.dev/docs/ai-sdk-core/middleware) to count `doGenerate` and `doStream` calls and observe the normalized result. This avoids reproducing each provider's HTTP, SSE and WebSocket formats in a general-purpose quota hook. The [retry and nested-call checks](#what-the-sdk-actually-reported) show why the guarantee stops at the wrapped model.
+
+A transport can inspect effective HTTP submissions or socket connections. Use it where a reviewed hard limit requires that evidence. A middleware override, gateway or hidden retry can change final settings and costs. Choose one admission owner and link any additional observations to that attempt. A count of model calls cannot establish a count of provider requests or a complete bill.
 
 | Browser path | Recommended handling |
 | --- | --- |
-| `createOpenAI(viaBackend()).chat('writer')` | Keep the proposed transparent proxy. Count attempts on the backend. For trusted token counts read the provider's final JSON or streaming usage there, or look up a provider receipt. The normalized SDK result exists in the browser. |
-| Many providers need trusted text usage | Consider running the AI SDK provider adapter on the backend. Send one allowed model call at a time and stream normalized parts back. See the [comparison below](#a-shared-path-for-browser-text). |
+| `models.languageModel('writer')` or `models.chat('writer')` | The server invokes the registered model. Read usage from its normalized result or stream before returning approved parts to the browser. See the [comparison below](#a-shared-path-for-browser-text). |
+| `models.speechModel('narrator')` | Resolve the [actual route](browser-model-access-plan.md#how-casai-chooses-a-route) before admission. A complete file can yield server-side usage. For a live connection apply the appropriate relay or credential rules below. |
 | Relayed WebSocket | Count one connection across setup and upgrade. For suitable realtime models, reuse the SDK's per-connection event parser on **provider-to-server** messages. Control messages and automatic turn creation separately. Other speech protocols may need their own decoder. |
 | Server-created WebRTC | Admit the offer and record the provider session ID. Media can flow directly. Use a trusted side connection, signed provider event or lookup if available. Setup alone supplies no duration or token count. |
 | Direct temporary credential | Charge issuance against a grant allowance. For stronger rules, cover every permitted session, model, tool, update, reconnect and overlap with earlier grants. A one-use application relay ticket authorizes one upgrade only. |
@@ -37,11 +39,11 @@ For server-side model calls, use [SDK middleware](https://ai-sdk.dev/docs/ai-sdk
 
 ### A shared path for browser text
 
-**Keep the existing proxy for the first supported endpoints.** For broad, trusted text statistics, the most promising additional route is a thin implementation of the SDK's [language model interface](https://github.com/vercel/ai/blob/ai@7.1.15/packages/provider/src/language-model/v4/language-model-v4.ts). The browser still runs `LLMAgent`, scripts, tool execution and streaming UI. Only a prepared model call crosses the boundary. The backend resolves a permitted alias, validates the request, reserves capacity, invokes the corresponding AI SDK adapter once and reads its normalized result or `finish` part. The browser receives deltas immediately.
+The [revised proposal](browser-model-access-plan.md#browser) starts with a thin implementation of the SDK's [language model interface](https://github.com/vercel/ai/blob/ai@7.1.15/packages/provider/src/language-model/v4/language-model-v4.ts). The browser still runs `LLMAgent`, scripts, tool execution and streaming UI. Only a prepared model call crosses the boundary. The backend resolves a permitted name, validates the request, reserves capacity, invokes the registered AI SDK model once and reads its normalized result or `finish` part. The browser receives deltas immediately.
 
-The [offline probe](#reproduction) exercised this approach with three adapters and a text-only JSON boundary. It needed one observer and no provider-specific response parser in Casai. A [Chrome trial](#browser-trial) then kept the same browser agent across all three adapters. The transparent proxy preserves native provider requests, headers and media streaming. Its backend would need to understand each response protocol or obtain an independent receipt.
+The [offline probe](#reproduction) exercised this approach with three adapters and a text-only JSON boundary. It needed one observer and no provider-specific response parser in Casai. A [Chrome trial](#browser-trial) then kept the same browser agent across all three adapters.
 
-**Decision for implementation.** A caller who needs a particular provider's options can keep `openai.chat('writer')`. A caller who wants the server to switch between incompatible providers could choose a server-resolved model such as `access.languageModel('writer')`. The latter is an illustration for discussion. It would add a wire protocol and a public method. Neither is required for basic quotas. Revisit this option when a second provider needs trusted streaming text statistics.
+**Why use named models only?** Server execution preserves the registered model's middleware and gives the backend a shared observation point for normalized usage. [Native forwarding](browser-model-access-review.md#native-forwarding-experiments) left normalization in the browser. Trusted usage would require parsing each provider's responses again or obtaining an independent receipt. The named protocol still needs versioned results, and direct media still needs separate evidence.
 
 Limit the first trial to text. Validate allowed options, prompts, tool definitions and provider-hosted features. Never deserialize executable tools or accept arbitrary destinations, secrets or headers. Handle protocol versions, media references, errors, cancellation, backpressure and request IDs explicitly. A single pass over the stream should observe usage without buffering the answer or draining an abandoned response. Direct access to such an endpoint still grants an authorized user access to the permitted model.
 
@@ -58,6 +60,21 @@ After a crash or lost stream, keep the uncertain amount reserved. Seek a trusted
 
 Use the [reconciliation example](browser-model-access-review.md#reconciling-usage) when importing totals. The last reported balance plus an estimate is useful for forecasting only when their coverage is disjoint. A delayed key total cannot safely release a reservation or attribute a shared bill to one user.
 
+### Remote model transport
+
+The [usage probe](#reproduction) exercised real `createGateway` clients against local responses on both stacks. The installed `@ai-sdk/gateway` posts V4 call options as JSON to `/language-model`. The headers `ai-language-model-specification-version`, `ai-language-model-id` and `ai-language-model-streaming` select version 4, the target and streaming mode. The probe recovered text and a `Date` from server-sent events. A stream ending after `text-end` without `finish` closed normally.
+
+The client's source also rewrites file parts with `Buffer.from`, accepts caller headers, parses permissive response shapes and maps failures to Gateway errors. [Named calls](browser-model-access-plan.md#what-crosses-the-network) can reuse the normalized shapes and SDK parsers while retaining application authentication, bounded validation, public IDs and retry rules. Providing a hosted Gateway account is a separate integration.
+
+| `@ai-sdk/provider-utils` check | Observation on both stacks |
+| --- | --- |
+| `parseJsonEventStream` with a strict schema | Valid data passed. An unknown key produced an unsuccessful parse. `[DONE]` yielded no part. A terminal SDK event must be checked separately. |
+| `maxEventSize: 64` | An unfinished oversized event failed. The same event completed in one chunk passed with more than 100 characters. Limit complete events independently before parsing. |
+| `experimental_parseSpeechStreamClientFrame` and `experimental_parseTranscriptionStreamClientFrame` | Recognized start and input completion, invalid speech deltas and unknown transcription frames. The speech parser discarded an extra start field. Validate the raw message first. |
+| SDK stream part serializers and parsers | Timestamps round-tripped. Speech bytes and base64 both parsed as base64. The transcription finish part retained its text and segments. |
+
+These are SDK checks. The [Chrome trial](#browser-trial) used newline-delimited JSON. The proposed HTTP and duplex transports still need end-to-end tests.
+
 ## What the SDK actually reported
 
 **Reproduced locally with mocked provider traffic** using the installed AI SDK 7.0.183 and an isolated 7.1.15 installation. The same tests passed on both unless a version is identified. No paid calls or account data were used.
@@ -65,8 +82,11 @@ Use the [reconciliation example](browser-model-access-review.md#reconciling-usag
 | Probe | Observation | Consequence |
 | --- | --- | --- |
 | `generateText` with one HTTP 429 then success | 2 fetches, 2 model middleware calls and 2 telemetry execution wrappers. One start callback, one end callback and one SDK step. Throwing from the start callback did not block dispatch. | Enforce in a mandatory call path. Counters at different layers measure different events. |
+| One outer model call with SDK retries disabled. Inner middleware calls `doGenerate` twice. | 1 outer admission, 2 mock HTTP requests and only the last 8-token receipt in the result. | Count one wrapped attempt. Require evidence covering both calls for a hard provider limit. |
+| Repeat the same call with an inner cache hit | 1 new outer admission, 0 new fetches, the same 8-token usage as the original result. | A cached result can repeat historical usage. Put a cache outside the wrapper to exempt hits from the model allowance. |
 | Per-call telemetry disabled or replaced | Both paths bypassed the global execution wrapper. | Use [telemetry](https://ai-sdk.dev/docs/ai-sdk-core/telemetry) for diagnostics. A global subscriber cannot protect a shared budget. |
-| Streaming provider error before output, one retry allowed | 7.0.183 surfaced the error after one attempt. 7.1.15 retried and returned text. | Recheck attempts on upgrade, even with unchanged SDK options. |
+| Streaming provider error before output, one retry allowed | 7.0.183 surfaced the error after one attempt. 7.1.15 retried and returned text. The `wrapStream` count matched attempts on both versions. | Recheck attempts on upgrade, even with unchanged SDK options. |
+| Ambiguous dispatch, `APICallError` with `statusCode: 502` and `isRetryable: false` | Throw during setup or return an error as the first stream part. Both versions surfaced the error with one attempt in each case. | The named client must classify loss locally because it may never receive a status. Retain unresolved holds. |
 | Two-step tool loop | Step totals were `undefined` and 8. The SDK showed 8 overall. In a separate response 5 input tokens included 2 cached tokens and 3 output tokens included 1 reasoning token. | Track completeness per step. Count 8 once. Adding the details would give 11. |
 | Stream with and without a usage event | Both returned the same text and stopped normally. Totals were 8 and `undefined`. In 7.1.15, recording each result twice with `tokenUsage()` yielded 16 and 0 respectively. | A normal finish can lack a receipt. The [helper](https://github.com/vercel/ai/blob/ai@7.1.15/packages/ai/src/messages/token-usage.ts#L119-L148) accumulates observations and fills missing counts with zero. |
 | `embedMany` with two one-item batches | One reported 3 tokens, the other omitted usage. The result was `NaN`. | Keep batch observations. Reject nonfinite counts before storing or pricing them. |
@@ -128,7 +148,7 @@ A gateway can replace many price integrations if the application already routes 
 
 ## What to wait for
 
-**Start with the first public AI SDK 8 beta.** March or April 2027 is a planning estimate. [Vercel's release schedule](https://vercel.com/blog/ai-sdk-7-1) places the next stable major in June 2027. No beta date was announced as of December 21, 2026. The [npm publication history](https://registry.npmjs.org/ai) shows the first [AI SDK 7 beta](https://github.com/vercel/ai/blob/ai@7.0.0-beta.0/packages/ai/package.json) on March 5, 2026, 112 days before the [June 25 stable release](https://vercel.com/blog/ai-sdk-7).
+The [roadmap](plan.md#design-status) targets the first public AI SDK 8 beta. March or April 2027 is a planning estimate. [Vercel's release schedule](https://vercel.com/blog/ai-sdk-7-1) places the next stable major in June 2027. No beta date was announced as of December 21, 2026. The [npm publication history](https://registry.npmjs.org/ai) shows the first [AI SDK 7 beta](https://github.com/vercel/ai/blob/ai@7.0.0-beta.0/packages/ai/package.json) on March 5, 2026, 112 days before the [June 25 stable release](https://vercel.com/blog/ai-sdk-7).
 
 Check the actual version before installing. On December 21, `ai@beta` still pointed to `7.0.0-beta.187`. When an `8.0.0-beta.*` build appears, pin it and compatible provider packages in an isolated installation. Rerun the [comparison](#reproduction) against the stable stack, then check again at stable release. Treat issues and unmerged changes as possibilities. No published commitment to universal billing, credential revocation or hard cross-provider limits was found.
 
@@ -140,19 +160,19 @@ Check the actual version before installing. On December 21, `ai@beta` still poin
 | **Open** [raw usage #21780](https://github.com/vercel/ai/pull/21780), [transcription #23542](https://github.com/vercel/ai/pull/23542), [decision refusals #25621](https://github.com/vercel/ai/pull/25621) | Remove extraction code after verifying the replacement against the actual adapters. The earlier [proposal to flag incomplete totals](https://github.com/vercel/ai/pull/23034) closed without merging. |
 | **Proposed** [retry controls #25721](https://github.com/vercel/ai/pull/25721), [Gateway token binding #16284](https://github.com/vercel/ai/pull/16284), [typed provider options for v8 #26157](https://github.com/vercel/ai/issues/26157) | Revisit route selection, attribution and configuration validation. Server policy must still validate untrusted requests and cover any hidden attempts. |
 
-**Proceed with admission, reporting coverage and reconciliation independently of the SDK roadmap.** Import prices where useful. Defer maintaining a catalogue, writing tokenizers and committing to a remote model API. A [maintainer's earlier pricing rationale](https://github.com/vercel/ai/issues/3932#issuecomment-2514160933) also explains why rates should be versioned outside SDK releases.
+**Proceed with admission, reporting coverage and reconciliation independently of the SDK roadmap.** Import prices where useful. Proceed with [named text calls](browser-model-access-plan.md#implementation-order) first. Defer a general remote interface for every model type, a price catalogue and custom tokenizers. A [maintainer's earlier pricing rationale](https://github.com/vercel/ai/issues/3932#issuecomment-2514160933) also explains why rates should be versioned outside SDK releases.
 
 ## Reproduction
 
 Run the [manual probe](../tests/fixtures/model-usage-probe.mjs) from the repository root in a fresh Node process. It supplies all responses locally and checks the observed behavior. Revisit any changed assertion before adopting a new version.
 
-| Stack | `ai` | `@ai-sdk/openai` | `anthropic` | `google` | `elevenlabs` | `gateway` |
-| --- | --- | --- | --- | --- | --- | --- |
-| Casai | 7.0.183 | 4.0.125 | 4.0.110 | 4.0.128 | 3.0.90 | 4.0.156 |
-| Isolated comparison | 7.1.15 | 4.0.141 | 4.0.125 | 4.0.146 | 3.0.101 | 4.0.176 |
+| Stack | `ai` | `@ai-sdk/openai` | `anthropic` | `google` | `elevenlabs` | `gateway` | `provider-utils` | `zod` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Casai | 7.0.183 | 4.0.125 | 4.0.110 | 4.0.128 | 3.0.90 | 4.0.156 | 5.0.85 | 4.6.5 |
+| Isolated comparison | 7.1.15 | 4.0.141 | 4.0.125 | 4.0.146 | 3.0.101 | 4.0.176 | 5.0.96 | 4.6.7 |
 
-All adapter packages use the `@ai-sdk/` scope. With Node 24.14.1, run `node tests/fixtures/model-usage-probe.mjs`. To compare, install the second row under an isolated prefix and pass its directory as the sole argument. Production dependencies and the lockfile are unchanged.
+Adapter packages and `provider-utils` use the `@ai-sdk/` scope. With Node 24.14.1, run `node tests/fixtures/model-usage-probe.mjs`. To compare, install the second row under an isolated prefix and pass its directory as the sole argument. Production dependencies and the lockfile are unchanged.
 
 The separate [browser trial](#browser-trial) used local files under `.cache/model-routing`, excluded from Git. With those files present, set `CASAI_RECORDER_BROWSER=chrome` and run `node --import tsx/esm --conditions=casai-source .cache/model-routing/rpc-usage-final.mjs`. The versioned probe needs no browser.
 
-**Before adoption.** Retest the chosen SDK versions. If the remote model path is selected, port the Chrome cases to integration tests and verify backpressure, bounded memory, malformed input, cancellation races and authorization. For each advertised hard cap, run the [shared-store and live-provider gates](browser-model-access-review.md#before-shipping) with an authorized test account. Include competing grant redemptions, resumption, model switching, lost receipts, provider-side charges and invoice reconciliation. Local fixtures establish SDK and routing behavior only.
+**Before adoption.** Retest the chosen SDK versions. Exercise the proposed `withQuotas` wrapper with cache hits, SDK and hidden retries, cancellation and missing receipts. Race delayed reservations against cancellation in the real store. Verify active and unresolved holds separately and deduplicate corrections by report revision. Before enabling named text, port the Chrome cases to integration tests and verify backpressure, bounded memory, malformed input, cancellation races and authorization. For each advertised hard cap, run the [shared-store and live-provider gates](browser-model-access-review.md#before-shipping) with an authorized test account. Include competing grant redemptions, resumption, model switching, lost receipts, provider-side charges and invoice reconciliation. Local fixtures establish SDK and routing behavior only.
