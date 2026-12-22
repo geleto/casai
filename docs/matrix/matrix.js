@@ -84,7 +84,7 @@ const choices = {
   asStream: { name: 'Stream results', shortDescription: 'Streaming data.', description: 'The .asStream modifier returns the live AI SDK result so you can consume output as it arrives.', properties: ['inputAudioFormat', 'outputFormat', 'outputAudioFormat', 'onChunk', 'onError', 'onAbort', 'streamRetries'] },
   useTools: { name: 'Use tools', shortDescription: 'Call registered [tools](property:tools).', description: 'Registers tools that this component can call from its model, workflow or input preparer.', properties: ['tools', 'toolsContext', 'toolChoice', 'stopWhen'] },
   run: { name: '.run() call', shortDescription: 'Use named inputs.', description: 'Calls this component with named inputs. For an asTool component, demonstrates direct invocation rather than a host agent calling it.' },
-  viaBackend: { name: 'Named model', shortDescription: 'Let the backend select the [voice model](property:model).', description: 'Use viaBackend() with a public name. The backend selects the model for the signed-in user when the session connects.', properties: ['model'] },
+  viaBackend: { name: 'Named model', shortDescription: 'Let the backend select the [voice model](property:model).', description: 'Use viaBackend() with a public name. The backend selects the model for the signed-in user when the session connects.', properties: ['model'], workInProgress: 'Work in progress: Named voice access through viaBackend().' },
   prepareSession: { name: 'Session configuration', shortDescription: 'Prepare [instructions](property:instructions) and [tools](property:tools).', description: 'Prepares instructions and tool definitions without opening a provider session.' },
   webRTC: { name: 'WebRTC session', shortDescription: 'Set up a browser voice connection.', description: 'Answers a browser SDP offer using a model that supports WebRTC setup.' },
   structured: { name: 'Structured output', shortDescription: 'Return an object matching a [schema](property:output).', description: 'Returns an object matching a declared schema.', properties: ['output'] },
@@ -263,7 +263,7 @@ export const components = [
   component('VoiceAgentClient', 'Create and control voice conversations in the browser.', {
     description: 'Create independent browser voice sessions from a stateless reusable component. Pass the returned handle between browser Cascada scripts or application callbacks. Each call returns a disconnected session. Connect explicitly to start the conversation. Use native microphone, playback, text, audio and tool controls, and subscribe to snapshots to update any framework or plain JavaScript UI.\n\nImport from `casai/client`. Choose a browser model and an `api` endpoint, or use a named model from `viaBackend()`. A named model supplies its own endpoint. Both use `await client()` or `await client.run()` to create the session and `await session.connect()` to start setup. Keep provider keys and private tools on the server with `VoiceAgentBackend`.',
     sourceDefault: null, experimental: 'Uses the experimental AI SDK realtime session interface.',
-    workInProgress: ['Work in progress: VoiceAgentClient, session subscriptions and named voice access through viaBackend(). For live voice sessions, pair VoiceAgentBackend with the AI SDK realtime client.'],
+    workInProgress: ['Work in progress: VoiceAgentClient and session subscriptions. For live voice sessions, pair VoiceAgentBackend with the AI SDK realtime client.'],
     groups: [group('modelAccess', 'Voice model', ['viaBackend']), { ...invocation(), choices: [choice('run', {
       description: 'Create a disconnected session through client.run(settings?), with optional native session-setting overrides.',
       shortDescription: 'Create a session with [`client.run(settings?)`](method:run?option=run).',
@@ -307,6 +307,10 @@ export function visibleGroups(name, selected = getComponent(name).activeOptions)
 }
 
 const allChoices = item => item.groups.flatMap(entry => entry.choices);
+export function workInProgressFor(item, selected) {
+  const selectedNotices = allChoices(item).filter(option => option.workInProgress && selected.includes(option.id));
+  return [...item.workInProgress, ...selectedNotices.map(option => option.workInProgress)];
+}
 const orderedOptions = (item, selected) => allChoices(item).filter(option => selected.includes(option.id)).map(option => option.id);
 
 function prune(item, selected) {
@@ -486,6 +490,7 @@ export async function render(name, selected, { readText } = {}) {
   const resources = Object.fromEntries(await Promise.all(files.map(async file => [file, readText ? await readText(new URL(`./${file}`, import.meta.url)) : bundledResources[file]])));
   const module = await renderers[item.file]();
   const example = module.default(options, resources);
-  return { ...example, id: exampleId(name, options), component: name, activeOptions: options, workInProgress: item.workInProgress,
-    explanations: [...item.workInProgress, ...allChoices(item).filter(option => options.includes(option.id)).map(option => option.description)] };
+  const workInProgress = workInProgressFor(item, options);
+  return { ...example, id: exampleId(name, options), component: name, activeOptions: options, workInProgress,
+    explanations: [...workInProgress, ...allChoices(item).filter(option => options.includes(option.id)).map(option => option.description)] };
 }

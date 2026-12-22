@@ -300,6 +300,56 @@ assert.equal(stream.request.body.url, socketUrl.href);
 assert.ok(!JSON.stringify(stream.request).includes('fixture'));
 console.log('Asset download hook and distinct speech paths and settings passed.');
 
+// A named model can initiate setup before anyone consumes a result. Hold the
+// decision so a local SDK pull cannot be mistaken for an authorized read.
+// In the second case the producer withholds every chunk.
+for (const speech of [true, false]) for (const ready of [true, false]) {
+  const started = Promise.withResolvers();
+  const decision = Promise.withResolvers();
+  const cancelled = Promise.withResolvers();
+  const deadline = AbortSignal.timeout(5000);
+  const timeout = new Promise((_, reject) => {
+    deadline.addEventListener('abort', () => reject(deadline.reason), { once: true });
+  });
+  const denied = new Error('Access denied');
+  let pulls = 0, setups = 0;
+  const input = new ReadableStream({
+    pull(controller) {
+      pulls++;
+      if (ready) controller.enqueue(speech ? 'local text' : Uint8Array.of(1, 0));
+    },
+    cancel() { cancelled.resolve(); },
+  }, { highWaterMark: 0 });
+  const model = {
+    specificationVersion: 'v4', provider: 'fixture', modelId: 'live',
+    async doStream() {
+      setups++;
+      started.resolve();
+      await decision.promise;
+      throw denied;
+    },
+  };
+  const make = speech ? SpeechGenerator.asStream({ model })
+    : Transcriber.asStream({ model, inputAudioFormat: { type: 'audio/pcm', rate: 24000 } });
+  assert.equal(setups, 0);
+  const args = speech ? { text: input } : { audio: input };
+  await assert.rejects(make.run({ ...args, abortSignal: AbortSignal.abort(denied) }), error => error === denied);
+  assert.equal(setups, 0);
+  assert.equal(pulls, 0);
+  assert.equal(input.locked, false);
+  const result = await (ready ? make(input) : make.run(args));
+  await Promise.race([started.promise, timeout]);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(pulls, speech ? 1 : 0);
+  decision.resolve();
+  await Promise.race([cancelled.promise, timeout]);
+  const reader = result.fullStream.getReader();
+  try { await assert.rejects(reader.read(), error => error === denied); }
+  finally { reader.releaseLock(); }
+  assert.equal(setups, 1);
+}
+console.log('Live setup began without input or a result reader. Pre-abort skipped setup. Denial cancelled speech and audio.');
+
 // Verify native Node Fetch with a one-shot upload, a redirect and a partially consumed response.
 const first = Promise.withResolvers();
 const closed = Promise.withResolvers();

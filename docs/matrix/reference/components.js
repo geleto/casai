@@ -235,7 +235,7 @@ export const componentReference = {
         model: {
           type: 'ReturnType<typeof models.realtime>', origin: 'casai',
           description: 'Pass `models.realtime(\'support\')`. It returns a reusable handle immediately. Do not supply or inherit a separate `api`.',
-          notes: 'Register the OpenAI Realtime adapter on `viaBackend()`. At `connect()` the backend checks access, selects the model and requests a short-lived credential in one setup request.',
+          notes: 'Register the OpenAI Realtime adapter on `viaBackend()`. At `connect()` one setup request checks access and selects a model. Provider events can reveal session instructions and tool descriptions. Keep confidential data in server actions.',
         },
       },
       runDescription: 'Creates a disconnected session. You can replace `sessionConfig` for this call. The named model and its endpoint stay fixed.',
@@ -245,7 +245,7 @@ export const componentReference = {
     ...native('doCreateClientSecret', 'VoiceAgentBackend'), input: 'Server-owned instructions, model, session preferences and optional tools.',
     sourceDescriptions: { text: 'Instructions defining how the voice assistant should respond.', 'text-name': 'A file containing instructions for the voice assistant.' },
     resultSummary: 'Client-secret information plus prepared tool definitions.',
-    resultDescription: 'Ordinary calls and run return a short-lived client secret and prepared tool definitions where the model supports this setup. Pass that setup data to the browser for its provider connection; the provider API key stays on the server. Token, WebRTC and Live capabilities differ by provider. The application server authenticates users, authorizes session creation and tool calls, and supplies matching trusted context; the application owns transport.',
+    resultDescription: 'Ordinary calls and run return a short-lived secret and prepared tool definitions on supported models. Authenticate and authorize setup and every private action on the server. Direct-session instructions and tool descriptions can be visible in browser events. Keep the provider API key and confidential context on the server.',
     concepts: ['sources', 'context', 'voice-session', 'tools', 'multimodal-tools', 'media-tool-compatibility', 'inheritance'], call: operationCall('setup', 'instructions?'), preparedSourceRequired: true,
     variants: [
       { requires: { invocation: ['prepareSession'] }, operation: 'prepareSessionConfig', result: 'VoiceSessionConfig',
@@ -253,9 +253,9 @@ export const componentReference = {
         resultDescription: 'Returns session configuration without opening a provider session. Empty tool definitions are omitted. The application supplies it to the supported session transport.',
       },
       { requires: { invocation: ['webRTC'] }, operation: 'doCreateWebRTCSession', result: 'VoiceWebRTC',
-        input: 'A browser SDP offer, server-owned instructions, session preferences and optional tools.',
+        input: 'A browser SDP offer, server-owned instructions and approved session preferences.',
         resultSummary: 'The native WebRTC session result, including the SDP answer.',
-        resultDescription: 'Pass the returned SDP answer to the browser peer connection. Provider API credentials stay on the server. The provider owns the result fields and capability errors; the application server authenticates and authorizes the setup request, and the application owns transport.',
+        resultDescription: 'Pass the SDP answer to the authorized browser peer. The server selects channel permissions and passes approved preferences individually. OpenAI Live uses delegation and rejects ordinary function tools. Keep provider credentials on the server.',
       },
     ],
     methods: [

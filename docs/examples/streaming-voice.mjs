@@ -12,6 +12,9 @@ function spokenText(parts, signal) {
     transform(part, controller) {
       if (part.type === 'error') throw part.error;
       if (part.type === 'abort') throw signal.reason ?? new Error(part.reason ?? 'Reply aborted');
+      if (part.type === 'finish' && (part.finishReason === 'interrupted' || part.finishReason === 'error')) {
+        throw new Error(part.finishReason === 'interrupted' ? 'Reply interrupted' : 'Reply failed');
+      }
       if (part.type === 'text-delta') controller.enqueue(part.text);
     },
   }), { signal });
@@ -53,6 +56,8 @@ export async function runVoiceTurns({ listen, answer, speak, audio, signal, capt
       if (!turn.signal.aborted) shutdown.abort(error);
     }).finally(() => {
       if (active === turn) active = undefined;
+      // Playback owns this reply. A player may return before the writer finishes.
+      turn.abort();
       replies.delete(work);
     });
     replies.add(work);

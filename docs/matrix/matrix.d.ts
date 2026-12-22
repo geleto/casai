@@ -8,7 +8,7 @@ export type InfoSectionId = 'summary' | 'variants' | 'source' | 'features' | 'in
 export type Requirements = Partial<Record<GroupId, (ChoiceId | null)[]>>;
 export interface Rules { requires?: Requirements | Requirements[]; excludes?: ChoiceId[] }
 /** shortDescription is inline Markdown; property:/method: links target configuration with the control enabled. */
-export interface Choice extends Rules { id: ChoiceId; name: string; description: string; shortDescription?: string; properties: string[]; affectsReference: boolean; experimental?: string; defaultControl?: { name: string; description: string; shortDescription?: string } }
+export interface Choice extends Rules { id: ChoiceId; name: string; description: string; shortDescription?: string; properties: string[]; affectsReference: boolean; experimental?: string; workInProgress?: string; defaultControl?: { name: string; description: string; shortDescription?: string } }
 export interface Group { id: GroupId; name: string; description?: string; optional: boolean; choices: Choice[] }
 export interface SourceLocation { path: string; line?: number; package?: string; version?: string; url?: string; documentation?: string }
 export interface DescriptionSource { operation: string; description: string; source: SourceLocation; reuse: 'verbatim' | 'adapted' }
@@ -45,6 +45,7 @@ export const versions: Record<string, string>;
 export const repository: string;
 export function sourceUrl(source: SourceLocation | null, revision?: string): string | null;
 export function getComponent(name: ComponentName): Component;
+export function workInProgressFor(component: Component, selected: ChoiceId[]): string[];
 export function matchesOptions(component: Component, rules: Rules, selected: ChoiceId[]): boolean;
 /** Low-level canonical groups. Use getControls() for the UI. */
 export function visibleGroups(name: ComponentName, selected?: ChoiceId[]): Group[];

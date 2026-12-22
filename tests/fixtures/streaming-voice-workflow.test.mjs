@@ -102,7 +102,8 @@ test('stopping microphone capture preserves every PCM frame in order including t
 const finish = { type: 'finish', finishReason: { unified: 'stop', raw: 'stop' },
   usage: { inputTokens: { total: 1 }, outputTokens: { total: 1 } } };
 
-function setupVoice({ play, stopPlayback = () => {}, caption = () => {}, failAfterPrefix = false, singleListener = false }) {
+function setupVoice({ play, stopPlayback = () => {}, caption = () => {}, failAfterPrefix = false,
+  interrupted = false, denySpeech = false, singleListener = false }) {
   const recording = Promise.withResolvers();
   const tail = Promise.withResolvers();
   const questions = [], turns = [];
@@ -122,14 +123,17 @@ function setupVoice({ play, stopPlayback = () => {}, caption = () => {}, failAft
       c.enqueue({ type: 'text-delta', id: 'line', delta: 'first' });
       await tail.promise;
       if (failAfterPrefix) c.enqueue({ type: 'error', error: new Error('agent stopped') });
-      else c.enqueue({ type: 'text-delta', id: 'line', delta: 'last' });
-      c.enqueue({ type: 'text-end', id: 'line' }); c.enqueue(finish); c.close();
+      else if (!interrupted) c.enqueue({ type: 'text-delta', id: 'line', delta: 'last' });
+      c.enqueue({ type: 'text-end', id: 'line' });
+      c.enqueue(interrupted ? { ...finish, finishReason: { unified: 'interrupted', raw: undefined } } : finish);
+      c.close();
     } }) };
   } });
   const answer = singleListener ? singleListenerAnswer(answerModel) : create.LLMAgent.asStream({ model: answerModel, onError: () => {} });
   const speak = create.SpeechGenerator.asStream({ model: new Experimental_MockStreamingSpeechModelV4({
     doStream: async ({ text }) => {
       speechRequests++;
+      if (denySpeech) throw new Error('speech denied');
       return { stream: new ReadableStream({ async start(c) {
         for await (const part of text) c.enqueue({ type: 'audio', audio: Uint8Array.of(part.text.length), audioFormat: pcm });
         c.enqueue({ type: 'finish' }); c.close();
@@ -253,6 +257,41 @@ test('an agent failure after first speech terminates the example', { timeout: 50
   source.enqueue(flux('EndOfTurn', 'question')); await first.promise;
   voice.tail.resolve(); await rejected;
   assert.equal(voice.captureSignal.aborted, true);
+});
+
+test('a provider interruption leaves the spoken prefix incomplete', { timeout: 5000 }, async t => {
+  const heard = [];
+  const voice = setupVoice({ interrupted: true, async play(speech) {
+    for await (const part of speech.fullStream) {
+      if (part.type === 'error') throw part.error;
+      if (part.type === 'audio') heard.push(...part.audio);
+    }
+  } });
+  t.after(() => { voice.tail.resolve(); voice.controller.abort(); });
+  const rejected = assert.rejects(voice.done, /interrupted/);
+  const source = await voice.recording;
+  source.enqueue(flux('EndOfTurn', 'question'));
+  voice.tail.resolve(); endRecording(source);
+  await rejected;
+  assert.deepEqual(heard, [5]);
+});
+
+for (const denySpeech of [true, false]) test((denySpeech ? 'denied speech' : 'early player exit') +
+  ' cancels a writer used only for speech', { timeout: 5000 }, async t => {
+  const voice = setupVoice({ denySpeech, async play(speech) {
+    for await (const part of speech.fullStream) {
+      if (part.type === 'error') throw part.error;
+      if (part.type === 'audio') return;
+    }
+  } });
+  t.after(() => { voice.tail.resolve(); voice.controller.abort(); });
+  const done = denySpeech ? assert.rejects(voice.done, /speech denied/) : voice.done;
+  const source = await voice.recording;
+  source.enqueue(flux('EndOfTurn', 'question'));
+  endRecording(source);
+  await done;
+  assert.equal(voice.speechRequests, 1);
+  assert.equal(voice.turns[0].aborted, true);
 });
 
 test('a rejected caption stops transcription before the utterance can start a reply', { timeout: 5000 }, async t => {

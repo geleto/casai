@@ -3,7 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import ts from 'typescript';
 import { describe, getSourceControl, selectSource, setLoads, configSections } from '../../docs/matrix/reference.js';
-import { components, render, validateOptions, getControls, getSourceControl as catalogSourceControl, normalizeOptions, referenceSelection, referenceSelections, versions, sourceUrl, selectOption, matchesOptions } from '../../docs/matrix/matrix.js';
+import { components, workInProgressFor, render, validateOptions, getControls, getSourceControl as catalogSourceControl, normalizeOptions, referenceSelection, referenceSelections, versions, sourceUrl, selectOption, matchesOptions } from '../../docs/matrix/matrix.js';
 import api from '../../docs/matrix/reference/api.js';
 import sdkDocs from '../../docs/matrix/reference/sdk-docs.js';
 import { componentReference } from '../../docs/matrix/reference/components.js';
@@ -135,7 +135,13 @@ export async function checkReference(examples) {
     contract('ComponentReference', ref);
     for (const [key, name] of Object.entries({ form: 'ReferenceForm', info: 'ReferenceInfo', config: 'ReferenceConfig', result: 'ReferenceResult' })) contract(name, ref[key]);
     assert(!Object.hasOwn(ref, 'status'));
-    const pending = components.find(component => component.name === example.component).workInProgress;
+    const item = components.find(component => component.name === example.component);
+    const pending = [...item.workInProgress];
+    for (const { choices } of item.groups) {
+      for (const choice of choices) {
+        if (choice.workInProgress && example.activeOptions.includes(choice.id)) pending.push(choice.workInProgress);
+      }
+    }
     assert.deepEqual(ref.form.workInProgress, pending);
     assert.deepEqual(example.workInProgress, pending);
     for (const notice of pending) {
@@ -342,9 +348,15 @@ createMatrix('compact');
   assert(!namedVoice.config.properties.model.locations.includes('run'));
   assert(!namedVoice.config.properties.api);
   assert.deepEqual(namedVoice.result, voiceClient.result);
+  const afterPhase7 = { ...components.find(c => c.name === 'VoiceAgentClient'), workInProgress: [] };
+  assert.deepEqual(workInProgressFor(afterPhase7, []), []);
+  assert.equal(workInProgressFor(afterPhase7, ['viaBackend']).length, 1);
   for (const form of [[], ['run']]) {
     const regular = await render('VoiceAgentClient', form);
     const named = await render('VoiceAgentClient', ['viaBackend', ...form]);
+    assert(!regular.workInProgress.some(marker => marker.includes('viaBackend')));
+    assert(named.workInProgress.some(marker => marker.includes('viaBackend')));
+    assert.equal(named.workInProgress.length, regular.workInProgress.length + 1);
     assert.match(regular.files[0].code, /api: \{ token:/);
     assert.match(named.files[0].code, /viaBackend\(\{ adapters: \[openAIRealtime\] \}\)/);
     assert.match(named.files[0].code, /model: models\.realtime\('support'\)/);

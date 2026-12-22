@@ -4,7 +4,7 @@
  * Example controls are teaching choices; reference applicability comes from the
  * public API inventory and local documentation, never from generated code.
  */
-import { getComponent, validateOptions, matchesOptions, getControls, infoSections, versions, referenceSelection } from './matrix.js';
+import { getComponent, workInProgressFor, validateOptions, matchesOptions, getControls, infoSections, versions, referenceSelection } from './matrix.js';
 import { factory, sourceMode } from './shared.js';
 import api from './reference/api.js';
 import sdkDocs from './reference/sdk-docs.js';
@@ -196,7 +196,8 @@ export function describe(name, selected = getComponent(name).activeOptions) {
   const map = byName(properties);
   const methods = invocationMethods(component, spec, definition, map, options, tool);
   const controls = getControls(name, options);
-  const notices = [...component.workInProgress, component.experimental,
+  const workInProgress = workInProgressFor(component, options);
+  const notices = [...workInProgress, component.experimental,
     ...component.groups.flatMap(group => group.choices).filter(choice => options.includes(choice.id)).map(choice => choice.experimental)].filter(Boolean);
   const forms = sourceForms(definition, tool, spec).map(form => options.includes('asStream') ? { ...form, toolSupported: false } : form);
   const resultShapes = spec.resultShapes ?? (spec.result ? [spec.result] : []);
@@ -207,7 +208,7 @@ export function describe(name, selected = getComponent(name).activeOptions) {
     component: name, activeOptions: options, canonical: referenceSelection(name, options), versions: referenceVersions,
     form: { factory: definition || spec.fragment ? factory(spec.factory, options.filter(id => id !== 'asStream' || spec.streamModifier)) : null,
       primaryProperty: definition?.main ?? null, operation: spec.operation ?? null, sourceMode: mode ?? null, sourceModifier: modifier ?? null,
-      workInProgress: component.workInProgress, notices },
+      workInProgress, notices },
     info: { shortDescription: summary?.description ?? component.shortDescription,
       shortDescriptionSource: summary ? { operation: spec.summaryOperation, ...summary, reuse: 'verbatim' } : component.shortDescriptionSource ?? null,
       description: spec.description ?? component.description,
