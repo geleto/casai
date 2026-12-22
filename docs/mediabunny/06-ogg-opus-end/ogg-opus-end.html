@@ -10,11 +10,11 @@
   pre { white-space: pre-wrap }
 </style>
 <h1>Where does a one-second Ogg Opus tone end?</h1>
-<p>Choose <b>tone.ogg</b> in Chrome. At 48 kHz, one second is 48,000 audio frames.</p>
-<input type="file" aria-label="Choose tone.ogg" disabled>
+<p>In Chrome, select <b>tone.ogg</b> and <b>untrimmed.ogg</b> together. The second file keeps 13.5 ms of silence after the same one-second tone.</p>
+<input type="file" accept=".ogg" multiple aria-label="Choose the two Ogg files" disabled>
 <pre role="status">Loading Mediabunny 1.66.8 from jsDelivr…</pre>
 <script type="module">
-import { Input, BlobSource, OGG, AudioSampleSink } from 'https://cdn.jsdelivr.net/npm/mediabunny@1.66.8/dist/bundles/mediabunny.min.mjs';
+import { Input, BlobSource, OGG, AudioSampleSink, EncodedPacketSink } from 'https://cdn.jsdelivr.net/npm/mediabunny@1.66.8/dist/bundles/mediabunny.min.mjs';
 
 const picker = document.querySelector('input');
 const result = document.querySelector('pre');
@@ -26,18 +26,23 @@ async function check(file) {
   const decoded = await audio.decodeAudioData(await file.arrayBuffer());
   const input = new Input({ source: new BlobSource(file), formats: [OGG] });
   try {
-    const sink = new AudioSampleSink(await input.getPrimaryAudioTrack());
-    let frames = 0;
+    const track = await input.getPrimaryAudioTrack();
+    const sink = new AudioSampleSink(track);
+    let frames = 0, lastFrames = 0;
     for await (const sample of sink.samples()) {
-      frames += sample.numberOfFrames;
+      lastFrames = sample.numberOfFrames;
+      frames += lastFrames;
       sample.close();
     }
     const extra = frames - decoded.length;
-    result.textContent = [
+    result.textContent += [
+      file.name,
       'decodeAudioData()   ' + decoded.length + ' frames',
       'AudioSampleSink     ' + frames + ' frames',
-      'Difference          ' + extra + ' frames (' + extra / 48 + ' ms)'
-    ].join('\n');
+      'Last sink block     ' + lastFrames + ' frames',
+      'Difference          ' + extra + ' frames (' + Number((extra / 48).toFixed(2)) + ' ms)'
+    ].join('\n') + '\n\n';
+    return await Array.fromAsync(new EncodedPacketSink(track).packets(), packet => packet.data);
   } finally {
     input.dispose();
   }
@@ -48,7 +53,14 @@ picker.onchange = async () => {
   picker.disabled = true;
   result.textContent = '';
   try {
-    await check(picker.files[0]);
+    const packets = [];
+    for (const file of picker.files) packets.push(await check(file));
+    if (packets.length === 2) {
+      const [a, b] = packets;
+      const same = a.length === b.length && a.every((data, i) =>
+        data.length === b[i].length && data.every((byte, j) => byte === b[i][j]));
+      result.textContent += 'All ' + a.length + ' Opus packet payloads identical: ' + same;
+    }
   } catch (error) {
     result.textContent += error.message;
   } finally {

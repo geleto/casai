@@ -10,16 +10,26 @@
   pre { white-space: pre-wrap }
 </style>
 <h1>Does copying a WebM recording change its length?</h1>
-<p>In Firefox, choose <b>opus.webm</b>. Firefox decodes the original and the copy at 48 kHz.</p>
-<input type="file" aria-label="Choose opus.webm" disabled>
+<p>In Firefox, select <b>opus.webm</b> and <b>untrimmed.webm</b> together. Only the second file should have 13.5 ms of silence after the tone.</p>
+<input type="file" accept=".webm" multiple aria-label="Choose the two WebM files" disabled>
 <pre role="status">Loading Mediabunny 1.66.8 from jsDelivr…</pre>
 <script type="module">
-import { Input, BlobSource, WEBM, WebMOutputFormat, Conversion, BufferTarget, Output } from 'https://cdn.jsdelivr.net/npm/mediabunny@1.66.8/dist/bundles/mediabunny.min.mjs';
+import { Input, BlobSource, BufferSource, WEBM, WebMOutputFormat, Conversion, BufferTarget, Output, EncodedPacketSink } from 'https://cdn.jsdelivr.net/npm/mediabunny@1.66.8/dist/bundles/mediabunny.min.mjs';
 
 const picker = document.querySelector('input');
 const result = document.querySelector('pre');
 result.textContent = '';
 picker.disabled = false;
+
+async function packets(input) {
+  const track = await input.getPrimaryAudioTrack();
+  return Array.fromAsync(new EncodedPacketSink(track).packets(), packet => packet.data);
+}
+
+function samePackets(a, b) {
+  return a.length === b.length && a.every((data, i) =>
+    data.length === b[i].length && data.every((byte, j) => byte === b[i][j]));
+}
 
 async function check(file) {
   const audio = new OfflineAudioContext(1, 1, 48000);
@@ -29,17 +39,26 @@ async function check(file) {
     const output = new Output({ format: new WebMOutputFormat(), target: new BufferTarget() });
     const copy = await Conversion.init({ input, output, copy: { mode: 'forced' } });
     await copy.execute();
+    const before = await packets(input);
+    const copied = new Input({ source: new BufferSource(output.target.buffer), formats: [WEBM] });
+    try {
+      if (!samePackets(before, await packets(copied))) throw new Error('Opus packets changed during copy.');
+    } finally {
+      copied.dispose();
+    }
     const decoded = await audio.decodeAudioData(output.target.buffer);
 
     const extra = decoded.length - original.length;
     const after = decoded.getChannelData(0);
     const same = original.getChannelData(0).every((value, i) => value === after[i]);
-    result.textContent = [
+    result.textContent += [
+      file.name + ' (' + before.length + ' Opus packets copied unchanged)',
       'Original     ' + original.length + ' frames',
       'Copy         ' + decoded.length + ' frames',
       'Difference   ' + extra + ' frames (' + extra / 48 + ' ms)',
       'All original samples match the start of the copy: ' + same
-    ].join('\n');
+    ].join('\n') + '\n\n';
+    return before;
   } finally {
     input.dispose();
   }
@@ -50,7 +69,11 @@ picker.onchange = async () => {
   picker.disabled = true;
   result.textContent = '';
   try {
-    await check(picker.files[0]);
+    const inputs = [];
+    for (const file of picker.files) inputs.push(await check(file));
+    if (inputs.length === 2) {
+      result.textContent += 'Both inputs have identical Opus packet payloads: ' + samePackets(...inputs);
+    }
   } catch (error) {
     result.textContent += error.message;
   } finally {

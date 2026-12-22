@@ -10,8 +10,8 @@
   pre { white-space: pre-wrap }
 </style>
 <h1>When does the high note start?</h1>
-<p>Choose <b>two-notes.mka</b> and try both buttons. Listen for the pause after the low note. Then try <b>no-gap.mka</b>.</p>
-<input type="file" aria-label="Choose one of the two Matroska files" disabled>
+<p>Choose <b>two-notes.mka</b> and try both buttons. Listen for the 100 ms pause. Try <b>short-blocks.mka</b> for the same pause in smaller blocks, or <b>no-gap.mka</b> for continuous audio.</p>
+<input type="file" accept=".mka" aria-label="Choose a Matroska recording" disabled>
 <pre role="status">Loading Mediabunny 1.66.8 from jsDelivr…</pre>
 <button disabled id="seek">Seek into each note</button>
 <button disabled id="sequential">Read from the start</button>
@@ -40,7 +40,7 @@ function playWith(button, notes) {
       sound.buffer = buffer;
       sound.connect(audio.destination);
       sound.start(start + time);
-      if (buffer === notes[1].buffer) sound.onended = () => audio.close();
+      if (buffer === notes.at(-1).buffer) sound.onended = () => audio.close();
     }
   };
 }
@@ -50,19 +50,24 @@ async function check(file) {
   try {
     const track = await input.getPrimaryAudioTrack();
     const packets = await Array.fromAsync(new EncodedPacketSink(track).packets());
-    if (packets.length !== 2) throw new Error('Choose two-notes.mka or no-gap.mka.');
+    if (![2, 10].includes(packets.length)) throw new Error('Choose one of the included .mka files.');
 
     const audio = new AudioSampleSink(track);
     const sequential = [];
     for await (const sample of audio.samples()) sequential.push(note(sample));
-    const seek = [note(await audio.getSample(0.1)), note(await audio.getSample(0.4))];
+    const seek = [];
+    for (const packet of packets) seek.push(note(await audio.getSample(packet.timestamp + 0.01)));
 
+    // Both notes contain the same number of PCM blocks.
+    const high = packets.length / 2;
+    const lastLow = sequential[high - 1];
     const ms = time => Math.round(time * 1000) + ' ms';
     result.textContent = [
-      'Low note ends at   ' + ms(sequential[0].time + sequential[0].buffer.duration),
-      'High note in file  ' + ms(packets[1].timestamp),
-      'getSample()        ' + ms(seek[1].time),
-      'samples()          ' + ms(sequential[1].time)
+      'PCM block length   ' + ms(lastLow.buffer.duration),
+      'Low note ends at   ' + ms(lastLow.time + lastLow.buffer.duration),
+      'High note in file  ' + ms(packets[high].timestamp),
+      'getSample()        ' + ms(seek[high].time),
+      'samples()          ' + ms(sequential[high].time)
     ].join('\n');
     playWith(document.querySelector('#seek'), seek);
     playWith(document.querySelector('#sequential'), sequential);

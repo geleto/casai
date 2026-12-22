@@ -33,11 +33,13 @@ async function check(file) {
       }
     });
     const source = new ReadableStreamSource(stream, { maxCacheSize: size * 1024 });
+    let bytesRead = 0;
+    source.on('read', ({ end }) => { bytesRead = Math.max(bytesRead, end); });
     const input = new Input({ source, formats: [MP4] });
     result.textContent += size + ' KiB cache — ';
     try {
       const track = await input.getPrimaryAudioTrack();
-      result.textContent += 'found audio track.\n';
+      result.textContent += 'found audio track after ' + bytesRead + ' bytes.\n';
       const first = await new EncodedPacketSink(track).getFirstPacket();
       result.textContent += 'First packet ' + first.data.length + ' bytes.\n\n';
     } catch (error) {

@@ -24,7 +24,7 @@ async function check(path, options) {
     const track = await input.getPrimaryAudioTrack();
     console.log(path, 'found audio track after', bytesRead, 'of', clip.length, 'bytes');
     const first = await new EncodedPacketSink(track).getFirstPacket();
-    console.log('  First packet:', first.data.length, 'bytes');
+    console.log('  First packet:', first.data.length, 'bytes at file offset', clip.indexOf(first.data));
   } catch (error) {
     console.log('  Error:', error.message);
   } finally {

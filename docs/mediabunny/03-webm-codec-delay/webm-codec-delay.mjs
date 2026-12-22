@@ -6,8 +6,8 @@ function ffmpeg(bytes, ...options) {
   return execFileSync('ffmpeg', ['-v', 'error', '-i', 'pipe:0', ...options, 'pipe:1'], { input: bytes });
 }
 
-function decode(bytes) {
-  return ffmpeg(bytes, '-ac', '1', '-ar', '48000', '-f', 's16le');
+function decode(bytes, ...options) {
+  return ffmpeg(bytes, ...options, '-ac', '1', '-ar', '48000', '-f', 's16le');
 }
 
 async function packets(input) {
@@ -34,11 +34,14 @@ try {
   }
 
   const before = decode(original);
-  const control = decode(ffmpeg(original, '-c:a', 'copy', '-f', 'webm'));
+  const ffmpegCopy = ffmpeg(original, '-c:a', 'copy', '-f', 'webm');
+  const control = decode(ffmpegCopy);
   const after = decode(bytes);
-  console.log('Original       ', before.length / 2, 'samples');
-  console.log('FFmpeg copy    ', control.length / 2, 'samples');
-  console.log('Mediabunny copy', after.length / 2, 'samples');
+  const firstBlock = data => decode(data, '-frames:a', '1').length / 2;
+  console.log('                 First block    Total samples');
+  console.log('Original        ', firstBlock(original), '          ', before.length / 2);
+  console.log('FFmpeg copy     ', firstBlock(ffmpegCopy), '          ', control.length / 2);
+  console.log('Mediabunny copy ', firstBlock(bytes), '          ', after.length / 2);
   console.log('FFmpeg copy matches the original:', control.equals(before));
 
   const offset = before.length - after.length;

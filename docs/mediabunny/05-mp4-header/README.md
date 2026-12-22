@@ -1,22 +1,22 @@
-# getFirstPacket() fails on a streamed MP4 when the cover art exceeds the cache
+# getFirstPacket() rereads byte zero and fails on a streamed MP4 with large cover art
 
-I use a 256 KiB cache to keep memory use down while transcribing fragmented MP4 uploads. With a 444 KB cover image, `getPrimaryAudioTrack()` finds the track but **`getFirstPacket()` tries to read the start of the file again**. The stream can’t replay those bytes.
+I use `ReadableStreamSource` to transcribe fragmented MP4 uploads with a 256 KiB cache. A 444 KB cover image caused **`getFirstPacket()` to fail even though the first packet was still cached**. `getPrimaryAudioTrack()` had succeeded.
 
 ### How to reproduce
 
-Unzip `mp4-header.zip` and open `mp4-header.html` in desktop Chrome. Choose `with-cover.mp4`, then `without-cover.mp4`. The page feeds `ReadableStreamSource` 16 KiB at a time.
+Unzip `mp4-header.zip`, open `mp4-header.html` in Chrome and choose `with-cover.mp4`, then `without-cover.mp4`. This smaller example streams the same 62 AAC packets in 16 KiB chunks, without HTTP or seeking.
 
-The example uses smaller files and caches. I used `Conversion` to create two files with the same 62 AAC packets, one with a 100 KB JPEG. No HTTP server is involved.
-
-| First audio packet | 64 KiB cache | 128 KiB cache |
+| First packet | 64 KiB cache | 128 KiB cache |
 | --- | --- | --- |
+| With 100 KB cover | **Cache miss** | 342 bytes |
 | Without cover | 342 bytes | 342 bytes |
-| With cover | **Cache miss** | 342 bytes |
 
-### Possible cause
+### Which bytes are missing?
 
-The [fragment scan](https://github.com/Vanilagy/mediabunny/blob/4a470008c6ec73c0ae614d7446e84374f78770ac/src/isobmff/isobmff-demuxer.ts#L3842-L3853) requests bytes 0–15 after reading the 100,369-byte header. Continuing from the end of that header in a local build let me read all 62 packets with the smaller cache.
+With the cover, track discovery has already read 114,688 bytes. The first audio packet starts at byte 100,915. I could still read it from the cache after the error.
 
-I checked the [stale index case in #730](https://github.com/Vanilagy/mediabunny/issues/730). Both files here have valid fragment offsets.
+The [fragment scan](https://github.com/Vanilagy/mediabunny/blob/4a470008c6ec73c0ae614d7446e84374f78770ac/src/isobmff/isobmff-demuxer.ts#L3842-L3852) starts at zero when it has no fragment offset yet. Its [first request](https://github.com/Vanilagy/mediabunny/blob/4a470008c6ec73c0ae614d7446e84374f78770ac/src/isobmff/isobmff-demuxer.ts#L3883-L3886) is for bytes 0–15, which have been evicted. Starting the scan at byte 100,369, just after `moov`, let me read all 62 packets with 64 KiB.
+
+I checked both fragment indexes for the [stale offsets in #730](https://github.com/Vanilagy/mediabunny/issues/730). All entries point to valid `moof` boxes.
 
 _Mediabunny 1.66.8 · Chrome 158 on Windows 11 · Written and tested with the help of an AI assistant._
