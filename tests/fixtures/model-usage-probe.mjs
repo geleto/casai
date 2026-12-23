@@ -160,6 +160,32 @@ assert.deepEqual(totals, [undefined, 8]);
 assert.equal(multi.usage.totalTokens, 8);
 console.log('Steps', totals, 'aggregate', multi.usage.totalTokens);
 
+// The OpenAI V4 adapter can normalize an absent split to the same values
+// as an explicit zero. Check the original presence locally on both paths.
+for (const stream of [false, true]) {
+  for (const explicit of [false, true]) {
+    const usage = { prompt_tokens: 5, completion_tokens: 3, total_tokens: 8 };
+    if (explicit) {
+      usage.prompt_tokens_details = { cached_tokens: 0 };
+      usage.completion_tokens_details = { reasoning_tokens: 0 };
+    }
+    const model = chat({
+      apiKey: 'fixture',
+      fetch: async () => stream ? eventStream([chunk, { ...receipt, usage }]) :
+        Response.json({ ...shared, usage, choices: [{ index: 0, message: answer, finish_reason: 'stop' }] }),
+    });
+    const args = { prompt: [{ role: 'user', content: [{ type: 'text', text: 'Hello' }] }] };
+    const result = stream ? (await Array.fromAsync((await model.doStream(args)).stream)).find(p => p.type === 'finish') :
+      await model.doGenerate(args);
+    const { inputTokens, outputTokens, raw } = result.usage;
+    assert.deepEqual([inputTokens.total, outputTokens.total], [5, 3]);
+    assert.deepEqual([inputTokens.cacheRead, outputTokens.reasoning], [0, 0]);
+    assert.equal(raw.prompt_tokens_details?.cached_tokens, explicit ? 0 : undefined);
+    assert.equal(raw.completion_tokens_details?.reasoning_tokens, explicit ? 0 : undefined);
+  }
+}
+console.log('OpenAI generation and stream: missing splits and explicit zeros normalized identically.');
+
 // Test only text across an in-process JSON boundary. The server sees the SDK's
 // normalized finish part before forwarding it. Hold usage until the client reads text.
 const variants = [
@@ -168,7 +194,7 @@ const variants = [
   ['Anthropic', settings => createAnthropic(settings)('claude-sonnet-4-5'), [
     { type: 'message_start', message: {
       id: 'a', model: 'claude-sonnet-4-5', type: 'message', role: 'assistant', content: [],
-      usage: { input_tokens: 5, output_tokens: 1 },
+      usage: { input_tokens: 2, cache_creation_input_tokens: 1, cache_read_input_tokens: 2, output_tokens: 1 },
     } },
     { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } },
     { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'yes' } },
@@ -224,6 +250,10 @@ for (const [name, makeModel, head, tail] of variants) {
   assert.deepEqual([usage.inputTokens.total, usage.outputTokens.total], tail.length ? [5, 3] : [undefined, undefined]);
   const reported = await stream.usage;
   assert.equal(reported.totalTokens, tail.length ? 8 : undefined);
+  if (name === 'Anthropic') {
+    const { noCacheTokens, cacheWriteTokens, cacheReadTokens } = reported.inputTokenDetails;
+    assert.deepEqual([noCacheTokens, cacheWriteTokens, cacheReadTokens], [2, 1, 2]);
+  }
   const counter = ai.tokenUsage?.();
   if (counter) {
     counter.record(reported);
@@ -288,6 +318,242 @@ for (const failure of ['setup', 'first part']) {
   assert.ok(!parts.some(part => part.type === 'text-delta'));
 }
 console.log('Unknown outcome at setup or first part, one attempt each');
+
+// Simulate the error after a local denial or a validated HTTP refusal.
+// An earlier retryable failure can change which error reaches the caller.
+for (const priorRetry of [false, true]) {
+  for (const stage of ['generation', 'stream setup', 'first part']) {
+    const refusal = Object.assign(new Error('Quota exceeded'), {
+      name: 'QuotaExceededError', code: 'quota_exceeded', isRetryable: false,
+      blocked: [{ metric: 'requests', required: 1, resetsAt: '2026-12-24T00:00:00.000Z' }],
+    });
+    let calls = 0;
+    const run = async () => {
+      calls++;
+      if (priorRetry && calls === 1) throw error;
+      if (stage !== 'first part') throw refusal;
+      return { stream: ReadableStream.from([{ type: 'error', error: refusal }]) };
+    };
+    const model = new MockLanguageModelV4({ doGenerate: run, doStream: run });
+    const args = { ...options, model, maxRetries: 2 };
+    const check = e => (e.lastError ?? e) === refusal;
+    if (stage === 'generation') {
+      await assert.rejects(ai.generateText(args), check);
+    } else {
+      const observed = [];
+      const result = ai.streamText({ ...args, onError: ({ error }) => observed.push(error) });
+      const parts = (await Array.fromAsync(result.fullStream)).filter(p => p.type === 'error');
+      assert.equal(parts.length, 1);
+      assert.ok(check(parts[0].error));
+      assert.deepEqual(observed, [parts[0].error]);
+    }
+    assert.equal(calls, priorRetry ? 2 : 1);
+  }
+}
+console.log('Quota refusal reached caller without another retry, including after a prior failure.');
+
+// Simulate a lost acknowledgement after a durable accounting write. The
+// write happens after generation, during stream setup or at stream finish.
+for (const stage of ['generation', 'stream setup', 'stream finish']) {
+  for (const recovery of ['let SDK retry', 'stop', 'retry write']) {
+    let dispatches = 0;
+    let writes = 0;
+    const records = new Set();
+    function record(attempt) {
+      records.add(attempt);
+      if (++writes === 1) throw new ai.APICallError({
+        message: 'Lost accounting acknowledgement', url: 'https://store.invalid/',
+        requestBodyValues: undefined, statusCode: 503, responseHeaders: { 'retry-after-ms': '1' },
+      });
+    }
+    function account(attempt) {
+      try { record(attempt); } catch (error) {
+        if (recovery === 'let SDK retry') throw error;
+        if (recovery === 'retry write') return record(attempt);
+        throw new ai.APICallError({
+          message: 'Accounting unresolved', url: '/api/ai', requestBodyValues: undefined,
+          statusCode: 503, isRetryable: false,
+        });
+      }
+    }
+    const model = ai.wrapLanguageModel({
+      model: chat({
+        apiKey: 'fixture',
+        fetch: async () => {
+          dispatches++;
+          if (stage !== 'generation') return eventStream([chunk, receipt]);
+          return Response.json({ ...shared, usage: tokens, choices: [{ index: 0, message: answer, finish_reason: 'stop' }] });
+        },
+      }),
+      middleware: {
+        specificationVersion: 'v4',
+        async wrapGenerate({ doGenerate }) {
+          const result = await doGenerate();
+          account(dispatches);
+          return result;
+        },
+        async wrapStream({ doStream }) {
+          const result = await doStream();
+          const attempt = dispatches;
+          if (stage === 'stream setup') {
+            try { account(attempt); } catch (error) {
+              await result.stream.cancel();
+              throw error;
+            }
+            return result;
+          }
+          return { ...result, stream: result.stream.pipeThrough(new TransformStream({
+            transform(part, controller) {
+              if (part.type === 'finish') account(attempt);
+              controller.enqueue(part);
+            },
+          })) };
+        },
+      },
+    });
+    const retryModelCall = recovery === 'let SDK retry' && stage !== 'stream finish';
+    const failure = recovery !== 'retry write' && !retryModelCall;
+    if (stage === 'generation') {
+      const result = ai.generateText({ ...options, model });
+      if (failure) await assert.rejects(result, /Accounting unresolved/);
+      else assert.equal((await result).text, 'yes');
+    } else {
+      const result = ai.streamText({ ...options, model, onError() {} });
+      const parts = [];
+      const read = async () => { for await (const part of result.fullStream) parts.push(part); };
+      if (failure && stage === 'stream finish') {
+        await assert.rejects(read(), recovery === 'stop' ? /Accounting unresolved/ : /Lost accounting acknowledgement/);
+      } else {
+        await read();
+      }
+      assert.equal(parts.filter(p => p.type === 'error').length, failure && stage === 'stream setup' ? 1 : 0);
+      assert.equal(parts.some(p => p.type === 'text-delta'), !failure || stage === 'stream finish');
+    }
+    assert.equal(dispatches, retryModelCall ? 2 : 1);
+    assert.equal(records.size, dispatches);
+    assert.equal(writes, failure ? 1 : 2);
+  }
+}
+console.log('Lost accounting acknowledgement: retrying only the write preserved one dispatch and one record.');
+
+// Proposed onUsage observer at the V4 model boundary. Use the same caller
+// with and without a simulated allowance. These are local middleware checks.
+const tokenRates = { inputTokens: 1, outputTokens: 4 };
+for (const [limited, creditsScale] of [
+  [false, undefined], [true, undefined], [false, tokenRates], [true, tokenRates],
+]) {
+  for (const kind of ['generate', 'stream', 'missing', 'zero', 'provider failure', 'denied']) {
+    if (!limited && kind === 'denied') continue;
+    const identity = { account: 'test' };
+    const seen = [];
+    let calls = 0;
+    let consumed = 0;
+    const ready = Promise.withResolvers();
+    const providerFailure = new Error('Original provider failure');
+    const storageFailure = new ai.APICallError({
+      message: 'Observer unavailable', url: 'https://store.invalid/',
+      requestBodyValues: undefined, statusCode: 503, responseHeaders: { 'retry-after-ms': '1' },
+    });
+    function onUsage(user, event) {
+      seen.push({ user, event });
+      if (kind === 'generate') throw storageFailure;
+      return Promise.reject(storageFailure);
+    }
+    const model = ai.wrapLanguageModel({
+      model: kind === 'provider failure' ? new MockLanguageModelV4({ doGenerate: async () => { throw providerFailure; } }) : chat({
+        apiKey: 'fixture',
+        fetch: async () => {
+          calls++;
+          const usage = kind === 'zero' ? { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 } : tokens;
+          if (kind === 'stream' || kind === 'missing') {
+            return eventStream([chunk], kind === 'missing' ? [] : [receipt], ready.promise);
+          }
+          return Response.json({ ...shared, usage, choices: [{ index: 0, message: answer, finish_reason: 'stop' }] });
+        },
+      }),
+      middleware: {
+        specificationVersion: 'v4',
+        async transformParams({ params }) {
+          if (limited && kind === 'denied') throw new Error('Quota exhausted');
+          if (limited) consumed++;
+          return params;
+        },
+        async wrapGenerate({ doGenerate }) {
+          let result;
+          try {
+            result = await doGenerate();
+            return result;
+          } finally { await report(result?.usage); }
+        },
+        async wrapStream({ doStream }) {
+          const result = await doStream();
+          return { ...result, stream: result.stream.pipeThrough(new TransformStream({
+            async transform(part, controller) {
+              if (part.type === 'finish') await report(part.usage);
+              controller.enqueue(part);
+            },
+          })) };
+        },
+      },
+    });
+    async function report(usage) {
+      const measurement = amount => amount == null ? { coverage: 'missing' } : { coverage: 'reported', amount };
+      const input = usage?.inputTokens?.total;
+      const output = usage?.outputTokens?.total;
+      const complete = input != null && output != null;
+      const measurements = {
+        requests: measurement(1),
+        inputTokens: measurement(input),
+        outputTokens: measurement(output),
+        tokens: measurement(complete ? input + output : undefined),
+      };
+      if (creditsScale) {
+        measurements.credits = measurement(complete ?
+          input * creditsScale.inputTokens + output * creditsScale.outputTokens : undefined);
+      }
+      try { await onUsage(identity, { measurements }); } catch { /* observer only */ }
+    }
+    if (kind === 'denied') {
+      await assert.rejects(ai.generateText({ ...options, model }), /Quota exhausted/);
+      assert.deepEqual([consumed, calls, seen.length], [0, 0, 0]);
+      continue;
+    }
+    if (kind === 'provider failure') {
+      await assert.rejects(ai.generateText({ ...options, model }), e => e === providerFailure);
+    } else if (kind === 'stream' || kind === 'missing') {
+      const result = ai.streamText({ ...options, model, onError() {} });
+      const timeout = setTimeout(() => ready.reject(new Error('No early text')), 5000);
+      try {
+        for await (const delta of result.textStream) {
+          assert.equal(seen.length, 0);
+          assert.equal(delta, 'yes');
+          ready.resolve();
+        }
+      } finally { clearTimeout(timeout); }
+      assert.equal(await result.text, 'yes');
+      assert.equal(await result.finishReason, 'stop');
+    } else {
+      assert.equal((await ai.generateText({ ...options, model })).text, 'yes');
+    }
+    assert.deepEqual([consumed, calls, seen.length], [Number(limited), kind === 'provider failure' ? 0 : 1, 1]);
+    assert.equal(seen[0].user, identity);
+    const missing = kind === 'missing' || kind === 'provider failure';
+    const zero = kind === 'zero';
+    const expected = { requests: 1, inputTokens: 5, outputTokens: 3, tokens: 8 };
+    if (creditsScale) expected.credits = 17;
+    const { measurements } = seen[0].event;
+    assert.equal('credits' in measurements, Boolean(creditsScale));
+    for (const [metric, amount] of Object.entries(expected)) {
+      if (metric !== 'requests' && missing) {
+        assert.deepEqual(measurements[metric], { coverage: 'missing' });
+      } else {
+        const actual = zero && metric !== 'requests' ? 0 : amount;
+        assert.deepEqual(measurements[metric], { coverage: 'reported', amount: actual });
+      }
+    }
+  }
+}
+console.log('Consumption observer with and without limits and credit rates preserved counts, results and failures.');
 
 // Check units and which layer can see usage on non-text operations.
 const embeddings = new MockEmbeddingModelV4({

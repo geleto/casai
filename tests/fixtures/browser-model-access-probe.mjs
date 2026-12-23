@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
+import { APICallError } from '@ai-sdk/provider';
 import { Experimental_AbstractRealtimeSession, wrapLanguageModel } from 'ai';
 import { createOpenAI } from '@ai-sdk/openai';
 import { createElevenLabs } from '@ai-sdk/elevenlabs';
@@ -17,9 +18,18 @@ const writerProvider = createOpenAI({
   apiKey: 'fixture',
   fetch: async (url, { body }) => {
     assert.equal(new URL(url).pathname, '/v1/chat/completions');
-    const { model, messages, logprobs } = JSON.parse(body);
+    const { model, messages, logprobs, stream } = JSON.parse(body);
     selected.push(model);
     inputs.push([messages.at(-1).content, logprobs]);
+    if (stream) {
+      const prefix = { id: 'mock', model, created: 1 };
+      const parts = [
+        { index: 0, delta: { role: 'assistant', content: 'ok' }, finish_reason: null },
+        { index: 0, delta: {}, finish_reason: 'stop' },
+      ];
+      const events = parts.map(choice => 'data: ' + JSON.stringify({ ...prefix, choices: [choice] }) + '\n\n');
+      return new Response(events.join('') + 'data: [DONE]\n\n', { headers: { 'content-type': 'text/event-stream' } });
+    }
     return Response.json({
       id: 'mock', model, created: 1,
       choices: [{ index: 0, message: { role: 'assistant', content: 'ok' }, finish_reason: 'stop' }],
@@ -127,6 +137,36 @@ await assert.rejects(invoke({ name: 'writer', operation: 'speech' }), /Unsupport
 assert.deepEqual(selected, ['gpt-4o-mini', 'gpt-4o-mini', 'gpt-4o-mini', 'gpt-4.1-mini']);
 console.log('Named models, explicit ID, middleware, provider options and wrong-interface refusals passed.');
 
+// A deterministic fixture tests the interception point, not intent classification.
+const inspected = [];
+const support = wrapLanguageModel({
+  model: raw,
+  middleware: {
+    specificationVersion: 'v4',
+    async transformParams({ params, type }) {
+      inspected.push(type);
+      if (params.prompt.at(-1).content.at(-1).text !== 'support fixture') throw new Error('Unsupported request');
+      return params;
+    },
+  },
+});
+const beforeFilter = inputs.length;
+for (const streaming of [false, true]) {
+  const options = { model: support, maxRetries: 0, onError() {} };
+  const answer = streaming ? LLMAgent.asStream(options) : LLMAgent(options);
+  const allowed = await answer('support fixture');
+  assert.equal(streaming ? await allowed.text : allowed.output, 'ok');
+  await assert.rejects(async () => {
+    const result = await answer('unrelated fixture');
+    if (streaming) {
+      for await (const part of result.fullStream) if (part.type === 'error') throw part.error;
+    }
+  }, /Unsupported request/);
+}
+assert.deepEqual(inspected, ['generate', 'generate', 'stream', 'stream']);
+assert.deepEqual(inputs.slice(beforeFilter).map(([prompt]) => prompt), ['support fixture', 'support fixture']);
+console.log('Server model middleware saw four prepared prompts. Only the two approved ones reached mock HTTP.');
+
 // Wrong models can reach transport in JavaScript. Mock every destination.
 const wav = Uint8Array.from(Buffer.from('UklGRigAAABXQVZFZm10IBAAAAABAAEAwF0AAIC7AAACABAAZGF0YQQAAAAAAAAA', 'base64'));
 const requests = [];
@@ -184,6 +224,37 @@ for (const status of [400, 401, 403, 404, 408, 409, 413, 422, 429, 500, 501, 502
   assert.equal(calls, attempts, 'HTTP ' + status);
 }
 console.log('Chat retry counts passed, including 422 and 501.');
+
+// A 429 can precede the request ID check on a repeated delivery. A fresh
+// SDK attempt would get a new ID and could duplicate earlier work.
+for (const statusCode of [409, 429, 503]) {
+  for (const streaming of [false, true]) {
+    let calls = 0;
+    async function refuse() {
+      calls++;
+      throw new APICallError({
+        url: '/api/ai', message: 'Refused dispatch', requestBodyValues: undefined,
+        statusCode, isRetryable: false, responseHeaders: { 'retry-after-ms': '1' },
+      });
+    }
+    const model = {
+      specificationVersion: 'v4', provider: 'fixture', modelId: 'writer', supportedUrls: {},
+      doGenerate: refuse, doStream: refuse,
+    };
+    if (streaming) {
+      const result = await LLMAgent.asStream({ model, onError() {} })('hello');
+      const terminal = [];
+      for await (const event of result.fullStream) {
+        if (event.type === 'error' || event.type === 'finish') terminal.push(event.type);
+      }
+      assert.deepEqual(terminal, ['error']);
+    } else {
+      await assert.rejects(LLMAgent({ model })('hello'), /Refused dispatch/);
+    }
+    assert.equal(calls, 1);
+  }
+}
+console.log('Explicitly non-retryable 409, 429 and 503 stopped both ordinary and streaming calls after one attempt.');
 
 // Enabling input transcription on a voice session still requests a voice credential.
 const secrets = [];

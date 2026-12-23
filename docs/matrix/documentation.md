@@ -3132,7 +3132,7 @@ For voice interfaces, see [voice session setup](#guide-voiceagentbackend) and th
 
 #### Use server models in the browser
 
-> **Work in progress.** The proposed `viaBackend()` and `modelBackend()` helpers are still in development.
+> **Work in progress.** The proposed `viaBackend()`, `modelBackend()`, `withUsage()` and `withQuotas()` helpers are still in development.
 
 Give each model a name on the server. The browser uses that name for ordinary calls and streams. Keep permanent provider keys on the server.
 
@@ -3141,19 +3141,39 @@ Give each model a name on the server. The browser uses that name for ordinary ca
 | `writer: openai.chat('gpt-4o-mini')` | `LLMAgent({ model: models.chat('writer') })` |
 | `narrator: elevenLabs.speech('eleven_flash_v2_5')` | `SpeechGenerator.asStream({ model: models.speechModel('narrator') })` |
 
-The backend checks the signed-in user's access on every call. It can give different users different models under `writer`. Change providers without a browser update when the new model supports the request and its history. If the SDK model is ambiguous, declare its kind once with `narrator: { kind: 'speech', model: customVoice }`.
+**Use your application's login.** `authenticate(request)` returns the verified caller or `null`. Casai uses the identity your framework provides. There is no second sign-in or required ID field.
+
+Create the models once. Use a fixed map or `modelBackend({ authenticate, models: getModels })` with a function such as `const getModels = member => member.isPro ? proModels : basicModels;`. Each new operation uses the current permissions. A plan change can affect both a phone and a laptop without signing either one out. Keep cached permissions fresh. An existing stream retains its model.
+
+The server accepts only names in the caller's map. Change providers behind `writer` when the replacement supports the request and its history. For an ambiguous SDK adapter, declare the kind with `narrator: { kind: 'speech', model: customVoice }`. Add `authorize(user, call)` for finer checks such as who owns a requested voice.
 
 For editor checks, use `import type { POST } from './backend.js'` and `const models = viaBackend<typeof POST>()`. TypeScript catches calls such as `models.transcriptionModel('narrator')`. The type import adds no server code to the browser.
 
-You can wrap the language model with AI SDK middleware on either side. Register the wrapped model on the server for required checks such as redaction. The browser can pass approved provider options. Server results use the public name and omit provider metadata, warnings and raw diagnostics by default. For text-only apps, validate history before calling the agent. The SDK can download a URL in the browser before the model runs. Use `experimental_download` to refuse remote downloads if necessary.
+**Check prompts on the server.** Clients can use AI SDK middleware too. Register the wrapped server model under every exposed name for mandatory checks. A support assistant can inspect `params.prompt` in `transformParams`. Rejection there still counts as a model attempt. For checks before that count, an app endpoint can verify a case ID, load its contents and then call the agent.
+
+The browser can pass approved provider options. Server results use public names and omit provider metadata, warnings and raw diagnostics by default. Validate untrusted history before calling the agent. The SDK can download a URL in the browser before model execution. Use `experimental_download` to refuse remote downloads in a text-only app.
+
+**Protect against repeated POSTs.** A browser can resend a request if the response is lost. Create `modelBackend({ authenticate, models })` once and reuse it. Each handler remembers recent request IDs automatically. Two deliberate calls with the same prompt get different IDs. A repeat returns `duplicate_request` while the handler remembers the first ID. The first call may still have run. Never resubmit automatically on this error.
+
+**Across servers.** If the first request reaches server A and the repeat reaches B, both can run. A restart, expiry or eviction can also remove the local protection. If a second charge or credential would be unacceptable, use `modelBackend({ authenticate, models, claimRequestId })`. Have `claimRequestId(user, key)` insert the key with an expiry in your existing shared database in one atomic operation. Return `true` for a new key, `false` for a repeat and throw on failure. Keep the record long enough to cover the call and any redelivery. The browser code stays the same. Quotas and relay tickets work independently.
 
 **Live media starts setup when you call the model.** You can create and reuse handles without signing in again or making a request. The SDK may read ahead locally while the server checks access. No live text or audio goes to the relay or provider until admission. In a [spoken reply](#guide-streaming-voice-turns), give both calls the same per-turn abort signal if stopping playback should stop the writer too. Check the full stream for errors and interrupted replies.
 
 Live speech uses the server by default. For direct ElevenLabs speech, import `elevenLabsSpeech` from `casai/client/elevenlabs` and use `viaBackend({ adapters: [elevenLabsSpeech] })`. The server must also allow the full `elevenlabs.tts_websocket` grant. Without the adapter or grant, the same call needs a relay. Set `forceProxy: true` on the server to require it.
 
-For a relay on one long-lived Node process, import `memoryTickets` from `casai/server` and set `tickets: memoryTickets()` on `modelBackend`. Mount the upgrade handler with `POST.attachUpgrades(server, 'https://app.example.com/api/ai')`. Cookie and bearer users both receive a single-use ticket in the setup response. Check that the session and permissions are still current in `authorize(user, call)` or `models(user)` when the socket opens. Use a shared atomic ticket store across workers. HTTP-only calls and direct connections need no ticket store.
+**Choose a host for live media.** Ordinary model calls and streaming text work with HTTP. A live relay needs a host that can keep a two-way stream open. Use the framework's WebSocket integration or, on a Node HTTP server you control, `POST.attachUpgrades(server, 'https://app.example.com/api/ai')`. Both round-robin and sticky routing are supported by the design.
 
-For a shared relay, give the registration a stable identity, for example `narrator: { model: speech, binding: { id: 'eu-narration', revision: '4' } }`. Change the revision when the target, billing account or policy changes. Old tickets then fail instead of switching targets. Ordinary calls can keep the short registration above.
+**Casai chooses how to connect.** With a same-origin cookie and a direct adapter, Casai can learn how to start live calls from a previous response, even while the writer is streaming. Otherwise it asks the same endpoint once when needed. This lookup costs one round trip and no model quota. Reuse the `viaBackend()` instance to reuse the answer. The server checks the current user's access on every operation.
+
+| How a live call starts | What happens |
+| --- | --- |
+| Same-origin cookie, no custom headers or direct adapter | Authorize and stream on one socket. No lookup or ticket. |
+| Same login with a direct adapter and a host that supports socket setup | The backend can stream on that socket or send a permitted credential and close it. Neither path needs a ticket. |
+| HTTP setup, including custom headers, cross-origin requests or omitted cookies | A direct call gets a provider credential. A relay gets a one-use ticket. HTTP-only hosts can serve direct calls. |
+
+Only a relay carrying HTTP approval to another connection needs ticket storage. For one long-lived Node process use `tickets: memoryTickets()` from `casai/server`. If different workers can issue and redeem a ticket, supply a shared store that can consume it exactly once. Each login can have several operations in progress. Cancel pending calls when changing accounts.
+
+**Keep the approved configuration across workers.** For a shared ticket or later recovery, register `narrator: { model: speech, binding: { id: 'eu-narration', revision: '4' } }`. Change the revision when the target, billing account or policy changes. Old tickets then fail safely. A call handled entirely on one connection can keep the short registration above.
 
 For [token voice](#guide-browser-voice-sessions-planned), register `support: { backend: voice, direct: { grant: 'openai.realtime' } }` on the server. Use a configured `VoiceAgentBackend` for `voice`. Only grant this access to users allowed the full scope of the provider credential. A provider can send instructions and tool descriptions back to the browser. Keep confidential context inside authorized server actions.
 
@@ -3164,13 +3184,37 @@ In the browser, import `openAIRealtime` from `casai/client/openai` and set `cons
 | Browser chooses the model | `const support = VoiceAgentClient({ model: browserModel, api: { token: '/api/voice/setup' } })` |
 | Backend chooses the model for the signed-in user | `const support = VoiceAgentClient({ model: models.realtime('support') })` |
 
-Both forms use the same two awaits. Create a disconnected session with `const session = await support()` or `const session = await support.run()`. Start setup with `await session.connect()`. For a named model, this one authenticated request resolves `support` and returns the temporary credential. Wait for `status === 'connected'` before sending messages.
+Both forms use the same two awaits. Create a disconnected session with `const session = await support()` or `const session = await support.run()`. Start setup with `await session.connect()`. For a named model, one authenticated setup request per connection resolves `support` and returns the temporary credential. Wait for `status === 'connected'` before sending messages. Reconnecting creates a fresh request ID.
 
 For Live WebRTC, pair a compatible browser model with `api: models.webrtc('support')`. Both named voice routes require a same-origin session. On the server, pass approved preferences individually alongside the SDP. Use Live delegation for OpenAI Live. Ordinary function tools are unsupported on this path.
 
-**Share limits across browsers and jobs.** Pass `quotas: budget` to `modelBackend()`. In a job use `withQuotas(model, budget, { identity: job.owner })` from `casai/server`. A budget with `{ store, rules }` counts each registered model invocation once. A retry is a new attempt. A single attempt can hide several provider requests.
+**Report consumption on the server.** Use `onUsage(user, event)` to update a counter, queue a write or save usage to your database. The callback receives the verified caller and the quantities Casai could observe. Your app handles storage and retries. No quota store is required for reporting.
 
-Add `budget.recordUsage(user, event)` for durable receipts. For managed WebRTC sessions, add `sessions` to `modelBackend` and a stable binding to the registration. Save the verified owner and session before returning the answer. Counting requests or session starts alone requires neither integration.
+| What you need | Browser backend | Server job |
+| --- | --- | --- |
+| Consumption | `modelBackend({ authenticate, models, onUsage })` | `withUsage(model, { identity, onUsage })` |
+| Limits | `modelBackend({ authenticate, models, quotas: budget })` | `withQuotas(model, budget, { identity })` |
+| Both | `modelBackend({ authenticate, models, quotas: budget, onUsage })` | `withQuotas(model, budget, { identity, onUsage })` |
+
+Import these helpers from `casai/server`. For a job, use a trusted owner such as `const identity = job.owner`. Pass either the plain model or its server registration to one wrapper. Browser code stays the same.
+
+For language calls, `event.measurements` has named entries such as `requests`, `inputTokens`, `outputTokens` and `tokens`. Check `event.measurements.tokens?.coverage` before using its `amount`. A reported zero differs from missing usage. If a later receipt supplies eight missing tokens, count one attempt and eight tokens. Use `event.attemptId` to match observations and `event.evidenceId` to deduplicate a write.
+
+**See how tokens were used.** Supported breakdowns include `cacheReadTokens`, `cacheWriteTokens`, `noCacheTokens`, `textTokens` and `reasoningTokens`. Each has its own measurement. If 800 of 1,000 input tokens came from cache, count 1,000 input tokens. A missing breakdown leaves that split unknown.
+
+Casai awaits `onUsage` at completion. Catch storage failures inside it. A thrown error or rejected promise leaves the model result and quota settlement unchanged. Return promptly or enqueue slow work to avoid delaying completion.
+
+**Count application credits.** Register a model once, for example `const writer = { model, creditsScale: { inputTokens: 1, outputTokens: 4 } }`. Use it in `models: { writer }` and reuse it in `withUsage(writer, { identity, onUsage })` or `withQuotas`. With 1,000 input and 120 output tokens, `event.measurements.credits` reports 1,480 alongside 1,120 tokens and one request. Omitted rates cost zero. For a fixed cost per attempt use `creditsScale: { requests: 5 }`.
+
+**Limit any measured quantity.** A budget contains `{ store, rules }`. Each rule groups limits for an owner and period. For example, `{ key: user.accountId, period, limits: { requests: 100, credits: 5000 } }` shares both allowances across logins and jobs. Add `tokens: 50000` inside `limits` for a token cap. Omit a limit to keep reporting that metric without capping it. All applicable limits must admit the call together. A hard limit requires a reliable maximum before work starts and trustworthy evidence afterward. Unsupported limits stop the call.
+
+A request counts each registered model invocation once. An SDK retry is a new attempt. A rejected duplicate uses no allowance. If two workers both run the model for the same request, both attempts count.
+
+**Explain a refused request.** A `QuotaExceededError` from `casai` has code `quota_exceeded`. Read `error.blocked` to see which rules stopped the call, how much each required and when each period resets. For example, a rule named `daily-writing` can report `{ name: 'daily-writing', metric: 'requests', required: 1, resetsAt: '2026-12-24T00:00:00.000Z' }`. Use a public `name` on the rule. The private key stays on the server. No callback is required. For streams, check `onError` or the error part of `fullStream`. After an earlier SDK retry, check `RetryError.lastError` too.
+
+**Show what remains.** Add `onBalance(user, { status, balances })` to the budget to see `remaining` and `limit` for each applicable quota. Use a store that returns balances with each decision. Reserving the last request shows zero left. Cancelling before the model runs restores one. If the quota runs out, the next request reports `status === 'denied'` without calling `onUsage`. Keep the newest `version` per balance and period. Share only figures the caller may see.
+
+**Manage voice sessions.** For managed WebRTC calls, add `sessions` to `modelBackend` and a stable binding to the registration. This option tracks provider conversations. Your framework still manages user logins. Save the verified owner and session before returning the answer. Counting requests or session starts alone requires neither a session repository nor a usage callback.
 
 <a id="guide-sources" name="guide-sources"></a>
 

@@ -1,6 +1,6 @@
 # Browser model access
 
-**Proposal · Updated December 22, 2026.** [Roadmap](plan.md#phase-dependencies-and-implementation-order) · [Prototype results and open checks](browser-model-access-review.md) · [Usage and limits plan](model-usage-and-limits-plan.md)
+**Proposal · Updated December 23, 2026.** [Roadmap](plan.md#phase-dependencies-and-implementation-order) · [Prototype results and open checks](browser-model-access-review.md) · [Usage and limits plan](model-usage-and-limits-plan.md)
 
 **Decision · Named models only.** Register SDK models under public names on the server. Browser code calls `models.chat('writer')` or `models.speechModel('narrator')`. The app can [choose targets per user](#per-user-models-and-aliases), [share quotas with server jobs](model-usage-and-limits-plan.md) and [require the proxy](#require-the-proxy). All helper signatures are proposed.
 
@@ -84,7 +84,7 @@ const narrator = models.speechModel('narrator');
 
 With this map, `models.transcriptionModel('narrator')` is a type error. The [type check](browser-model-access-review.md#typed-names) emitted just `viaBackend()` for the setup. No provider import, request or runtime tag is added. Plain `viaBackend()` works without shared types.
 
-Carry only public names and their allowed interfaces on the handler type. For `models(user)`, suggest the union of possible names by interface, including names available only on certain plans. A dynamic string map may lose these suggestions. Neither the type nor the selected browser method proves access. Keep [runtime checks](#operations-and-credentials) on the server.
+Carry only public names and their allowed interfaces on the handler type. Keep the server identity and private configuration out of the browser type. For `models(user)`, suggest the union of possible names by interface, including names available only on certain plans. A dynamic string map may lose these suggestions. Neither the type nor the selected browser method proves access. Keep [runtime checks](#operations-and-credentials) on the server.
 
 ### Where middleware runs
 
@@ -107,11 +107,50 @@ export const POST = modelBackend({
 
 The browser can also wrap `models.chat('writer')` with [AI SDK middleware](https://ai-sdk.dev/docs/ai-sdk-core/middleware). During generation and streaming, browser middleware runs before the request reaches Casai. The server invokes the wrapped model after authentication, authorization and admission. An SDK provider's server-side `fetch` hook can inspect the final provider request. Enforce mandatory checks on the server even if the browser wrapper is absent.
 
+**Example.** A support assistant can inspect the prepared conversation in the registered model's `transformParams` hook. It runs for generation and streaming. Here `isSupportRequest` is the application's policy.
+
+```ts
+import { wrapLanguageModel } from 'ai';
+import { isSupportRequest } from './access.js';
+
+const support = wrapLanguageModel({
+  model: openai.chat('gpt-4o-mini'),
+  middleware: {
+    specificationVersion: 'v4',
+    async transformParams({ params }) {
+      if (!await isSupportRequest(params.prompt)) {
+        throw new Error('Unsupported request');
+      }
+      return params;
+    },
+  },
+});
+```
+
+Expose only the wrapped registration to those users. Refusal here prevents the underlying provider call but still counts as a [model attempt](model-usage-and-limits-plan.md#rules-and-periods). An application that only allows replies to existing support cases can instead accept a case ID, check ownership and load the case on the server before invoking the agent. Prompt screening cannot establish ownership or reliably determine intent. Enforce [tool permissions](https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html) independently.
+
 The browser can still supply permitted provider options. A [mock call](browser-model-access-review.md#named-models) passed `providerOptions.openai.logprobs` through the named model. Keep provider-specific settings on the server when names need to move between providers. Changing providers requires compatible options and conversation history.
+
+### Application identity and access changes
+
+**Use the application's login.** Mount `modelBackend()` as a standard `Request` → `Response` handler. A framework can supply its verified principal through `authenticate(request)`. Accept synchronous and asynchronous results. Infer the application identity type from that callback and use it in `models`, `authorize`, `onUsage`, quota rules, `quotas.onBalance` and any enabled session callbacks. Return `null` for no authenticated caller. Missing identity or an exception stops the request before reading its body.
+
+Casai requires no specific `userId`, `sessionId`, login cookie format or session repository. A verified subject string, a tenant membership or a nonsecret login reference can work. Where an operation needs ownership or billing, the app must be able to resolve the appropriate stable owner from that value. Keep the identity on the server. For a [ticket handoff](#http-to-websocket-handoff), supply a reference that can be stored and verified again. Ordinary HTTP calls and single-socket relays need no Casai login record.
+
+| App concern | What to use |
+| --- | --- |
+| Sign in, renew, sign out, revoke one device or limit concurrent logins | The existing framework or identity service. Casai creates no second login or reusable access key. |
+| Change a user's plan on every device | Refresh the current entitlement used to select models. Cache model objects freely. Invalidate cached permissions on changes. |
+| Share one allowance across logins and jobs | Choose a stable [user or account key](model-usage-and-limits-plan.md#who-shares-an-allowance) in the app's quota rules. |
+| Stop a running stream or voice conversation | Signal the operation owner or use verified provider controls. The optional [WebRTC records](model-usage-and-limits-plan.md#managed-webrtc-sessions) identify provider calls separately from logins. |
+
+For example, a laptop and phone can both be signed in as the same member. Downgrading that member changes both devices' next calls. Signing out the phone alone leaves the laptop working. A browser can keep its existing `viaBackend()` handles in both cases.
+
+**Check current access when starting work.** A verified token can contain an old plan. Use a current lookup or an application-managed cache with invalidation when immediate changes matter. If the framework cannot report revocation until expiry, document that window or require a current check for operations that need it. Never promise that a new login cancels running work or revokes provider credentials. By default an admitted operation may finish. A reconnect, retry, new tool action or subsequent model step needs its own permission check.
 
 ### Per-user models and aliases
 
-Create `modelBackend()` once. After authentication, `models(user)` returns the complete set of names for that user. Both plans call `models.chat('writer')`. Only Pro users can also request `editor`.
+Create `modelBackend()` once. The `models` setting accepts either a fixed map or a synchronous or asynchronous function. Use `models: getModels` for an application function. It returns the complete map available to the verified caller. Here the app supplies the member's current plan. Both plans can request `writer`. Only Pro members can request `editor`.
 
 ```ts
 const basic = { writer: openai.chat('gpt-4o-mini') };
@@ -120,17 +159,18 @@ const pro = {
   editor: openai.chat('gpt-4o-mini'),
 };
 
-export const POST = modelBackend({
-  authenticate,
-  models: user => user.plan === 'pro' ? pro : basic,
-});
+function getModels(member: { plan: string }) {
+  return member.plan === 'pro' ? pro : basic;
+}
+
+export const POST = modelBackend({ authenticate, models: getModels });
 ```
 
-Use a fixed object or a synchronous or asynchronous callback. Returning `{}` grants no access. A missing or undefined entry grants nothing. A failed lookup stops the request. Reuse trusted server-side models across calls. Keep live objects, keys and functions out of serialized sessions and browser state. If the application caches permissions, refresh or invalidate them on an account change, downgrade or revocation.
+The example constructs each provider model once. Selecting a map reuses the same objects. An empty map or a missing entry grants nothing. A failed lookup stops the operation. Keep models, keys and functions out of serialized sessions and browser state.
 
-Resolve the map once per authenticated request or connection attempt. Keep the selected model for the stream. A retry needs a fresh check. Recheck a pending relay ticket at redemption without silently changing its target. Keep authentication, quota storage, relay tickets and `forceProxy` on the shared handler.
+Resolve the map once for each authorization decision. Keep the selected registration for the operation, including every chunk of a stream. An HTTP decision handed to a separate socket needs a fresh check when the ticket is redeemed. Refuse a changed target. Keep the shared handler free of any current user, active operation or cached per-login model selection.
 
-**Use `authorize(user, call)` only for additional restrictions.** For example, check ownership of a requested voice or file. The callback sees the public name and actual target after resolution. It can only narrow access. The UI can display public names from the same policy. The server still checks [each request](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html#validate-the-permissions-on-every-request).
+**Use `authorize(user, call)` only for additional restrictions.** For example, check ownership of a requested voice or file. The callback sees the public name and actual target after resolution. It can only narrow access. The UI can display public names from the same policy. The server still checks [each request](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html#validate-the-permissions-on-every-request). Keep the two-argument contract. Use [server middleware](#where-middleware-runs) for content checks. When a refusal must precede the request count, enforce it in an application endpoint before calling the model.
 
 - **Resolve one exact name.** A public name is unique within the user's map. Look up own entries only. Never follow a second alias, search by target ID or fall back to a default provider. An ID works only when explicitly registered as a key. Reject an unknown name or incompatible request before provider contact.
 - **Pin the target for one attempt.** Check capabilities, limits and price against the resolved model. Keep its identity through streaming and [settlement](model-usage-and-limits-plan.md#store-contract). Changing `writer` affects later attempts. Its account keeps the same usage.
@@ -139,7 +179,7 @@ Resolve the map once per authenticated request or connection attempt. Keep the s
 
 #### Stable model bindings
 
-Keep ordinary entries such as `writer: openai.chat('gpt-4o-mini')`. When the same configuration must be recognized across workers or after a restart, add a server-owned `binding` beside `model` or `backend`. For example, a shared relay can register the following entry.
+Keep ordinary entries such as `writer: openai.chat('gpt-4o-mini')`. A single operation that keeps its actual registration throughout needs no extra identifier, even when the next call reaches another worker. When a different worker or a later job must recognize the exact configuration, add a server-owned `binding` beside `model` or `backend`. For example, a relay with a shared ticket store can register the following entry.
 
 ```ts
 const serverModels = {
@@ -150,9 +190,11 @@ const serverModels = {
 };
 ```
 
-Both fields are nonempty strings. Use a stable, opaque ID for the trusted configuration and payer. Change the revision when the target, account, endpoint, issuer, middleware or relevant policy changes. Compare both fields exactly. Never derive them from a secret, the browser, a provider label or a model ID. Keep the binding on the server. It identifies the configuration. Hard limits still require independent evidence that the route can enforce them.
+Both fields are nonempty strings. Use a stable, opaque ID for the trusted configuration and payer. Change the revision when the target, account, endpoint, issuer, middleware, credit rates or relevant policy changes. Compare both fields exactly. Never derive them from a secret, the browser, a provider label or a model ID. Keep the binding on the server. It identifies the configuration. Hard limits still require independent evidence that the route can enforce them.
 
-Require this binding for shared relay redemption, managed session recovery and any accounting that depends on reproducing the configuration. Refuse before issuing a ticket or dispatching work if the required identity is unavailable. Within one handler, an unchanged immutable registration can instead use a local identity tied to the exact registered object. Recreating the object on each lookup needs an explicit binding. Always recheck current permissions. A new revision cannot redirect an existing ticket or reprice a past attempt.
+Require a binding for cross-worker ticket redemption, managed session recovery and any accounting that depends on reproducing the configuration. If all registrations share a release version, the application may supply that value as `revision` wherever it reliably tracks relevant changes. Retain the distinct configuration IDs. Renewing a login cannot identify a previous payer or endpoint.
+
+For a ticket issued and redeemed within one handler, a local identity tied to the exact unchanged, immutable registration suffices. If the app rebuilds that registration at redemption, supply a binding. Refuse before issuing a ticket or dispatching work when required evidence is missing. Always recheck current permissions. A new revision cannot redirect a pending ticket or reprice an earlier attempt.
 
 ### Operations and credentials
 
@@ -175,7 +217,7 @@ The two `support` rows are alternative registrations. A `VoiceAgentBackend` alwa
 
 ### Operation identifiers
 
-`authorize(user, call)` and [`rules(user, call)`](model-usage-and-limits-plan.md#server-setup) receive the same read-only description of the proposed work. Use `call.operation` for policy. A protocol path or a query parameter such as `op=speak` is a transport detail.
+`authorize(user, call)` and [`rules(user, call)`](model-usage-and-limits-plan.md#server-setup) receive the same read-only description of the proposed work. Use `call.operation` for policy. Keep prompts, message history, media, credentials and executable objects out of this description. A protocol path or a query parameter such as `op=speak` is a transport detail.
 
 | `call.operation` | Work selected by the SDK |
 | --- | --- |
@@ -185,7 +227,7 @@ The two `support` rows are alternative registrations. A `VoiceAgentBackend` alwa
 | `realtime` | Issue a voice credential or authorize a voice relay |
 | `webrtc` | One server-created WebRTC session |
 
-`call.requestedModel` is the public name, `call.model` the resolved ID and `call.provider` the server-selected provider. `call.route` is `server` for ordinary server execution, `relay` for a server-mediated live socket, `grant` for credential issuance or `webrtc` for direct media setup. Include validated public `settings`, the trusted `binding` when present and the full `scope` for a grant. Exclude secrets. Resolve the target before admission.
+`call.requestedModel` is the public name, `call.model` the resolved ID and `call.provider` the server-selected provider. `call.route` is `server` for ordinary server execution, `relay` for a server-mediated live socket, `grant` for credential issuance or `webrtc` for direct media setup. Include only validated public control `settings` such as a selected voice, the trusted `binding` when present and the full `scope` for a grant. Exclude secrets. Resolve the target before admission.
 
 ### Direct credentials
 
@@ -262,15 +304,15 @@ const models = viaBackend({
 });
 ```
 
-Resolve `headers` for each request Casai sends to the application. This lets the app refresh a token without recreating handles. If the callback fails, stop before sending the request. Keep these headers private to the application transport.
+Resolve `headers` for each HTTP request Casai sends to the application. This lets the app refresh a token without recreating handles. If the callback fails, stop before sending the request. Keep these headers private to the application transport. Do not copy headers into a WebSocket URL, subprotocol or message. An existing app bearer token is sufficient for HTTP authentication. A [provider grant](#direct-credentials) authorizes a different connection to a different recipient.
 
-Add `X-Casai-Request: 1` to every named call and setup POST made by `viaBackend()`. Require this header on those routes before reading the body, including multipart uploads. An ordinary cross-site form can submit `multipart/form-data` without a preflight. The [custom header](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html#employing-custom-request-headers-for-ajaxapi) prevents that form from satisfying the route. Still authenticate the user, check the page origin and authorize the operation. Consume the marker at the application endpoint. Never copy application headers to a provider.
+Add `X-Casai-Request: <uuid>` to every HTTP POST sent by the `viaBackend()` helper, including setup and multipart uploads. Use a fresh lowercase UUID v4 from [`crypto.randomUUID()`](https://developer.mozilla.org/en-US/docs/Web/API/Crypto/randomUUID) for each submission. This same marker identifies [duplicate HTTP requests](#duplicate-http-requests). Require exactly one valid value on those routes before reading the body. Reserve this header case-insensitively and reject overrides in `headers`. An ordinary cross-site form can submit `multipart/form-data` without a preflight. The [custom header](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html#employing-custom-request-headers-for-ajaxapi) prevents that form from satisfying the route. Still authenticate the user, check the page origin and authorize the operation. Consume the marker at the application endpoint. Never copy application headers to a provider.
 
 **Trust page origins explicitly.** By default, require the public API origin. For a separate frontend use `modelBackend({ authenticate, models: serverModels, trustedOrigins: ['https://app.example.com'] })`. This list replaces the default for helper POSTs and [socket upgrades](#websocket-relays). Match scheme, host and port exactly. Reject wildcards and missing, opaque or untrusted origins. Derive the external API origin from trusted host configuration. Never trust an unchecked `Host`, forwarded header or the caller's `Origin` to define it. The public endpoint passed to `attachUpgrades` identifies the API origin and exact path, independently of the page allowlist. SDK voice setup additionally requires same-origin access.
 
 A different port is a different origin. The application handles [CORS preflights](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS) using the same allowlist of page origins, POST and the required headers, including the marker. For cross-origin cookies, use `credentials: 'include'` and allow credentials for that exact origin. [Browser cookie rules](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch#including_credentials) still apply.
 
-For either authentication method, a negotiated relay receives a [single-use ticket](#websocket-relays) in the same authenticated setup response. [Native voice sessions](#voice-sessions) select their own transport.
+A [live relay](#websocket-relays) can authorize a call entirely on its socket. To carry an earlier HTTP approval into a separate WebSocket handshake, use a one-use ticket. Never exchange an application credential for a reusable Casai login key or substitute provider keys in browser-supplied requests. [Native voice sessions](#voice-sessions) select their own transport.
 
 ### Require the proxy
 
@@ -280,13 +322,21 @@ Set `forceProxy: true` when provider traffic must pass through the application s
 const POST = modelBackend({ authenticate, models: serverModels, forceProxy: true });
 ```
 
-Even if `serverModels` permits direct speech, the browser now needs a [relay host and ticket store](#websocket-relays) for a live connection. Relaying media increases server bandwidth and can add latency.
+Even if `serverModels` permits direct speech, the browser now needs a [relay host](#websocket-relays) for a live connection. A separate HTTP handoff also needs a ticket store. Relaying media increases server bandwidth and can add latency.
 
 `forceProxy` defaults to `false`. It applies to every operation on the handler. Browser settings cannot override it. When enabled, never request or return a provider credential or direct URL for the browser. Proxy every step, including uploads, streams, polling, downloads and gateway requests. If any step is unavailable, stop. Changing the setting cannot revoke credentials already issued.
 
 ### Shared quotas
 
-Pass `quotas: budget` to `modelBackend()`. The [usage and limits plan](model-usage-and-limits-plan.md#server-setup) shows a daily allowance of 100 language model attempts and three WebRTC starts per account. Share the rules and store with direct server calls and jobs. Check every route, including grants and relay admissions. A relay setup and upgrade count once. Enforce limits on the server even when a caller bypasses the UI. Basic limits need only `{ store, rules }`. Add [usage recording and session storage](model-usage-and-limits-plan.md#optional-usage-and-session-records) only for features that require them.
+To receive consumption without enforcing limits, use `modelBackend({ authenticate, models, onUsage })`. The server calls [`onUsage(user, event)`](model-usage-and-limits-plan.md#usage-observations) with the verified caller and available quantities. The app handles storage. Browser code is unchanged.
+
+To enforce limits, add `quotas: budget` with or without `onUsage`. The [usage and limits plan](model-usage-and-limits-plan.md#server-setup) shows a daily allowance of 100 language model attempts and three WebRTC starts per account. Share the rules and store with direct server calls and jobs. Check every route, including grants and relay admissions. A relay has one admission regardless of the number of setup messages. Enforce limits on the server even when a caller bypasses the UI. Basic limits need only `{ store, rules }`. Enable [session storage](model-usage-and-limits-plan.md#managed-webrtc-sessions) only when needed.
+
+Group caps by metric in each rule, for example `limits: { requests: 100, credits: 5000 }`. Set [`creditsScale`](model-usage-and-limits-plan.md#weighted-credits) on a trusted language model registration to report credits alongside the original counts. The same registration works in server jobs. Keep rates, ownership and limits off the browser wire.
+
+To show remaining allowances, add [`onBalance(user, event)`](model-usage-and-limits-plan.md#quota-balances) to the budget. A reservation, settlement, release or insufficient allowance can each produce a snapshot. A refusal before dispatch reports no consumption. The application chooses which numbers to share with the browser.
+
+A [model attempt](model-usage-and-limits-plan.md#counting-attempts-and-reporting-usage) can produce several observations and affect several balances. A rejected duplicate creates no second attempt. If both deliveries reach the registered model, both count. When a live call can use either route, check that the required limit applies to the actual work. A cap on grants alone cannot cap relay calls.
 
 ## How Casai chooses a route
 
@@ -299,7 +349,7 @@ The named handle tells Casai the operation before any provider request exists. C
 | Live speech or transcription | Prefer a permitted, enforceable direct connection when the browser supports it. Otherwise run the registered model over a named WebSocket connection. |
 | Realtime voice or WebRTC setup | Honor the [session transport](#voice-sessions) selected at construction. Reject any conflict with permissions or `forceProxy`. |
 
-**Start authorization at invocation.** Begin the setup POST as soon as the named model enters `doStream` with valid settings and a live signal. Resolve current headers immediately. Do not wait for the first input chunk, an output reader, playback or a final result promise. Do not contact the server on handle creation, during component construction or for an already cancelled call. For voice sessions, the invocation boundary for setup is [`connect()`](#token-voice).
+**Start setup at invocation.** Begin [live setup](#live-setup) as soon as the named model enters `doStream` with valid settings and a live signal. If the client needs a [transport lookup](#learning-the-transport), start it immediately. Otherwise start authorization on the selected connection. Do not wait for the first input chunk, an output reader, playback or a final result promise. Do not contact the server on handle creation, during component construction or for an already cancelled call. For voice sessions, the invocation boundary for setup is [`connect()`](#token-voice).
 
 For live speech and transcription, the helper sends the public name, operation, setup options and a list of supported direct protocols to the authenticated application endpoint. Advertise only registered, compatible adapters for that operation. An empty list requires a relay. Keep text and audio out of setup. Browser capabilities can narrow the routes considered. They cannot grant permission, choose an account or supply a destination.
 
@@ -307,8 +357,31 @@ For live speech and transcription, the helper sends the public name, operation, 
 
 1. Resolve the name in the current user's map. Validate the operation, options, resource ownership and provider capabilities. Check `forceProxy`, the actual grant scope and required controls. If no eligible route exists, refuse without transmitting the live payload.
 2. Apply authorization and [budget rules](model-usage-and-limits-plan.md#what-a-route-can-guarantee) to the proposed route. If a grant cannot meet a mandatory bound, consider a compatible server route before any reservation or provider contact. A failed authorization or exhausted budget ends the attempt.
-3. For a direct connection, reserve once and issue a fresh, operation-specific grant. Load only the approved browser adapter. For a relay, return the upgrade instructions and a [single-use ticket](#websocket-relays). Revalidate and reserve only at the upgrade. Send media only after the authorized upgrade succeeds.
-4. Start the selected stream once. Keep text, audio, cancellation and completion available through the same SDK result views. A failed exchange, adapter load, upgrade or stream must never cause fallback or replay. A new attempt needs fresh authorization.
+3. For a direct connection, reserve once and issue a fresh, operation-specific grant. Load only the approved browser adapter. For a relay, [admit one operation](#websocket-relays) on the authenticated socket or at redemption of a ticket. Reserve only there. Wait for approval before sending media.
+4. Start the selected stream once. Keep text, audio, cancellation and completion available through the same SDK result views. Casai must never switch transports or replay a call after a failed exchange, adapter load, upgrade or stream. A new attempt needs fresh authorization.
+
+### Live setup
+
+**The backend advertises how to start. It checks access on every call.** An optional browser [adapter](#direct-speech-example) implements the provider's protocol for direct connections. There is no browser transport setting. The same browser code works on a host that issues credentials over HTTP and one that can also relay media.
+
+For example, the response from `writer` can tell the browser to start live calls on a socket. When the browser asks for `narrator`, the server can stream speech for a Basic member on that socket or send a Pro member a permitted grant and close the setup socket. A downgrade changes the next decision without changing the advertised transport.
+
+| Named live speech or transcription, in order | How to start |
+| --- | --- |
+| Cross-origin endpoint, `credentials: 'omit'` or any configured `headers`, including a callback | Use the authenticated HTTP POST. Skip transport discovery. |
+| Same-origin endpoint, cookies allowed, no custom headers, no compatible direct adapter for this operation | Open one [authenticated socket](#one-operation-on-one-socket) for the relay. Skip discovery. |
+| Same-origin endpoint, cookies allowed, no custom headers, compatible direct adapter | Use the [endpoint's advertised transport](#learning-the-transport). Authorize the operation there. |
+
+A socket start needs no ticket. HTTP setup returns an approved grant or a [one-use relay ticket](#http-to-websocket-handoff). Refuse a required relay if the host cannot supply it. Even an empty headers callback selects HTTP. A [browser socket](https://websockets.spec.whatwg.org/#opening-handshake) can supply cookies independently of HTTP `credentials`. Never move application headers into a socket or use those cookies to replace HTTP authorization. Keep native [token voice and WebRTC](#voice-sessions) on their own SDK paths.
+
+#### Learning the transport
+
+1. **Advertise one endpoint capability.** On successful helper HTTP responses, including streaming response headers, the host can send `X-Casai-Live: ws-v1` or `X-Casai-Live: http-v1`. Use the same canonical endpoint for both transports. A hint can never supply a URL or change credentials. The mounted host adapter advertises `ws-v1` only when the public endpoint supports authenticated `casai-live` setup for both grants and relays across its workers. Otherwise advertise `http-v1`. This says nothing about a particular user's entitlements, the existence of a model or the availability of a grant.
+2. **Ask only if needed.** With no fresh answer in the last row above, POST `{"v":1,"op":"transport"}` to the same endpoint. Return only `{"transport":"ws-v1"}` or `{"transport":"http-v1"}`. Use the usual origin, marker, login and rate checks, a bounded schema and `Cache-Control: no-store`. Reject extra fields and unknown versions. This read-only exchange carries no model name, settings or media. It never runs `models`, `authorize`, quota admission or provider work. It cannot issue a ticket or credential. Keep it separate from a [potentially replayed setup POST](browser-model-access-review.md#lost-http-responses).
+3. **Remember only the transport.** Keep only a recognized value and its expiry in memory on the `viaBackend()` instance, scoped to the exact endpoint and protocol version. Use a proposed maximum lifetime of 60 seconds. Read headers without waiting for the response body. Ignore missing or unrecognized hints on ordinary responses. Never cache decisions about users, aliases, grants or quotas. Concurrent calls may each ask. Keep cancellation and results independent.
+4. **Start once.** Check cancellation again. Authenticate the actual request or socket with the current login. On an invalid lookup or failed connection, discard the suspect hint and end the attempt. A later call can ask again. Never try the other transport on failure. A lookup establishes no login continuity. Apps switching accounts should cancel outstanding calls before switching.
+
+A first eligible call without a hint costs one additional HTTP round trip. Creating a handle still costs none. A stale hint can fail a call during a rollout. See the [browser comparison](browser-model-access-review.md#automatic-transport-selection).
 
 ### Direct speech example
 
@@ -329,6 +402,42 @@ Keep the adapter list local to each `viaBackend` instance. Reject duplicate IDs.
 
 For [ElevenLabs speech](https://elevenlabs.io/docs/api-reference/text-to-speech/v-1-text-to-speech-voice-id-stream-input), use the SDK for framing and result parsing. The internal adapter validates the SDK's speech socket destination and selectors, adds `single_use_token` to a private copy of the URL and removes the SDK's placeholder `xi-api-key` from the opening frame. Keep the credential out of request metadata, event targets, errors and logs. Reject dialogue, which uses a different path and authentication frame. Treat these details as release checks for this adapter alone.
 
+### Duplicate HTTP requests
+
+**One browser call can arrive twice.** If the connection closes after a provider credential was issued, the browser can resend the POST before JavaScript sees a response. While the server remembers the request, decline the repeat without issuing another credential. Two deliberate calls with identical inputs should both run. [Browser and worker experiments](browser-model-access-review.md#request-id-checks)
+
+#### Identifying a submission
+
+| Request | Key used by the server |
+| --- | --- |
+| Helper POST for a model, upload, live grant or relay ticket | `post:<uuid>` from the [request header](#endpoint-and-authentication). Generate once for the Fetch call. The same delivery retried by the network carries the same value. |
+| Named token voice | `voice:<uuid>` from exactly one `requestId` query parameter, using the same lowercase UUID v4 format. [Prepare the URL at connection time](#token-voice). The SDK owns the headers and can send identical empty bodies for different conversations. |
+| Named WebRTC | `webrtc:<digest>` of the exact validated SDP offer. Use the lowercase hexadecimal SHA-256 digest of its UTF-8 bytes. A new connection supplies a new offer. Keep the [native setup URL](#server-created-webrtc) unchanged. |
+| Read-only transport lookup, CORS preflight or socket frame | No HTTP claim. A relay ticket has its own [atomic redemption](#http-to-websocket-handoff). |
+
+Give each new model invocation, agent step and permitted SDK retry a fresh ID. Keep IDs off reusable components, models and settings. Reject malformed or repeated selectors and attempts to override reserved headers. Keep the keys private to the application transport. A request ID authorizes nothing. Keep it separate from quota attempt IDs, provider identifiers, access tokens and relay tickets.
+
+#### Rejecting repeats
+
+1. **Check the caller.** Authenticate before reading the body. Apply origin, size, rate, model and permission checks to each delivery. For an upload, validate the bounded metadata first. Never send provider bytes before the claim and admission succeed.
+2. **Claim once.** Atomically record the key after authorization and before quota reservation, ticket creation, credential issuance or model dispatch. Recheck cancellation before proceeding. Finishing, cancellation, quota refusal or a lost response must never clear the claim. An uncertain write cannot authorize work.
+3. **Refuse a remembered key.** Return `409 duplicate_request` whether the original is running, finished or uncertain. Reject changed prompts, names, options or media under the same key too. This avoids reading an entire upload to compare it or retaining any earlier result. Never replay a credential, ticket, stream or response. A conflict reveals no outcome of the first call.
+4. **Stop on failure.** Return `503 request_check_unavailable` for an unavailable or full application store, invalid result or lost acknowledgement. Send only a safe error with `Cache-Control: no-store`. Mark both errors explicitly [non-retryable](#errors-and-retries). Never create a fresh ID automatically to escape a conflict or uncertain outcome.
+
+#### Local and shared protection
+
+**Default.** `modelBackend({ authenticate, models })` keeps a bounded cache per handler. Create the handler once and reuse it across requests. Check and insert the transport key synchronously, without inspecting or serializing the identity. Store only the key and expiry. Start with 16,384 entries and five minutes from first insertion on a monotonic clock. Expire old entries before checking capacity. When full, evict the oldest insertion to admit new work. A repeat never refreshes its entry.
+
+This is best-effort protection. If server A starts a request and its repeat reaches B, both can run. Even two workers on one machine have independent caches. Restarts, eviction and expiry also allow repeats. At 1,000 new IDs per second the cache holds about 16 seconds of history. Sticky routing can help while a worker is alive. The protocol works with either sticky or round-robin routing.
+
+**Shared protection.** For operations where a second dispatch matters, use `modelBackend({ authenticate, models, claimRequestId })`. This optional callback replaces the cache. All workers serving the endpoint must consult the same store. Only the claim needs to be shared. The app keeps its existing login, routing and stream ownership.
+
+- `claimRequestId(user, key): boolean | Promise<boolean>` receives the verified caller and the opaque key above. Return `true` only for a successful first insertion, `false` for an existing unexpired key. Throw on failure or uncertainty. Never fall back to a local check.
+- Use one atomic insert-if-absent with expiry in the application's database or shared store. A separate read followed by a write can let two workers win. Scope keys to the application endpoint. If an app partitions claims by tenant or account, use a stable identifier from the verified caller. Protection then applies within that partition only. Keep worker, session, model name and configuration revision out of the key.
+- Persist only the scoped key and expiry. Use the store's clock. Retain the claim through the longest relevant operation and redelivery delay. To cover failover, the store must preserve acknowledged writes when it changes leaders.
+
+A shared atomic claim allows at most one admitted server operation for that key within the retention window and scope. The first call may never reach the provider, or its outcome may remain unknown. A new ID, a provider's internal retry or another endpoint needs its own [admission and accounting](model-usage-and-limits-plan.md#store-contract). Application-owned SDK endpoints are outside this contract.
+
 ### Errors and retries
 
 Return a stable code and safe explanation for refusals. For example, `422` with `{ error: { code: 'relay_unavailable', message: 'Streaming speech requires a relay.' } }` tells the caller what to change. Keep diagnostics, request content and credentials private.
@@ -337,11 +446,20 @@ Return a stable code and safe explanation for refusals. For example, `422` with 
 | --- | --- |
 | Bad input, missing identity, denied access or unknown operation | Use `400`, `401`, `403` or `404` respectively. Reject oversized input with `413`. |
 | Required transport unavailable, incompatible model or unsupported options | Use `422`. Detect missing server configuration at startup where possible. |
-| Hard quota exhausted | Refuse with `403` and a distinct quota code. Reserve `429` for a temporary limit where another attempt is appropriate. |
-| Transient failure before dispatch | Return a retryable status only when a new attempt is safe. Each attempt needs fresh authorization and quota admission. |
+| Insufficient allowance | Return `403 quota_exceeded` with [the blocking rules](model-usage-and-limits-plan.md#quota-refusals), amounts required and reset times. The named client surfaces `QuotaExceededError` with `isRetryable: false`. Reserve `429` for a temporary limit where another attempt is appropriate. |
+| [Duplicate delivery or uncertain claim](#rejecting-repeats) | Map `409 duplicate_request` and `503 request_check_unavailable` to sanitized `APICallError` instances with `isRetryable: false`. Both statuses are retryable by default in the tested SDK. |
+| Transient failure before dispatch | Only a verified refusal before any work for that submission may permit a fresh SDK attempt. Repeat authorization and quota admission. |
 | Outcome unknown after dispatch | Preserve the unresolved reservation. Surface a non-retryable error through the adapter for work that cannot safely be repeated. Never assume cancellation revoked work. |
+| Quota or required session write failed after dispatch | Follow the [store recovery rules](model-usage-and-limits-plan.md#store-contract). Never expose a retryable database error to the model caller. |
+| Optional `onUsage` or `quotas.onBalance` threw or rejected | Preserve the result or original failure. Never retry the callback or the model because of an observer error. |
 
-**A lost response can hide the refusal or the charge.** The named browser model must convert ambiguous network failures and premature EOF into a sanitized SDK `APICallError` with `isRetryable: false`. Cover setup throws, stream error parts and reader failures, even before the first delta. Respect caller cancellation. Only an explicit, trusted pre-dispatch failure may permit automatic retry. Never trust a client field to classify an attempt. Require one terminal outcome on the application wire.
+**A lost response can hide the refusal or the charge.** The named browser model must convert ambiguous network failures and premature EOF into a sanitized SDK `APICallError` with `isRetryable: false`. Cover setup throws, stream error parts and reader failures, even before the first delta. Respect caller cancellation. Require one terminal outcome on the application wire.
+
+**A status alone cannot authorize a retry.** Suppose server A starts work, its reply is lost and a rate limiter returns 429 on the second delivery before checking the ID. A fresh SDK attempt would bypass the original claim. Treat a bare 429 or 5xx as non-retryable. Only the handler that claimed the ID may signal a safe retry through a recognized error code, and only if it can rule out dispatch for the whole submission. A miss in one worker's cache cannot establish what happened on another. Never accept this signal from client input or pass through an upstream error unchecked. [Browser reproduction](browser-model-access-review.md#request-id-checks)
+
+[Browsers can repeat a POST](browser-model-access-review.md#lost-http-responses) below the SDK. Handle those repeats at the [application endpoint](#duplicate-http-requests). Keep permission checks, duplicate detection and quota accounting independent. Do not rely on the client to classify a duplicate.
+
+An HTTP response can convey the statuses above. The [browser WebSocket API](https://websockets.spec.whatwg.org/#feedback-from-the-protocol) can hide an upgrade refusal. Report an opaque handshake failure as a connection failure without guessing an HTTP status or retrying under another identity. Once the connection is authorized, use the same safe error codes for protocol failures.
 
 **A finish event can describe an interrupted reply.** Preserve the SDK's normalized reason and any delivered prefix. A valid `finish(interrupted)` is incomplete. A provider error followed by `text-end` and `finish(error)` produces one public failure. Never emit a second terminal frame or a successful finish. If safe, collect a late usage receipt on the server within a bounded time and byte budget. Missing usage stays unknown even for a normal stop. Distinguish provider interruption from losing the terminal event between Casai and the browser. Preserve native SDK result views. Applications that need a complete answer must check the finish reason and error events.
 
@@ -368,7 +486,7 @@ Direct transcription needs a verified transcription-specific grant and an adapte
 
 ### What crosses the network
 
-**Server execution.** Send one prepared model call. Keep the agent loop, scripts, tool execution and result views in the browser. The server authenticates, resolves the public name, validates the request and invokes the registered model's `doGenerate` or `doStream` once. Observe usage and forward approved parts in one pass. Propagate backpressure and cancellation in both directions.
+**Server execution.** Send one prepared model call. Keep the agent loop, scripts, tool execution and result views in the browser. The server authenticates, resolves the public name, validates the request, checks for duplicate delivery and invokes the registered model's `doGenerate` or `doStream` once. Observe usage and forward approved parts in one pass. Propagate backpressure and cancellation in both directions.
 
 **Reuse the SDK wire conventions.** Follow [Gateway's V4 model exchange](model-usage-and-limits-review.md#remote-model-transport) for supported values. Use Casai's own endpoint, version, public name and operation, with application authentication, policy and error handling. Do not delegate the boundary to `createGateway` or promise Gateway compatibility.
 
@@ -409,7 +527,7 @@ data: {"type":"finish","finishReason":{"unified":"stop"},"usage":{"inputTokens":
 
 ```
 
-For an unauthorized operation, return HTTP 403 with `{"error":{"code":"access_denied","message":"Operation denied."}}`. After streaming starts, use one terminal `error` part carrying the same safe error fields. Validate before projecting. Reject unsupported fields, raw provider output and events after the terminal one.
+For an unauthorized operation, return HTTP 403 with `{"error":{"code":"access_denied","message":"Operation denied."}}`. Allow `blocked` only for a verified [quota refusal](model-usage-and-limits-plan.md#quota-refusals). Project only its public fields. After streaming starts, use one terminal `error` part carrying the same safe error fields. Validate before projecting. Reject unsupported fields, raw provider output and events after the terminal one.
 
 ## Responsibilities
 
@@ -423,13 +541,14 @@ For text-only apps, validate untrusted history before SDK prompt preparation. Wi
 
 ### Application and server
 
-- **Authenticate before reading.** Check the route, method, origin, content type, applicable marker and declared size. Call `authenticate(request)` using headers or trusted session state before any body parser or upload reader. It returns the verified application identity or `null` for no session. Use the same identity for authorization, quotas and ownership. A [ticket upgrade](#websocket-relays) obtains its identity from the redeemed record.
+- **Authenticate before reading.** Check the route, method, origin, content type, applicable marker and declared size. Call `authenticate(request)` using headers or trusted session state before any body parser or upload reader. It returns the verified application identity or `null` for an unauthenticated caller. Use the same identity for authorization, quotas and ownership. Authenticate a standalone socket at upgrade. A [ticket handoff](#http-to-websocket-handoff) also requires verifying continuity with the original identity.
 - **Resolve and authorize.** Select the fixed map or call [`models(user)`](#per-user-models-and-aliases). Parse bounded inputs once. Validate the operation and ownership against the actual target. If configured, `authorize(user, call)` must resolve to `true` for the [proposed route](#operation-identifiers). Fail closed on errors. Never derive identity or billing accounts from a client field.
+- **Check HTTP delivery.** Apply the [request ID rules](#duplicate-http-requests) before reservation or dispatch. Keep the read-only [transport lookup](#learning-the-transport) outside model resolution, authorization, duplicate storage and quotas.
 - **Bound the work.** Apply [quotas](#shared-quotas) and rate limits before issuing credentials or starting provider work. Cap request bytes, including uploads without a declared length. Bound chat output tokens and choice count (`n`), and allow only approved service tiers and tools. Enforce speech input limits and cap relay bytes and duration. Account for provider defaults when fields are omitted. Reject a route that cannot enforce a required limit.
 - **Check the request shape.** Accept only reviewed fields and values for the operation. If a newer SDK sends an unknown field, report the field and operation without its value. Upgrade the server's validation before upgrading clients. Never silently drop the field or execute it unchecked.
 - **Bound the destination.** The registered SDK model builds its own provider request. Validate caller-controlled resource references and options before invoking it. For Casai-managed grant requests and direct adapters, pin the reviewed host, method and path and check every selector. Never relay arbitrary URLs, application cookies or authorization headers. Exclude provider cookies and diagnostics from replies. Reject automatic redirect replay. Follow the [OWASP request destination guidance](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html).
 - **Limit what a credential grants.** A short lifetime alone does not constrain the model, cost or number of sessions. Evaluate what the provider actually permits. A raw socket relay can restrict the destination but cannot enforce individual frame contents. If the required restriction needs message inspection, use a protocol-aware handler or decline that operation.
-- **Protect credentials.** Use HTTPS and WSS in production. Return only the approved setup fields with `Cache-Control: no-store`. Keep temporary credentials in memory for a single attempt. Redact secrets and token-bearing URLs from logs, errors, telemetry and SDK request metadata. Never pool single-use tokens or share pending issuance across callers.
+- **Protect credentials.** Use HTTPS and WSS in production. Return only approved setup fields. Use `Cache-Control: no-store` on HTTP setup responses. Exclude socket messages containing credentials from traces. Keep temporary credentials in memory for a single attempt. Redact secrets and token-bearing URLs from logs, errors, telemetry and SDK request metadata. Never pool single-use tokens or share pending issuance across callers.
 
 ### Provider request fields
 
@@ -457,35 +576,55 @@ Each invocation owns its setup, socket and streams. Honor cancellation during se
 
 ### WebSocket relays
 
-**One setup POST and one ticket per negotiated relay.** Use the same flow for cookie and bearer authentication. A single-process Node app can opt in to a local store with one setting. Mount the handler at the same path for HTTP and upgrades. Here `server` is the application's HTTP server. The app supplies `authorize` to recheck the session and current entitlement on both requests.
+**Keep the operation on one connection whenever authorization can happen there.** A ticket is needed only to carry authorization from a separate HTTP request. One login can start many operations, each with its own connection and, if needed, its own ticket. Never reserve or charge once per frame.
+
+#### Hosting
+
+The base handler accepts a web `Request` and returns a `Response`. Ordinary chat, HTTP streaming, complete media, eligible direct credentials and WebRTC setup require no WebSocket host. If an operation requires a relay, require a host adapter that can authenticate the connection and retain one operation's state for its lifetime. Never convert a live call to a buffered upload to fit the host. Advertise [socket setup](#learning-the-transport) through the host integration only when that public path can handle it. A listener on one worker alone cannot establish deployment-wide support.
+
+A Node application with access to its server can mount the proposed adapter once. This example uses a same-origin login with plain `viaBackend()`. The framework provides `authenticate`. No ticket store is needed for this path.
 
 ```ts
-import { memoryTickets, modelBackend } from 'casai/server';
+import { modelBackend } from 'casai/server';
 
 const POST = modelBackend({
   authenticate,
-  authorize,
   models: { narrator: elevenLabs.speech('eleven_flash_v2_5') },
-  tickets: memoryTickets(),
 });
 POST.attachUpgrades(server, 'https://app.example.com/api/ai');
 ```
 
-Attach the optional host adapter once. The trusted absolute public URL fixes the API origin, port and path. Use a canonical URL without credentials, query or fragment. Match the upgrade path exactly. Leave unrelated upgrades to their owners. A handler with no ticket store or no upgrade host cannot negotiate a relay. HTTP calls, direct grants and WebRTC setup need neither. Never silently use a process-local store for a shared deployment.
+`attachUpgrades` is a Node convenience. Keep the protocol and authorization independent of Node. Other adapters can use a framework's socket lifecycle or a dedicated relay service. Every adapter needs a trusted public origin and exact path, the verified request or ticket, ordered frames, a bounded send queue and cancellation on close. Use a canonical endpoint without credentials, query or fragment. Leave unrelated routes to their owners. Reject missing or untrusted page origins before taking a ticket or opening a stream.
 
-Keep the identity returned by `authenticate(request)` small and safe to store, for example `{ userId, accountId, sessionRef }` with a nonsecret session reference. Use that reference in `authorize(user, call)` or `models(user)` to check current access. An application that performs the same check in its shared store can omit the extra callback. A saved plan label alone cannot establish that the account is still active.
+Support round-robin, per-user and per-login routing. Never depend on consecutive requests reaching the same worker. If the host [dispatches individual messages separately](https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-websocket-api-overview.html), its adapter must direct them to the live operation owner. If it cannot, decline relaying there. A shared ticket store alone cannot resume a running provider stream. [Routing experiments](browser-model-access-review.md#login-and-relay-routing)
 
-1. **Issue.** After authenticating and authorizing the metadata POST, return a fresh opaque ticket in the same response with `Cache-Control: no-store`. Use 32 random bytes from a secure platform generator, in unpadded base64url. Limit the lifetime to 30 seconds or the remaining session validity, whichever is shorter. Apply per-identity setup rate limits. A ticket authorizes one attempt to upgrade. No model quota is reserved yet.
-2. **Bind.** Store the minimum verified identity and account references, page origin, public endpoint, operation, public name, approved settings, route, resolved target, [binding](#stable-model-bindings), policy revision and expiry. Use a bounded data-only snapshot. Exclude credentials, executable objects and media. Never accept issuer identity, policy or destinations from the browser.
-3. **Redeem.** Offer exactly `casai-relay` and `ticket.<value>` as [subprotocols](https://datatracker.ietf.org/doc/html/rfc6455#section-4.1). Check the route and [trusted origin](#endpoint-and-authentication) first. Reject missing, opaque or untrusted origins, extra protocols and duplicate selectors. Atomically consume the ticket before asynchronous reauthorization. A [browser socket](https://websockets.spec.whatwg.org/#opening-handshake) can carry cookies independently of Fetch settings. Authenticate with the ticket. If the upgrade also presents application credentials, check them with the same authentication policy. Reject a conflicting subject or account and never fall back to cookies.
-4. **Recheck.** Require a current session and entitlement check for the original subject and account, through application authorization or the store. Revoke outstanding tickets on logout or verify current validity at redemption. Resolve `models(user)` again. Repeat authorization and quota checks against the saved settings and current policy. Reject stale bindings, route changes, revocation or expiry during the checks. Reserve once immediately before accepting the upgrade. Check expiry and cancellation again after the reservation. On failure release only proven undispatched holds. Once taken, a ticket stays consumed even if the remaining checks fail.
-5. **Stream.** Select only `casai-relay` in the response. Validate bounded frames, then run the registered server model. Reject changes to approved selectors or settings. Reauthorize new work and enforce expiry and revocation as required by the application. A reconnect always starts with fresh setup. Redact ticket-bearing subprotocols at every hop. Keep the ticket out of URLs, logs and upstream headers. A relay ticket never grants provider access and works with `forceProxy`.
+#### One operation on one socket
+
+1. **Authenticate.** Use the exact same-origin application endpoint and the `casai-live` subprotocol. Check the trusted origin, path, protocol, connection limits and application login during upgrade. A socket opened with a different login must never inherit an earlier HTTP decision.
+2. **Authorize one start.** Accept only one bounded setup message carrying [live metadata](#how-casai-chooses-a-route). Enforce a short start timeout and an in-flight connection limit. Validate current permissions and settings against the selected registration. Reject missing, repeated or conflicting setup and unknown controls. While deciding, allow only cancellation. Reject early media without queuing it for later. No provider work can start before approval.
+3. **Choose one result.** Apply the [same grant, proxy and budget rules](#how-casai-chooses-a-route) as on HTTP. Reserve once and check cancellation before dispatch. A refusal terminates setup. Never send both a grant and `ready`.
+   - **Direct.** Send the approved credential and validated connection parameters once, then close the application socket. Only the chosen provider connection carries the live payload. Never accept media on the setup socket or retry issuance after a lost reply.
+   - **Relay.** Send `ready`. Only then may the browser send payload. Retain the approved registration for this connection. Use the same [duplex framing and limits](#media-and-stream-ownership) as a ticketed relay. Closing the socket cancels outstanding relay work. Reconnecting requires fresh authorization. No durable binding is needed solely because the next operation could reach another worker.
+
+#### HTTP to WebSocket handoff
+
+When HTTP setup approves a relay, exchange that approval for one socket attempt. A preceding transport lookup gives no approval and requires no ticket. Use the same ticket rules for cookie and bearer callers. A host that cannot redeem tickets must refuse this handoff. HTTP-only operations and direct grants are unaffected.
+
+For this path, return a small, nonsecret, data-only application identity from `authenticate(request)`, for example `{ subject, account, loginRef }`. The app chooses the fields. Use an opaque reference if the framework's user object contains private data or methods. Do not serialize an entire framework session. The app must be able to check the original subject's current access through `models`, `authorize` or its ticket store. Refuse the handoff if continuity cannot be established.
+
+1. **Issue.** After authenticating, authorizing and checking the metadata POST for duplicate delivery, return a fresh opaque ticket in the same response with `Cache-Control: no-store`. Use 32 random bytes from a secure platform generator, in unpadded base64url. Limit the lifetime to 30 seconds or the remaining login validity, whichever is shorter. Apply per-identity setup rate limits. A ticket authorizes one attempt to upgrade. No model quota is reserved yet.
+2. **Bind.** Store the verified identity reference, page origin, public endpoint, operation, public name, approved settings, route, resolved target, [binding](#stable-model-bindings), applicable policy revision and expiry. Use a bounded data-only snapshot. Exclude credentials, executable objects and media. Never accept issuer identity, policy or destinations from the browser.
+3. **Redeem.** Offer exactly `casai-relay` and `ticket.<value>` as [subprotocols](https://datatracker.ietf.org/doc/html/rfc6455#section-4.1). Reject extra protocols and duplicate selectors. Atomically consume the ticket before asynchronous reauthorization. Verify any additional application credentials against the original identity. Reject conflicting or ambiguous identities. Never accept a missing or invalid ticket through the standalone socket path.
+4. **Recheck.** Require current authority for the original subject and account. Revoke outstanding tickets on logout or verify current validity at redemption. Resolve `models(user)` again. Repeat authorization and quota checks against the saved settings and current policy. Reject stale bindings, route changes, revocation or expiry. Reserve once immediately before accepting the upgrade. Check expiry and cancellation again after the reservation. On failure release only proven undispatched holds. A taken ticket stays consumed.
+5. **Stream.** Select only `casai-relay` in the response. The accepted upgrade confirms approval. Validate bounded frames, then run the registered server model. Reject changes to approved selectors or settings. Redact ticket-bearing subprotocols at every hop. Keep the ticket out of URLs, logs and upstream headers. A relay ticket never grants provider access and works with `forceProxy`.
+
+For both paths, check each new operation independently. The [connection limits](https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html) and any required active-session termination apply even after a successful start.
 
 #### Ticket stores
 
-Use one `memoryTickets()` instance per handler in a single long-lived process on one event loop. Proposed default capacity is 1,024 entries. Use `memoryTickets({ maxEntries: 128 })` for a smaller bound. Require a positive safe integer. Bound the snapshot to 16 KiB of validated UTF-8 JSON. Check expiry on access as well as during timed cleanup. Refuse overflow without evicting valid entries. Restart invalidates outstanding tickets. The application still owns session revocation. See the [local prototype](browser-model-access-review.md#eager-setup-and-relay-tickets).
+For a ticket handoff on one long-lived process and event loop, import `memoryTickets` from `casai/server` and configure `tickets: memoryTickets()` once on the handler. Proposed default capacity is 1,024 entries. Use `memoryTickets({ maxEntries: 128 })` for a smaller bound. Require a positive safe integer. Bound the snapshot to 16 KiB of validated UTF-8 JSON. Check expiry on access as well as during timed cleanup. Refuse overflow without evicting valid entries. Restart invalidates outstanding tickets. The application still owns session revocation. See the [local prototype](browser-model-access-review.md#eager-setup-and-relay-tickets).
 
-For workers, replicas, serverless handlers or separate HTTP and socket hosts use `tickets: sharedTickets`. Every issuer and redeemer must see one atomic store. A local Map cannot provide this across [Node workers](https://nodejs.org/api/cluster.html). A distributed store can implement creation with a conditional insert plus expiry and consumption with an atomic operation such as [Redis GETDEL](https://redis.io/docs/latest/commands/getdel/). Check durability and failover for the promised single-use behavior.
+When issuance and redemption can reach different workers, replicas or hosts, use `tickets: sharedTickets`. Every issuer and redeemer must see one app-provided atomic store. Do not assume a sticky routing policy guarantees this across restarts or failover. A local Map cannot provide this across [Node workers](https://nodejs.org/api/cluster.html). A distributed store can implement creation with a conditional insert plus expiry and consumption with an atomic operation such as [Redis GETDEL](https://redis.io/docs/latest/commands/getdel/). Check durability and failover for the promised single-use behavior.
 
 | Asynchronous method | Required contract |
 | --- | --- |
@@ -503,11 +642,11 @@ For workers, replicas, serverless handlers or separate HTTP and socket hosts use
 | `model: models.realtime('support')` | The planned `VoiceAgentClient` owns token setup for this handle. Reject a separate `api` and refuse direct setup with `forceProxy: true`. |
 | `api: models.webrtc('support')` | Explicit [WebRTC setup](#server-created-webrtc) through `modelBackend()`. Returns the SDK's `{ session: url }` setting for a public name. The handler's authorization, quotas and forced routing policy apply. |
 | `api: { session: '/api/voice' }` | An application-owned endpoint. It must apply the same controls itself to participate in a shared budget. |
-| `api: { websocket: relayUrl }` | An independently secured application-owned relay. A bare cookie does not redeem a Casai ticket. |
-| `api: { websocket: relayUrl, protocols }` | For a negotiated relay obtain its [single-use ticket](#websocket-relays) by authenticated HTTP. Use the protocol pair for this attempt only. |
+| `api: { websocket: relayUrl }` | An independently secured application-owned relay. Its model-specific voice protocol is separate from Casai's live speech and transcription setup. |
+| `api: { websocket: relayUrl, protocols }` | For a compatible voice relay using an [HTTP handoff](#http-to-websocket-handoff), obtain a single-use ticket first. Use the protocol pair for this attempt only. |
 | `api: { provider: url }` | The model owns its transport. Verify the setup route, credentials and controls separately before enabling any quota. |
 
-**Use a same-origin session for named token and WebRTC setup.** Reject a cross-origin endpoint, custom headers or `credentials: 'omit'` locally, before calling any header function or starting setup. Same-origin `'include'` also works. The SDK sends JSON POSTs with the session cookie and no helper marker. Require an exact origin check, JSON content type and authentication before reading each request. Only the SDK's `op=voice` and `op=webrtc` POSTs are exempt from the marker. Encode each name once. Reject duplicate or conflicting selectors. The native SDK omits an undefined `sessionConfig`. Accept `{}` for token setup and `{ sdp }` for WebRTC. Do not redirect these routes.
+**Use a same-origin session for named token and WebRTC setup.** Reject a cross-origin endpoint, custom headers or `credentials: 'omit'` locally, before calling any header function or starting setup. Same-origin `'include'` also works. The SDK sends JSON POSTs with the session cookie and no helper marker. Require an exact origin check, JSON content type and authentication before reading each request. Only the SDK's `op=voice` and `op=webrtc` POSTs are exempt from the marker. Encode each name once. Reject duplicate or conflicting selectors. Use the [native setup keys](#identifying-a-submission). Never copy a request identifier into a provider URL. The native SDK omits an undefined `sessionConfig`. Accept `{}` for token setup and `{ sdp }` for WebRTC. Do not redirect these routes.
 
 #### Token voice
 
@@ -546,7 +685,7 @@ With a regular browser model, pass `VoiceAgentClient({ model: browserModel, api:
 
 1. **Configure.** `models.realtime('support')` returns a reusable handle immediately, with no I/O. It carries the name, application endpoint and adapter selection. The handle supplies `api.token`. Reject a missing adapter or a separate `api` at construction, through inheritance or in `.run()`.
 2. **Create a session.** `await support()` or `await support.run()` loads the optional browser code and creates a disconnected SDK session with a private adapter. No model lookup, secret request or microphone access occurs. The adapter advertises the known turn-based WebSocket capabilities. Keep all connection state out of reusable settings.
-3. **Connect.** The SDK posts `{ sessionConfig }` to `/api/ai?op=voice&model=support`. Authenticate, resolve the name once, validate preferences and check `forceProxy`, authorization and the full grant scope. Reserve once before calling the registered `VoiceAgentBackend.run()` with approved preferences. Verify the returned URL against the provider endpoint and resolved ID. Return only `{ token, url, expiresAt, tools }` with `Cache-Control: no-store`. Authorize private tool execution separately.
+3. **Connect.** For each `connect()`, prepare a fresh session-local `api.token` URL such as `/api/ai?op=voice&model=support&requestId=<uuid>`. Only the nonsecret request ID changes on reconnect. Keep the reusable handle unchanged. The SDK posts `{ sessionConfig }`. Authenticate, resolve the name once, validate preferences and check `forceProxy`, authorization and the full grant scope. Check for duplicate delivery and reserve once before calling the registered `VoiceAgentBackend.run()` with approved preferences. Verify the returned URL against the provider endpoint and resolved ID. Return only `{ token, url, expiresAt, tools }` with `Cache-Control: no-store`. Authorize private tool execution separately.
 4. **Bind before sending.** The [tested SDK](browser-model-access-review.md#token-voice-model-ids) calls `getWebSocketConfig({ token, url })` before opening the socket. Validate the approved WSS origin, path and exactly one nonempty `model` selector. For `gpt-realtime`, build `openai.experimental_realtime('gpt-realtime', { api: 'realtime' })` synchronously. Delegate socket configuration, event parsing and serialization to that model. The SDK now puts the actual ID in every `session.update`. Never send `support` to the provider.
 
 Each connection resolves the current target and obtains its own secret. Fail closed on invalid setup, serialization before binding or incompatible capabilities. Discard stale responses. Never replay or switch routes after issuance. A reconnect can select a new model without changing another active session. Follow native readiness and [cleanup rules](voice-agent-client-plan.md#state-and-lifecycle). Check cancellation immediately before issuance. The tested issuer can still finish after a disconnect. Never deliver a late secret. Record confirmed issuance once and retain uncertain capacity until reconciled.
@@ -569,7 +708,7 @@ const voiceOptions = { model: voiceModel, api: models.webrtc('support') };
 
 `models.webrtc('support')` returns `{ session: '/api/ai?op=webrtc&model=support' }` synchronously. Resolve only entries with `webrtc: true` and a compatible Live backend. Keep credentials, private settings and SDP out of the URL.
 
-1. Authenticate the caller, validate the SDK's `{ sdp, sessionConfig? }`, authorize the resolved model and reserve a session before contacting the provider. Reject a second model selector and attempts to override server policy. Approve only supported public preferences.
+1. Authenticate the caller, validate the SDK's `{ sdp, sessionConfig? }`, authorize the resolved model, check the [offer key](#identifying-a-submission) and reserve a session before contacting the provider. Reject a second model selector and attempts to override server policy. Approve only supported public preferences.
 2. Call the registered `VoiceAgentBackend.createWebRTCSession` with the SDP and cancellation signal. For an approved voice, pass `{ sdp, voice: approvedVoice, abortSignal }`. Omit missing preferences so server defaults survive. Never spread a browser configuration. Keep server instructions and data channel restrictions. The tested Live adapter rejects ordinary function tools. Use the [Live client delegation flow](matrix/documentation.md#guide-voiceagentbackend) where required.
 3. For managed sessions, [save the binding](model-usage-and-limits-plan.md#optional-usage-and-session-records) to the authenticated owner, provider session, attempt, original target, periods and deadline before returning the answer. A starts-only counter needs no session store. Return only `{ sessionId, sdp }` with `Cache-Control: no-store`. Count a confirmed start even if the browser fails to connect. Retain uncertain starts.
 4. Choose the [least server traffic the policy needs](#controlling-a-call-without-relaying-audio). For an early stop, resolve the caller's own session from trusted server state. Confirm closure before freeing a concurrent slot. A replacement needs new admission.
@@ -648,28 +787,30 @@ Reconsider only for a concrete integration that requires an unchanged provider f
 
 ## Implementation order
 
-1. **Named text over HTTP.** Run a registered language model with strict request and result checks, bounded JSON and SSE, cancellation and safe retries. Keep `casai/client` independent of target-provider packages, Node, server dependencies and the recording worker. Share the entry with the [planned voice client](voice-agent-client-plan.md).
+1. **Named text over HTTP.** Run a registered language model with strict request and result checks, bounded JSON and SSE, cancellation, [duplicate detection](#duplicate-http-requests) and safe retries. Keep `casai/client` independent of target-provider packages, Node, server dependencies and the recording worker. Share the entry with the [planned voice client](voice-agent-client-plan.md).
 2. **Complete media over HTTP.** Add named speech generation and file transcription. Preserve supported recordings. Verify headers, upload limits, authorization and cancellation.
-3. **Duplex transport.** Add the optional upgrade host, one ticket flow for both authentication modes, bounded queues and frame validation. Verify the single-process store and a shared store separately. Run named live speech and transcription. An HTTP-only deployment must decline unsupported relay calls.
-4. **Direct media behind a name.** Start with the [speech experiment](browser-model-access-review.md#named-live-media). Verify the issuer, full grant, optional browser adapter and fallback decision before enabling each operation. A relay-only deployment must work without that adapter.
+3. **Duplex transport.** Run named live speech and transcription through an optional host adapter. Verify a standalone authenticated socket first, then the ticket handoff for separate requests. Test both with bounded queues and frame validation. Verify local and shared stores for ticketed operation. An HTTP-only deployment must decline unsupported relay calls.
+4. **Direct media behind a name.** Start with the [speech experiment](browser-model-access-review.md#named-live-media). Verify the issuer, full grant, optional browser adapter, automatic transport selection and route decision before enabling each operation. A relay-only deployment must work without that adapter.
 5. **Voice and WebRTC.** Verify named setup, session control and deployment requirements independently. Track hosted gateways separately.
 
 ## Acceptance criteria
 
 1. **Named client.** Run `LLMAgent` with no target-provider import. Switch providers on the server without changing the browser. Check ordinary, `.run()`, streaming and Cascada calls. Test static and per-user maps, typed names, type-only imports, registry use and no construction-time I/O. Inspect the published bundle and lazy media chunks. Verify the text envelope, reply, stream, refusal and cancellation on two approved adapters. Check generated headers, automatic tool choice and the text-only download policy.
 2. **Routing and isolation.** Exercise every row in the operation table. Change only the server's permitted scope and repeat the same streaming call. Run a file request and two live streams concurrently. Require distinct grants for direct connections, correct account isolation and one provider execution per controlled attempt.
-3. **Authorization and failure.** Refuse missing sessions before reading a body. Test fixed settings with just `authenticate`, two users resolving the same alias differently through `models`, and a further denial through `authorize`. Verify the same identity reaches authorization, quotas and ticket redemption. Test invalid input, unsupported routes, refused grants, expiry and disconnects. Check every upgrade independently. Permanent refusals must not retry. Verify that no failed attempt changes route or reuses a consumed stream.
+3. **Authorization and failure.** Refuse unauthenticated uploads before reading the body. Test a fixed map, synchronous and asynchronous callbacks, opaque subject strings and typed memberships with no prescribed ID fields. Check one map resolution per authorization decision, optional narrowing by `authorize`, and the same verified owner for quotas and tickets. Test invalid input, unsupported routes, refused grants, expiry and disconnects. Check every upgrade independently. Permanent refusals must not retry. Verify that no failed attempt changes route or reuses a consumed stream.
 4. **Streaming and cleanup.** Hold setup without reading the result or supplying a first input. Require immediate setup at model invocation, zero payload sent and zero upstream work for a denied operation. Measure local source pulls separately. Check early text and audio, cancellation and ownership in both directions. Pause playback and flood a bounded test producer. Check queue ceilings, explicit overflow, half-close and both sockets' cleanup. Deny speech with and without another consumer of the writer.
 5. **Endpoint and authentication.** Test all three forms with default and custom paths, a separate port, static and rotating headers, and each credentials mode. Verify CORS, cookie handling, rejected header callbacks and separate voice and relay authentication. Confirm application credentials never reach a provider. Reject unsupported combinations before transmitting protected data. Test a custom path next to an unrelated upgrade listener. Check token and SDP requests without preferences, 307 and 308 redirects, login failures and independent retry counts.
 6. **Forced proxy.** Repeat a direct-capable call with the setting omitted, `true` and `false`. Keep the provider's grant service available. In forced mode the browser must receive no provider credential and make no direct provider connection, including on follow-up requests. Test a client override attempt, a missing relay, a failed upgrade and token-only voice setup. Verify ordinary HTTP calls still work.
 7. **Extend by operation.** Start with the operations in the table. Apply the same checks as support expands to translation, embeddings, reranking, decisions, images and video. Cover uploads, polling and downloads separately where applicable. Document support only for verified combinations.
-8. **Relay authentication.** Negotiate one ticket per setup for cookies and bearer headers. Check capacity, oversized records, expiry before and during reservation, logout, a conflicting identity, changed settings, duplicate redemption and an unavailable store. Require at most one admission across simultaneous upgrades. Verify restart and cross-worker behavior, account and revision changes under identical SDK labels, and failure before provider contact. Redact all credentials, markers and tickets. Native voice must reject incompatible helper settings before setup.
-9. **Quotas and revocation.** Run the [shared-store checks](model-usage-and-limits-plan.md#acceptance-criteria) across direct and browser calls. Bypassing the browser helper must leave server limits intact. Verify every advertised limit at its stated boundary.
+8. **Relay authentication.** Admit one operation on a cookie-authenticated socket without a setup POST or ticket store. Withhold setup, send early data, duplicate the start and drop the connection around approval. Test both login and user affinity and round-robin routing. For an HTTP handoff, check capacity, oversized records, expiry during reservation, logout, a conflicting identity, changed settings, duplicate redemption and an unavailable store. Accept at most one redemption per ticket while allowing concurrent tickets for one login. Verify restart and cross-worker behavior, account and revision changes under identical SDK labels, and failure before provider contact. Redact credentials and tickets. Keep native voice setup independent.
+9. **Quotas and revocation.** Run the [shared-store checks](model-usage-and-limits-plan.md#acceptance-criteria) across direct and browser calls. Bypassing the browser helper must leave server limits intact. Verify every advertised limit at its stated boundary. Change a plan across two logins, revoke only one login and verify the shared allowance persists. Distinguish denying new work from interrupting an active connection.
 10. **Direct WebRTC.** Admit one session through `modelBackend()` and reject another while the first keeps carrying audio. Verify the binding to the provider session, browser permissions, independent enforcement on backend calls and confirmed closure. Test setup alone, delayed attachment and continuous monitoring separately. Cover concurrent stops, early departure, missing final events and replay. If a custom setup route is also enabled, verify the same store and limits across both. Both must reject forced-proxy violations before provider contact. Test the approved and default voice on the provider request, Live delegation and rejection of ordinary tools. For managed sessions, fail the binding write and restart the worker before a stop request.
 11. **Model aliases.** Register an alias and an exact ID separately. Remove one. Reject inherited or unlisted names, wrong interfaces, conflicting selectors and incompatible history. Change the target during a stream, between setup and upgrade and before a retry. Verify pricing, response metadata and settlement for each attempt.
 12. **Credential opt-in.** Use the same name with a plain entry, an explicit grant and forced proxying. Reject boolean grants. Bundle a relay-only app without provider packages, then add one adapter. Test missing, duplicate and unknown protocols, a failed lazy import, issuer and execution account selection, custom HTTP transport, a denied grant and a required server transformation. Check that complete files and text never issue credentials. Reject token-only voice without consent.
+    - **Automatic setup.** Verify a first call with and without a prior streaming response. Count lookups, model resolutions, admissions and credentials. Cover HTTP-only and socket-capable hosts, expiry, an unrelated endpoint, stripped headers, invalid replies, a stale deployment, logout, a plan change and concurrent callers. Replaying a lookup must spend nothing. A failed operation must never trigger a second transport.
 13. **Named boundary.** Bypass the helper. Reject references, URL parts, nested option overrides, unapproved history and malformed frames before provider contact. Verify public IDs for generation and streaming, including nested parts. Exclude metadata, warnings, raw usage, provider IDs and diagnostic headers. Require a terminal event and no automatic retry on a lost setup response or first part. Compare an interrupted provider finish, no wire finish, an error followed by usage, normal stop without usage and data after a terminal event.
-14. **Middleware and access.** Check client and server wrappers in generation and streaming. Verify the same mandatory redaction through the alias and explicit ID with no browser middleware. A hand-built request cannot bypass the registered server model. Reject provider-shaped requests and arbitrary destinations. Verify bare models for supported registrations, explicit kinds for ambiguous models, and named voice setup with two entries and encoded selectors.
-15. **Voice aliases.** Verify the same session API for regular and named models, including `.run()`. Reject a separate `api` on a named handle. Require zero setup requests before connection and one per connection attempt. Check the resolved ID in every token socket update. Reverse setup responses for two concurrent sessions, change targets on reconnect and hold a stale response past timeout. Verify renewal, revocation, forced routing, adapter isolation, invalid destinations, missing and duplicate IDs. Ensure Live WebRTC sends no alias as a model selector even with unrestricted channel permissions. Trace a harmless instruction marker through setup and provider events. Abort before and after issuer dispatch. Count late issuance without delivering it.
+14. **Middleware and access.** Check client and server wrappers in generation and streaming. Verify the same mandatory redaction through the alias and explicit ID with no browser middleware. Verify rejected prompts reach no underlying provider and distinguish policy denial before dispatch from rejection inside middleware. A hand-built request cannot bypass the registered server model. Reject provider-shaped requests and arbitrary destinations. Verify bare models for supported registrations, explicit kinds for ambiguous models, and named voice setup with two entries and encoded selectors.
+15. **Voice aliases.** Verify the same session API for regular and named models, including `.run()`. Reject a separate `api` on a named handle. Require zero setup requests before connection and one logical submission per connection attempt. Check the resolved ID in every token socket update. Reverse setup responses for two concurrent sessions, change targets on reconnect and hold a stale response past timeout. Verify renewal, revocation, forced routing, adapter isolation, invalid destinations, missing and duplicate IDs. Ensure Live WebRTC sends no alias as a model selector even with unrestricted channel permissions. Trace a harmless instruction marker through setup and provider events. Abort before and after issuer dispatch. Count late issuance without delivering it.
+16. **Repeated HTTP delivery.** Lose the first reply before any response headers. On the same handler, reject a remembered key even if the body, alias or configuration changes. Verify oldest-first eviction, expiry without refresh and loss of protection on restart or another worker. Race two workers with a shared callback and require a single claim before reservation and dispatch. Test independent partitions, store failure, invalid results, cancellation and lost acknowledgements. Cover text, SSE, multipart uploads, grants, tickets and the native setup keys. Reject malformed IDs and repeated selectors or headers. Confirm a fresh key for a new intentional call with identical settings. Replay no result or credential. Verify no retry on duplicate or store failure with actual SDK retry settings. Rate-limit the repeat before it can check the ID and require no fresh submission. Compare a confirmed safe retry before any dispatch.
 
 Keep the helpers marked as proposed until the [implementation and release checks](browser-model-access-review.md#before-shipping) pass. When the public contract is accepted, update the component matrix and guide together. Show the shared setup once and keep component examples focused on their ordinary calls.

@@ -1,14 +1,22 @@
 # Model usage and limits
 
-**Feasibility review · December 20–22, 2026** · [Usage and limits plan](model-usage-and-limits-plan.md) · [Browser access](browser-model-access-plan.md) · [Experiments](#what-the-sdk-actually-reported) · [AI SDK outlook](#what-to-wait-for) · [Provider support](#where-provider-support-pays-off) · [Pricing](#how-to-get-prices)
+**Feasibility review · December 20–23, 2026** · [Usage and limits plan](model-usage-and-limits-plan.md) · [Browser access](browser-model-access-plan.md) · [Experiments](#what-the-sdk-actually-reported) · [AI SDK outlook](#what-to-wait-for) · [Provider support](#where-provider-support-pays-off) · [Pricing](#how-to-get-prices)
 
 **Use one quota system across providers. Promise exact figures only for work the server controls or can verify.** Casai can enforce an account's daily request allowance and an organization's monthly allowance together. It cannot promise an exact bill or a strict dollar ceiling for every model and route.
 
 Suppose two users each receive a temporary credential. One never connects. The other opens several sessions. If the provider allows reuse and supplies no trusted redemption record, both leave the same evidence on the application server. The server cannot rely on either browser to report what happened. Moving **only the individual model request** to the server often solves the observation problem while leaving the workflow in the browser.
 
+## Multiple logins and routing
+
+**December 22, 2026 · [Allowance ownership](model-usage-and-limits-plan.md#who-shares-an-allowance).** Two logins for the same member shared one remaining allowance. Run `node tests/fixtures/relay-access-probe.mjs` to reproduce the browser case. A downgrade was visible to both contexts. After restoring access, exactly one concurrent operation consumed the last slot. Revoking the phone login left the laptop active without granting another allowance.
+
+The [two-worker trial](browser-model-access-review.md#login-and-relay-routing) repeated the last-slot race with different workers asking a common application authority for admission. One succeeded. No ticket was involved in that admission. The in-memory authority serialized the decisions. It did not test a distributed database, worker loss, provider receipts or the proposed transactional store.
+
+**Before enforcing shared limits**, use a production store to race two logins and a job for one slot with and without session affinity. Change an alias, revoke one device, renew the other login and verify the original account's balance. Include a pre-dispatch authorization refusal and a middleware rejection inside the registered model. The latter counts one request even if no provider request was sent.
+
 ## Independent usage and session records
 
-**December 22, 2026 · Follow-up to the contract review.** The [revised plan](model-usage-and-limits-plan.md#optional-usage-and-session-records) keeps the three balance operations independent. Request and start counts need only `{ store, rules }`. Opt in to durable observations with `recordUsage` and to managed WebRTC ownership with `sessions`. Require a [stable binding](browser-model-access-plan.md#stable-model-bindings) wherever the exact target and account must survive a handoff.
+**December 22, 2026 · Follow-up to the contract review.** The [revised plan](model-usage-and-limits-plan.md#optional-usage-and-session-records) keeps the three balance operations independent. Request and start counts need only `{ store, rules }`. The experiment simulated an application that saves observations and manages WebRTC ownership independently. See the [subsequent callback decision](#consumption-callback). Require a [stable binding](browser-model-access-plan.md#stable-model-bindings) wherever the exact target and account must survive a handoff.
 
 A local Node 24.14.1 experiment used two connections to the same SQLite file, one event loop, a one-request account and mock V4 language middleware. Two concurrent `LLMAgent` invocations representing a named call and a job reached one unique account reservation. One model ran, the other call was refused and the request count became final without either optional callback.
 
@@ -16,6 +24,122 @@ A local Node 24.14.1 experiment used two connections to the same SQLite file, on
 2. Save an unmetered session with an owner, account, binding, deadline and empty periods. Reopen the database. The owner retrieved the original record. A different user or account saw no record. A repeated save preserved the original. Attempts to change the owner or binding were refused.
 
 This was a feasibility check with a uniqueness constraint, projected callbacks and a simulated session. It exercised no browser transport, provider, recovery worker or production quota store. The [SDK probe](#reproduction) also passed on the installed stack. The December 21 findings below refer to the earlier draft.
+
+## Statistics and limits together
+
+**December 22 · Local prototypes.** The [counting rules](model-usage-and-limits-plan.md#counting-attempts-and-reporting-usage) distinguish HTTP delivery, admission, dispatch, a provider charge and a user's result. These checks used simulated stores or SDK responses. The proposed public helpers remain unimplemented.
+
+### Duplicate delivery with a shared allowance
+
+Run two Node workers on separate SQLite connections. Use separate local sets or a unique row per application owner and HTTP key. After a successful claim, use one conditional update to increment the held count only while settled plus held is below the limit. Give each mock dispatch a server attempt ID and move its hold to the settled count. Append missing usage, then an eight-token receipt and the same receipt again. Give observations a unique key on attempt and evidence ID.
+
+| Competing deliveries for one account | Outcome | Model attempts | Known tokens |
+| --- | --- | ---: | ---: |
+| Same ID, local caches, two left | Both ran | 2 | 16 |
+| Same ID, local caches, one left | One ran, one quota denial | 1 | 8 |
+| Same ID, shared claim, one or two left | One ran, one duplicate | 1 | 8 |
+| Distinct IDs, two left | Both ran | 2 | 16 |
+| Job and browser, one left | One ran, one quota denial | 1 | 8 |
+| Same ID, shared claim, zero left | One denial, one duplicate | 0 | 0 |
+| First delivery cancelled after the claim and before reservation | One cancellation, one duplicate | 0 | 0 |
+
+All 11 cases passed 16 times each. The remaining cases changed the alias, changed the login within the same account or disabled recording. The last case settled one request with zero observation rows. No held amounts remained. The [browser checks](browser-model-access-review.md#request-id-checks) exercised actual HTTP redelivery separately. Neither experiment supplies a production store or a cross-region guarantee.
+
+### Accounting failure and SDK retries
+
+Run the [usage probe](#reproduction) on both SDK versions with one SDK retry allowed. The test accepts the first accounting write and then throws a retryable 503 `APICallError`. Test the point after generation, after the provider opens a stream and while forwarding its finish part.
+
+| Recovery | Generation or stream setup | After a text delta |
+| --- | --- | --- |
+| Let the SDK see the retryable write failure | Two provider calls and two records. The caller saw success. | One provider call. The iterator rejected after delivering text. |
+| Surface a non-retryable accounting error | One provider call. The caller saw a failure. | One provider call. The iterator rejected after delivering text. |
+| Retry only the original write under the same ID | One provider call, two writes, one record and a complete result. | The same counts and a complete stream. |
+
+The probe simulates acknowledgement loss with an in-memory set. For **required** quota writes, test failure before persistence, delayed commits and recovery after a crash. For **optional** consumption reporting, the application owns any retry. The callback check below isolates its errors so they cannot trigger SDK retries.
+
+### Reporting checks
+
+- **Overlapping limits.** In SQLite, join three one-unit holds for the same attempt to two observations, first missing and then eight tokens. Summing the joined rows reported six requests and 24 tokens. Grouping by attempt and reconciling observations first gave one request and eight tokens.
+- **Late observations.** Persist three charged attempts and reopen the database before appending observations. Record one missing measurement. Save two eight-token receipts for retry and deliver each twice across another reopen. A join to the original attempts gave three requests, 16 known tokens and one missing report. A later reported zero removed the gap. Four observations now described three requests. Grouping by observation time would move all three to the next day. Preserve the original owner, configuration and periods.
+- **Successful model, failed workflow.** Use a real `LLMAgent` with `Output.object` requiring a numeric field. Mock the adapter with a number, then a string. Both model results reported eight tokens and `stop`. The string produced `AI_NoObjectGeneratedError` in the caller. A separate refusal in inner model middleware consumed an attempt with zero provider calls.
+- **Snapshots and increments.** Reports of three and five seconds total eight if they cover disjoint intervals and five if the second replaces the first. Distinct evidence IDs alone cannot tell which. Require trusted source semantics, scope, order and revision before combining. Leave ambiguous observations separate.
+- **Policy change.** Read an unlimited account's empty rules, then change its limit to zero before reservation. Checking every returned hold missed the change. A check against the account's current policy denied it while a second exempt account remained eligible. A per-hold revision cannot cover an empty set. Test the actual adapter's ability to identify the relevant application owner independently of a shared provider payer.
+- **Calendar boundary.** Simulate three pre-midnight admissions with post-midnight confirmations plus three admissions and confirmations on the new day. Each allowance period contained three admissions. Counting confirmations alone showed six on day two. The [application clock](model-usage-and-limits-plan.md#rules-and-periods) and provider timestamps answer different questions.
+
+### Consumption callback
+
+**December 23, 2026 · Decision.** The [server callback](model-usage-and-limits-plan.md#usage-observations) reports consumption independently of limits. The earlier budget-level `recordUsage` proposal coupled reporting to a store and treated acknowledgement as durable persistence. Replace it with `onUsage(user, event)` on the handler or job options. The application decides whether to persist, enqueue or discard an observation. Usage delivery alone cannot enforce a quota or guarantee a complete ledger after a crash. Timing, outcome and workflow reporting remain [separate telemetry work](future.md).
+
+**Why await it?** Casai's [existing observer policy](plan.md#sdk-callback-and-control-policies) waits for observers and isolates their errors. A detached write can outlive the request. Awaiting at finalization gives the application a completion boundary without holding back early stream output. The callback can delay completion and should return promptly. The app must handle any write failure that matters to it.
+
+**Offline checks.** Run the [usage probe](#reproduction) against both SDK versions. A local V4 middleware prototype observed generation and streaming with and without a simulated allowance. These checks do not execute the proposed public exports or a production quota store.
+
+| Check | Result |
+| --- | --- |
+| Synchronous exception and rejected promise from the observer, with retryable 503 errors | One invocation and one observation per dispatched attempt. No additional provider request. Generation and streaming returned the original text. |
+| Withhold usage until the first text is read | Both versions delivered text before the callback. Reading the final text and finish reason did not report again. |
+| Five input and three output tokens, missing usage, then a reported zero in separate cases | The observer distinguished known amounts, missing amounts and explicit zeros. |
+| Registered model failure and quota denial | The original provider error survived the callback failure. The dispatched attempt reported missing usage. The denial produced zero calls and zero usage observations. |
+
+Two additional probes used Casai source, SDK 7.0.183 and local middleware. Hold callback promises open for one ordinary `LLMAgent` and one concurrent `LLMAgent.asStream` with different owners. The streaming caller received text while the first callback was pending. Both calls awaited finalization until their callbacks rejected with a retryable 503. Each caller got its original result, with one observation for its own owner. In a separate run, abort after the first delta. A reader wrapper finalized once across error and cancellation paths. It recorded one attempt with missing tokens. The caller saw `abort` even though the observer rejected.
+
+### Quota balance callback
+
+**December 23, 2026 · [Decision](model-usage-and-limits-plan.md#quota-balances).** Keep `onUsage` for consumption and give the budget one optional `onBalance` callback. A denial or a cancelled hold can update a display without a model attempt. A single status field lets an app handle denials separately. Separate reservation, settlement, release and refusal handlers would all pass the same rows to the display. A completion-only report would hide capacity reserved by a running stream.
+
+**Comparison.** [Mastra streams](https://mastra.ai/docs/guides/streaming) expose token usage. [Mastra Gateway](https://mastra.ai/docs/mastra-platform/gateway/usage-and-limits) separately reads credit after outstanding holds. LangChain separates its [usage handler](https://reference.langchain.com/python/langchain-core/callbacks/usage/UsageMetadataCallbackHandler) from [model call limits](https://docs.langchain.com/oss/python/langchain/middleware/built-in#model-call-limit). [Pydantic AI](https://pydantic.dev/docs/ai/api/pydantic-ai/usage/) checks limits against run usage. [LiteLLM's request callbacks](https://docs.litellm.ai/docs/observability/custom_callback) and [budget alerts](https://docs.litellm.ai/docs/proxy/budget_alerts) serve different needs. These mechanisms cover different scopes from Casai's shared account and organization allowances.
+
+[Bucket4j](https://bucket4j.com/8.14.0/toc.html) has separate listeners for consumed and rejected tokens, useful for counting outcomes. Its `tryConsumeAndReturnRemaining` reports availability with the decision. [Upstash](https://upstash.com/docs/redis/sdks/ratelimit-ts/methods) also returns the decision and remaining amount together. The latter pattern lets an app replace a displayed balance without reconstructing it from events.
+
+**Two-connection check.** Use two SQLite connections to one file and interleave transactions on one event loop. Start the member at 98 of 100 daily requests and the organization at 995 of 1,000 monthly requests. In each `BEGIN IMMEDIATE` transaction check both counters, record the attempt decision, read both balances and commit before notifying. The table shows available requests.
+
+| Decision | Member today | Organization this month |
+| --- | ---: | ---: |
+| A reserves one | 1 | 4 |
+| B reserves one | 0 | 3 |
+| C is denied | 0 | 3 |
+| A dispatches and settles one | 0 | 3 |
+| B cancels before dispatch | 1 | 4 |
+
+Reading A's balances separately after B reserved returned 0 and 3. Replaying B's release restored nothing further. Delaying B's reservation callback until after its release overwrote 1 with 0 in a naive display. Comparing versions per balance preserved 1 and 4. Lowering the daily limit to 80 left 99 settled and zero available. The next day's balance started at 80 independently. This was a controlled interleaving, with simulated callbacks and no distributed store.
+
+**Observer check.** With SDK 7.0.183, wrap a V4 model using local responses and a simulated last request. Run generation, streaming, provider failure, insufficient allowance and pre-dispatch cancellation with consumption reporting on and off. Reject the admission callback with a retryable 503 and throw the same error on settlement. In the streaming case, hold the admission callback open until after the first text and settlement. All ten combinations preserved the result or original error. The stream delivered text before the callback finished and awaited it at finalization. Each dispatch ran once. Refusal and cancellation ran no model and reported no consumption. This used prototype middleware, separate from the SQLite experiment.
+
+**Type check.** TypeScript 6.0.3 checked 24 example blocks across the access, limits and voice plans in both optional-property modes. With projected server exports, both callbacks inferred the verified identity, usage measurements were read-only and incompatible identities failed. A store returning blocking IDs on denial and bare statuses otherwise worked for enforcement and was rejected with `onBalance`. Bare denials, empty blocking lists, private keys on the public error and writes to token details failed the type checks. A store returning snapshots worked with or without the observer. Assigning to `remaining`, changing the list or returning a policy decision from the observer failed as expected. The same registration worked on the backend and both job wrappers. The projected types rejected overlapping prices, empty limits, invalid names and the earlier `{ metric, limit }` configuration. Recheck against the real public declarations at implementation.
+
+### Refusals on the operation
+
+**December 23, 2026.** A bare denial cannot explain which allowance failed when an account and its organization share a call. A second read can see different usage. Return the blocking hold IDs from the original transaction. The [caller error](model-usage-and-limits-plan.md#quota-refusals) can then describe the requested units and period ends without requiring balance reporting. [LiteLLM's budget errors](https://docs.litellm.ai/docs/proxy/budget_exceeded_errors) illustrate identifying the exhausted budget. Casai keeps private identifiers and balances out of the default response.
+
+The [probe](#reproduction) injected a simulated quota error during generation, stream setup and the first stream part. Both SDK versions delivered it without a further attempt, also after a prior retryable failure. Generation rejects. For streaming, `onError` and `fullStream` carried the same failure. After an earlier retry, the SDK can preserve the error in `RetryError.lastError`. A separate check through Casai's current `LLMAgent` and `LLMAgent.asStream` confirmed these paths on the installed stack. This checks SDK delivery. The named handler and public quota error still need integration tests.
+
+A local projection of one and two blocked rules reproduced the JSON example, kept rule order, omitted an unset label and excluded private keys and hold IDs. Empty, duplicate or unknown IDs failed. At implementation, verify the store's atomic result and public error together across concurrent requests. Check policy revocation, redaction, request deduplication and opaque transport failures separately.
+
+### Token details and missing values
+
+The [SDK](https://ai-sdk.dev/docs/reference/ai-sdk-core/generate-text) exposes input and output breakdowns. In the probe, the Anthropic stream yielded 5 input tokens including 2 cache reads, 1 cache write and 2 uncached tokens. The OpenAI result's 5 input and 3 output included 2 cached and 1 reasoning token. The total is 8 in both cases. Treat details as subsets, as in [Pydantic AI usage](https://pydantic.dev/docs/ai/api/pydantic-ai/usage/).
+
+With OpenAI Chat, remove both breakdowns while keeping the totals, then explicitly report zero cache reads and reasoning. On both SDK stacks, generation and stream finish produced identical normalized zeros. Only the original receipt in these fixtures distinguished the missing fields. Verify the [optional details](model-usage-and-limits-plan.md#usage-observations) per adapter version. Do not copy raw usage into observations. Repeat against middleware and gateway results that may omit that evidence.
+
+### Weighted credits
+
+**December 23, 2026 · Recommendation.** Keep the [credit calculation](model-usage-and-limits-plan.md#weighted-credits) internal. A public `calculateCredits` helper could process saved observations, but a credit cap also needs the rates before dispatch. Putting them in the trusted model registration lets reporting and enforcement use one calculation and the same rate snapshot. Both job wrappers can reuse that registration. The app still chooses rates and owns any saved evidence.
+
+**One name per metric.** Key both `event.measurements` and `limits` by metric. This removes a search through an array for a single count and lets several caps share an owner and period. Expand the rule into separate holds inside one transaction. Keep a list for `onBalance` and `error.blocked` because two periods can have the same metric. Each entry identifies which balance it describes.
+
+**Offline SDK checks.** The [consumption probe](#consumption-callback) ran on both SDK stacks with and without a simulated allowance and token rates. Five input and three output tokens gave one request and eight tokens. Rates of 1 and 4 added 17 credits. Missing usage and provider failure preserved the request and left the weighted total missing. Reported zeros gave zero. A separate prototype with the same rates gave identical results before and after a JSON round trip.
+
+**Two-connection check.** Use two SQLite connections to a temporary database. Simulate an atomic reservation with `BEGIN IMMEDIATE`, check all applicable balances, and update them only if every quantity fits. This exercise used controlled interleavings, local rates and assumed bounds. It did not contact a provider or run the proposed public API.
+
+| Scenario | Observed result |
+| --- | --- |
+| Caps of 100 requests, 50,000 tokens and 5,000 credits. Require 1, 1,500 and 3,000 respectively. Set every nonempty subset of the balances one unit short in turn. | All seven refusals identified exactly the insufficient metrics and left all balances unchanged. |
+| Admit that call with full allowances, settle the request and withhold the other receipts. Then confirm 1,120 tokens and 1,480 credits. | Both holds survived request settlement. The final balances had 99 requests, 48,880 tokens and 3,520 credits available. |
+| Two models consume 5 and 1 credits from an allowance of 6. Cancel the first before dispatch. | The next request was refused while both holds were active. Cancellation restored 5 and a new attempt used them. |
+| Reserve 3,000 of 3,200 credits, then attempt an output-only call requiring 240. Change the first model's output rate from 4 to 9 before settlement. | The second call was refused. The first settled at the original 1,480. A fresh call then consumed 240, leaving 1,480. |
+| Supply input and output in separate receipts. Later supply a trusted reconciled result and replay it. | Neither fragment alone released the hold. The complete result settled once and restored 1,520 credits. |
+
+**At implementation.** Repeat with both job wrappers, the named backend and the real store. Cover immutable rate snapshots, rate changes before admission, caller cancellation, reported zeros, estimated amounts, unknown rates and integer overflow. Verify the same metric on its own and alongside other caps. Run the [provider gates](browser-model-access-review.md#before-shipping) before supporting token-based hard limits.
 
 ## Contract review of 4702e44
 
@@ -37,27 +161,27 @@ This was a feasibility check with a uniqueness constraint, projected callbacks a
 
 ### Simplest first milestone
 
-Ship a verified fixed-period `requests` rule across the browser and a server job, with the smallest durable record needed for usage observations. Define the namespace, key, unit, policy revision, timestamp and amount for that rule. Run the one-remaining-request race through the actual handler and job wrapper. Add `sessionStarts` with the WebRTC binding and recovery tests. Keep concurrency, per-grant rules and any hard token or price guarantee behind separate acceptance checks. This preserves a shared store without making a basic text integration implement session control or a billing system.
+Ship fixed-period `requests` and fixed credits per attempt across the browser and a server job, with an optional consumption callback that also works on its own. Define the namespace, key, unit, policy revision, timestamp and amount for each balance. Run the one-remaining-request race through the actual handler and job wrapper. Add `sessionStarts` with the WebRTC binding and recovery tests. Keep concurrency, per-grant rules and any hard token or price guarantee behind separate acceptance checks. This preserves a shared store without making a basic text integration implement session control or a billing system.
 
 ## What to build
 
 1. **One server admission path.** Use [the same rules and store](model-usage-and-limits-plan.md#server-setup) for browser endpoints, jobs and sessions. The local browser quota experiment could avoid a request but could never enforce the shared budget. Keep it out of the initial API.
-2. **One record per admitted attempt.** Observe provider usage at the most reliable available point. Preserve partial results. An account can have a known request count, a partial token total and unknown spend on the same run.
+2. **Consumption per dispatched attempt.** Observe provider usage at the most reliable available point. Report known quantities and gaps to the application. An account can have a known request count, a partial token total and unknown spend on the same run.
 3. **Small integrations for missing facts.** Use the AI SDK for inference and normalization. Add code for a protocol or billing product when Casai needs a particular restriction, receipt or recovery operation. Keep model limits and rates in versioned data where possible. Expose support per operation and route.
 4. **Two separate totals.** The application may sell three sessions, 100 requests or a fixed number of credits per job. Those can be exact even when supplier costs vary. Show supplier usage separately. When selling actual provider usage, offer only routes with adequate attribution and a policy for missing charges.
 
 | Question | Reliable answer |
 | --- | --- |
-| How much work did we allow? | Count controlled admissions, grants, sessions and tool calls by their own units. Distinguish accepted, failed and completed work. |
+| How much work consumed an allowance? | Count dispatched model attempts, issued grants and confirmed session starts in their own units. |
 | What did it consume? | Report the quantity, unit, source and coverage. For example, **8 known tokens across 2 steps, 1 step missing usage**. Keep text, audio, images, characters, seconds and provider credits distinct. |
 | What did it cost? | Prefer a matched provider or gateway charge. Otherwise show a priced estimate with the model, tariff and date. Reconcile against billing reports when available. |
 | May we start the next call? | Check every mandatory rule atomically against settled amounts and outstanding reservations. If no permitted route can bound the next call, decline it. |
 
-**Choose the clock for each measure.** Daily and monthly allowances use the application's calendar. A rolling last-minute limit needs timestamps or time buckets in the shared store. Concurrency counts active work across resets. Provider rate limits may count tokens differently and can reject an otherwise authorized request. For latency, distinguish the server's dispatch to first provider output from the user's wait for text or playable audio. A direct media session exposes neither playback nor first audio to a setup-only server.
+**Choose the clock for each measure.** Daily and monthly allowances use the application's calendar. A rolling last-minute limit needs timestamps or time buckets in the shared store. Concurrency counts active work across resets. Provider rate limits may count tokens differently and can reject an otherwise authorized request.
 
 ### Where to measure
 
-The [proposed job wrapper](model-usage-and-limits-plan.md#direct-server-calls) can use [SDK middleware](https://ai-sdk.dev/docs/ai-sdk-core/middleware) to count `doGenerate` and `doStream` calls and observe the normalized result. This avoids reproducing each provider's HTTP, SSE and WebSocket formats in a general-purpose quota hook. The [retry and nested-call checks](#what-the-sdk-actually-reported) show why the guarantee stops at the wrapped model.
+The [proposed job wrappers](model-usage-and-limits-plan.md#direct-server-calls) can use [SDK middleware](https://ai-sdk.dev/docs/ai-sdk-core/middleware) to count `doGenerate` and `doStream` calls and observe the normalized result. This avoids reproducing each provider's HTTP, SSE and WebSocket formats in a general-purpose quota hook. The [retry and nested-call checks](#what-the-sdk-actually-reported) show why the guarantee stops at the wrapped model.
 
 A transport can inspect effective HTTP submissions or socket connections. Use it where a reviewed hard limit requires that evidence. A middleware override, gateway or hidden retry can change final settings and costs. Choose one admission owner and link any additional observations to that attempt. A count of model calls cannot establish a count of provider requests or a complete bill.
 
@@ -65,8 +189,8 @@ A transport can inspect effective HTTP submissions or socket connections. Use it
 | --- | --- |
 | `models.languageModel('writer')` or `models.chat('writer')` | The server invokes the registered model. Read usage from its normalized result or stream before returning approved parts to the browser. See the [comparison below](#a-shared-path-for-browser-text). |
 | `models.speechModel('narrator')` | Resolve the [actual route](browser-model-access-plan.md#how-casai-chooses-a-route) before admission. A complete file can yield server-side usage. For a live connection apply the appropriate relay or credential rules below. |
-| Relayed WebSocket | Count one connection across setup and upgrade. For suitable realtime models, reuse the SDK's per-connection event parser on **provider-to-server** messages. Control messages and automatic turn creation separately. Other speech protocols may need their own decoder. |
-| Server-created WebRTC | Admit the offer and record the provider session ID. Media can flow directly. Use a trusted side connection, signed provider event or lookup if available. Setup alone supplies no duration or token count. |
+| Relayed WebSocket | Reserve once per relay operation, including when a separate ticket is redeemed. For suitable realtime models, reuse the SDK's per-connection event parser on **provider-to-server** messages. Control messages and automatic turn creation separately. Other speech protocols may need their own decoder. |
+| Server-created WebRTC | Admit the offer. For managed sessions, persist the provider session ID and verified owner before returning the answer. Media can flow directly. Use a trusted side connection, signed provider event or lookup if available. Setup alone supplies no duration or token count. |
 | Direct temporary credential | Charge issuance against a grant allowance. For stronger rules, cover every permitted session, model, tool, update, reconnect and overlap with earlier grants. A one-use application relay ticket authorizes one upgrade only. |
 | User's own key used entirely in the browser | Offer local statistics and warnings. An application server cannot enforce a budget on traffic that bypasses it. |
 
@@ -120,6 +244,7 @@ These are SDK checks. The [Chrome trial](#browser-trial) used newline-delimited 
 | Per-call telemetry disabled or replaced | Both paths bypassed the global execution wrapper. | Use [telemetry](https://ai-sdk.dev/docs/ai-sdk-core/telemetry) for diagnostics. A global subscriber cannot protect a shared budget. |
 | Streaming provider error before output, one retry allowed | 7.0.183 surfaced the error after one attempt. 7.1.15 retried and returned text. The `wrapStream` count matched attempts on both versions. | Recheck attempts on upgrade, even with unchanged SDK options. |
 | Ambiguous dispatch, `APICallError` with `statusCode: 502` and `isRetryable: false` | Throw during setup or return an error as the first stream part. Both versions surfaced the error with one attempt in each case. | The named client must classify loss locally because it may never receive a status. Retain unresolved holds. |
+| Duplicate request (409), unconfirmed rate limit (429) or uncertain claim (503), explicit `isRetryable: false` | With two retries allowed, both SDK versions made one attempt for generation, stream setup failure and an error in the first stream part. Each stream exposed one error. | A [repeated HTTP delivery](browser-model-access-review.md#request-id-checks) must stop before reservation. A fresh SDK attempt would have a different request ID and its own admission. |
 | Two-step tool loop | Step totals were `undefined` and 8. The SDK showed 8 overall. In a separate response 5 input tokens included 2 cached tokens and 3 output tokens included 1 reasoning token. | Track completeness per step. Count 8 once. Adding the details would give 11. |
 | Stream with and without a usage event | Both returned the same text and stopped normally. Totals were 8 and `undefined`. In 7.1.15, recording each result twice with `tokenUsage()` yielded 16 and 0 respectively. | A normal finish can lack a receipt. The [helper](https://github.com/vercel/ai/blob/ai@7.1.15/packages/ai/src/messages/token-usage.ts#L119-L148) accumulates observations and fills missing counts with zero. |
 | `embedMany` with two one-item batches | One reported 3 tokens, the other omitted usage. The result was `NaN`. | Keep batch observations. Reject nonfinite counts before storing or pricing them. |
@@ -143,7 +268,7 @@ Six of the nine admitted attempts produced usage reports. The other three remain
 - **Text, structured output and agents.** Use the individual attempts and step usage for attribution. The [text aggregate](https://github.com/vercel/ai/blob/ai@7.1.15/packages/ai/src/types/usage.ts) and the steps describe overlapping work. A model call triggered by a tool is separate. Provider-hosted tools may add charges outside the model's token count. A refusal or invalid structured output can still consume resources.
 - **Embeddings, images, decisions, extraction and reranking.** Capture the number of inputs, batches and outputs separately from provider usage. Price by the actual contract, which can depend on size, quality, tokens or units processed. Optional usage and refusal paths require operation-specific tests. No common cost field covers these operations.
 - **Speech, translation and video.** Streaming speech and translation have their own optional usage fields. Measure forwarded bytes independently of provider-reported seconds or characters. Track long-running jobs by job ID until terminal status. Polling or downloading a completed job does not create another generation. Check for separately billed storage and delivery.
-- **Workflow statistics.** Join by trusted operation and attempt IDs. Use [Cascada call ancestry](plan.md#phase-10-async-call-context-and-deadlines) for grouping when available. Out-of-order scatter results can acquire a position later. Neither the position nor reading a second result view should create a charge. As in [OpenTelemetry's aggregation guidance](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/README.md#how-to-aggregate-token-usage), avoid adding parent totals to the same child usage. Keep counts, timing and opaque IDs by default. Exclude prompts, media, credentials and unrestricted provider payloads.
+- **Repeated totals.** Keep per-attempt usage distinct from overlapping step and workflow totals. Reading a second result view cannot create another charge. Keep workflow grouping in the [telemetry proposal](future.md).
 
 ## Where provider support pays off
 
@@ -208,6 +333,6 @@ Adapter packages and `provider-utils` use the `@ai-sdk/` scope. With Node 24.14.
 
 The separate [browser trial](#browser-trial) used local files under `.cache/model-routing`, excluded from Git. With those files present, set `CASAI_RECORDER_BROWSER=chrome` and run `node --import tsx/esm --conditions=casai-source .cache/model-routing/rpc-usage-final.mjs`. The versioned probe needs no browser.
 
-**At implementation.** First compete for the last request through the real named HTTP handler and a job on separate workers. Run both without a usage callback or a session store. Next verify starts-only WebRTC, then managed sessions without quotas, then each combination in the [acceptance criteria](model-usage-and-limits-plan.md#acceptance-criteria). Test the store's trusted clock and revision across workers. Interrupt writes before and after the acknowledgement, recover unresolved evidence, replay duplicate receipts and verify that a failed ownership write cannot deliver an SDP answer. Reconcile any provider work that already started.
+**At implementation.** Repeat the [consumption](#consumption-callback) and [balance checks](#quota-balance-callback) with the real named HTTP handler, `withUsage` and `withQuotas`. Run with reporting alone, limits alone and both. Verify identity isolation, partial stream cleanup, late observations, callback failure and valid results under cancellation. A failing observer must never retry provider work or change a balance. Return balances in the same transaction. Verify no callback for replayed writes or unknown outcomes, no unhandled rejections and correct display after delayed notifications. Race two workers for the last request. Test the store's trusted clock and revision, lost acknowledgements and delayed reservations. Verify starts-only WebRTC and managed sessions independently. A failed ownership write cannot deliver an SDP answer. Repeat the [combined checks](#statistics-and-limits-together), including application-owned persistence, after a restart.
 
-**Before adoption.** Retest the chosen SDK versions. Exercise the proposed `withQuotas` wrapper with cache hits, SDK and hidden retries, cancellation and missing receipts. Race delayed reservations against cancellation in the real store. Verify active and unresolved holds separately and deduplicate corrections by report revision. Before enabling named text, port the Chrome cases to integration tests and verify backpressure, bounded memory, malformed input, cancellation races and authorization. For each advertised hard cap, run the [shared-store and live-provider gates](browser-model-access-review.md#before-shipping) with an authorized test account. Include competing grant redemptions, resumption, model switching, lost receipts, provider-side charges and invoice reconciliation. Local fixtures establish SDK and routing behavior only.
+**Before adoption.** Retest the chosen SDK versions. Exercise the proposed job wrappers with cache hits, SDK and hidden retries, cancellation and missing receipts. Race delayed reservations against cancellation in the real store. Verify active and unresolved holds separately and deduplicate corrections by report revision. Before enabling named text, port the Chrome cases to integration tests and verify backpressure, bounded memory, malformed input, cancellation races and authorization. For each advertised hard cap, run the [shared-store and live-provider gates](browser-model-access-review.md#before-shipping) with an authorized test account. Include competing grant redemptions, resumption, model switching, lost receipts, provider-side charges and invoice reconciliation. Local fixtures establish SDK and routing behavior only.
