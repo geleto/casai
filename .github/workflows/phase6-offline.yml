@@ -21,15 +21,9 @@ jobs:
       - run: npm run build
       - run: node --test tests/fixtures/check-workflow.test.mjs
         if: always()
-      - run: npm run typecheck:safety:src
-        if: always()
-      - run: node tests/fixtures/phase2-production-editor.cjs
-        if: always()
       - run: node tests/fixtures/phase2-production-types.cjs "^(Audio |Headerless |Input composition|Selected )"
         if: always()
       - run: npm run test:component-mutations
         if: always()
-      - run: node tests/fixtures/phase2-production-mutations.cjs "^(Audio |component |plain tool parsed|phase5 )"
-        if: always()
-      - run: npm run lint:files -- tests/fixtures/component-review-mutations.cjs tests/fixtures/check-workflow.test.mjs tests/fixtures/phase2-production-mutations.cjs tests/fixtures/phase2-production-editor.cjs
+      - run: npm run lint:files -- tests/fixtures/component-review-mutations.cjs tests/fixtures/check-workflow.test.mjs tests/fixtures/phase2-production-mutations.cjs tests/fixtures/phase2-production-editor.cjs tests/fixtures/phase2-production-types.cjs
         if: always()

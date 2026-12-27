@@ -25,7 +25,7 @@ const mutations = [
   ['base64 worker boundary', 'src/audio/pcm.ts', "typeof pending === 'string' && pending.length > 0", 'false', 'keeps significant base64 quartets'],
   ['prepared null image text', 'src/factories/ImageGenerator.ts', '(input as string | null | undefined) ?? undefined', '(input as string | undefined)', 'checks null prepared image text'],
   ['realtime tool execution options', 'src/factories/VoiceAgentBackend.ts', "runSettings([options], ['toolsContext', 'abortSignal'])", 'options', 'rejects removed controls on executeTool'],
-  ['required embedding input', 'src/factories/Embedder.ts', 'if (request.input == null)', 'if (false)', 'rejects missing effective tool inputs'],
+  ['required embedding input', 'src/factories/Embedder.ts', 'if (request.input == null)', 'if (false)', 'delegates scalar and batch embeddings'],
   ['required reranking documents', 'src/factories/Reranker.ts', 'if (prepared.settings.documents == null)', 'if (false)', 'rejects missing effective tool inputs'],
   ['WAV layout precedence', 'src/audio/supplied.ts', "if (container === 'audio/wav' && (!target || targetType === 'audio/pcm'))", "if (container === 'audio/wav' && !source && (!target || targetType === 'audio/pcm'))", 'uses a WAV header before'],
   ['strong container raw admission', 'src/audio/supplied.ts', 'else if (container || encodedAudioType(mediaType))', 'else if (false)', 'rejects strong encoded evidence'],

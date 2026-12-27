@@ -196,6 +196,8 @@ def capture(platform, certificates, memory):
                 stage = data.decode()
                 stages.append(stage)
                 print("Page", stage)
+                if stage.startswith("rss after"):
+                    print("RSS_KiB", stage, sum(row[1] for row in memory.snapshot().values()))
                 if stage == "loaded":
                     loaded.set()
                 elif stage == "record tapped":

@@ -1044,7 +1044,7 @@ agent.run({ prompt: 'Answer', output: undefined });
     ['Audio translation tool input', 'toolInput: RawAudio;', '', /Unused '@ts-expect-error'/, 'src/factories/Translator.ts'],
     ['Headerless array metadata', '[Extract<Input, PcmSamples>] extends [never]', 'true extends true', /Unused '@ts-expect-error'/, 'src/audio.ts'],
     ...['callCheck', 'runCheck'].map(key => [
-      `Audio declared ${key}`, key === 'callCheck' ? `K extends CheckedComponent<'${key}'> ?` : `= K extends CheckedComponent<'${key}'>`,
+      `Audio declared ${key}`, key === 'callCheck' ? `K extends ComponentWith<'${key}'> ?` : `= K extends ComponentWith<'${key}'>`,
       key === 'callCheck' ? 'K extends never ?' : '= K extends never',
       /Unused '@ts-expect-error'/, 'src/types/component.ts',
     ]),
