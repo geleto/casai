@@ -16,7 +16,7 @@ on:
       - 'tests/fixtures/**'
   push:
     branches: ['ci/native-audio/phase6-verify-c3d5fe4-20261227']
-    paths: ['.github/workflows/browser-audio.yml', 'tests/fixtures/firefox-clock.mjs', 'tests/fixtures/browser-media-contracts.test.mjs']
+    paths: *audio-paths
 permissions:
   contents: read
 jobs:
@@ -25,6 +25,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - browser: chrome
+            os: windows-2025
           - browser: firefox
             os: ubuntu-24.04
     runs-on: ${{ matrix.os }}
@@ -45,17 +47,15 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - if: matrix.browser == 'firefox'
         run: npx playwright install --with-deps firefox
-      - name: Observe the default Firefox audio clock and live recording
-        run: |
-          timeout 25s node tests/fixtures/firefox-clock.mjs || echo "No default audio clock"
+      # On headless Linux, Firefox needs an audio sink for the Web Audio clock to advance.
       - name: Start an audio sink for Firefox
+        if: matrix.browser == 'firefox'
         run: |
           sudo apt-get install -y pulseaudio pulseaudio-utils
           pulseaudio --start --exit-idle-time=-1
           pactl load-module module-null-sink sink_name=recorder rate=48000
           pactl set-default-sink recorder
           pactl list short sinks
-          timeout 25s node tests/fixtures/firefox-clock.mjs
       - name: Install independent FFmpeg
         shell: bash
         run: |

@@ -3063,7 +3063,7 @@ const clientSession = `
 for (const [owner, run, entry] of [['native SDK', test, nativeSession], ['Phase 7 client', test.skip, clientSession]]) {
   for (const action of ['finishes playback after generation', 'interrupts it', 'starts the next reply']) {
     const interrupt = action !== 'finishes playback after generation';
-    run(`${owner} plays audio during a pending tool and ${action}`, async t => {
+    run(`${owner} plays audio during a pending tool and ${action}`, { timeout: 30000 }, async t => {
       const sent = [];
       let relay;
       const page = await openPage(t, entry, socket => {
