@@ -210,7 +210,7 @@ function productionMutations() {
       'creates injected tool IDs'],
     ['prompt validation label', "await parseSchema(PromptStringOrMessagesSchema, messages.value, 'Prompt output')", "await parseSchema(PromptStringOrMessagesSchema, messages.value, 'Output')",
       'labels Script and Function prompt failures', 'src/renderers/prompt-renderers.ts'],
-    ['prepared message transport', 'return messages;', 'return { ...messages, value: (await parseSchema(PromptStringOrMessagesSchema, messages.value)).value };',
+    ['prepared message transport', 'return messages;', "return attachmentInput((await parseSchema(PromptStringOrMessagesSchema, messages.value)).value, 'messages');",
       'preserves provider approvals', 'src/renderers/prompt-renderers.ts'],
     ['prepared message validation', "await parseSchema(PromptStringOrMessagesSchema, messages.value, 'Prompt output');", '',
       'rejects invalid prepared messages before dispatch', 'src/renderers/prompt-renderers.ts'],
