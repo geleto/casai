@@ -1,0 +1,50 @@
+﻿name: Phase 6 package and regression checks
+on:
+  push:
+    branches: ['ci/native-audio/phase6-verify-c3d5fe4-20261227']
+    paths: ['.github/workflows/phase6-consumer.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      CASAI_LIVE_BROWSER_AUDIO: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.14.1
+      - run: npm ci --no-fund --no-audit
+      - run: npm run check
+      - name: Prepare offline media
+        if: always()
+        run: |
+          npx playwright install --with-deps chromium firefox
+          sudo apt-get install -y pulseaudio pulseaudio-utils
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=recorder rate=48000
+          pactl set-default-sink recorder
+          python -m venv "$RUNNER_TEMP/ffmpeg"
+          "$RUNNER_TEMP/ffmpeg/bin/python" -m pip install imageio-ffmpeg==0.8.1
+          "$RUNNER_TEMP/ffmpeg/bin/python" -c "import imageio_ffmpeg as f; print('CASAI_REVIEW_FFMPEG=' + f.get_ffmpeg_exe())" >> "$GITHUB_ENV"
+          google-chrome --version
+      - run: npm run test:package
+        if: always()
+        env:
+          CASAI_RECORDER_BROWSER: firefox
+      - name: Check published peer resolution with the current OpenAI adapter
+        if: always()
+        env:
+          CASAI_RECORDER_BROWSER: chrome
+        run: |
+          dir="$(mktemp -d)"
+          archive="$(npm pack --silent --pack-destination "$dir" | tail -1)"
+          cd "$dir"
+          echo '{"name":"consumer","version":"0.0.0","private":true,"type":"module"}' > package.json
+          npm install --no-fund --no-audit "./$archive" @ai-sdk/openai@4.0.145
+          npm ls ai casai zod cascada-engine @ai-sdk/provider-utils
+          node "$GITHUB_WORKSPACE/tests/fixtures/browser-media-contracts.test.mjs" --dist
