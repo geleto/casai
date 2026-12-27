@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Casai recorder qualification</title>
+<style>body { margin: 0 } button { width: 100vw; height: 90vh }</style>
+<button id="record" type="button">Record tones</button>
+<script src="casai-audio.js"></script>
+<script src="cases.js"></script>
+<script>
+const stage = name => fetch('/stage', { method: 'POST', body: name });
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+const storeFile = async (name, data) => {
+  const response = await fetch('/files/' + name, { method: 'POST', body: data });
+  if (!response.ok) throw Error('Could not save ' + name + ' (' + response.status + ')');
+};
+
+function splitInput(blob, size) {
+  let offset = 0;
+  return new ReadableStream({ async pull(controller) {
+    if (offset === blob.size) return controller.close();
+    const bytes = new Uint8Array(await blob.slice(offset, offset + size).arrayBuffer());
+    offset += bytes.byteLength;
+    controller.enqueue(bytes);
+  }}, { highWaterMark: 0 });
+}
+
+function providerFile(target, receive) {
+  const model = casaiAudio.createOpenAI({ apiKey: 'local-fixture', fetch: async (url, init) => {
+    const file = (await new Request(url, init).formData()).get('file');
+    await receive(file);
+    return Response.json({ text: 'heard' });
+  }}).transcription('whisper-1');
+  return casaiAudio.Transcriber.loadsAudio({ model, maxRetries: 0, fileAudioTarget: target });
+}
+
+async function directPcm(context, track, rate, captions) {
+  const { captureMicrophonePcm } = await import('./microphone-pcm.mjs');
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(Error('Timed out reading microphone PCM')), 8500);
+  try {
+    const mic = await captureMicrophonePcm(context, track, abort.signal);
+    let peak = 0, frames = 0, beforeStop = false, stopped = false, calls = 0;
+    const model = { modelId: 'direct-pcm', provider: 'fixture', specificationVersion: 'v4', async doStream({ audio, inputAudioFormat }) {
+      if (inputAudioFormat.rate !== rate) throw Error('Unexpected input sample rate');
+      calls++;
+      return { stream: new ReadableStream({ async start(controller) {
+        try {
+          for await (const bytes of audio) {
+            const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+            for (let i = 0; i < bytes.byteLength; i += 2) peak = Math.max(peak, Math.abs(view.getInt16(i, true)));
+            frames += bytes.byteLength / 2;
+            if (!beforeStop && peak > 6000 && frames >= rate / 10) {
+              beforeStop = !stopped;
+              controller.enqueue({ type: 'transcript-partial', text: 'hearing' });
+              if (!captions) { stopped = true; mic.stop(); }
+            }
+          }
+          controller.enqueue({ type: 'finish', text: 'heard', segments: [] }); controller.close();
+        } catch (error) { controller.error(error); }
+      } }) };
+    } };
+    const transcribe = (captions ? casaiAudio.Transcriber.asStream : casaiAudio.Transcriber)({ model, sourceFormat: mic.sourceFormat,
+      inputAudioFormat: { type: 'audio/pcm', rate } });
+    const result = await transcribe.run({ audio: mic.audio, abortSignal: abort.signal });
+    if (captions) {
+      for await (const part of result.fullStream) {
+        if (part.type === 'transcript-partial') { stopped = true; mic.stop(); }
+      }
+    }
+    return { rate, calls, peak, frames, beforeStop, text: await result.text, borrowedTrack: track.readyState };
+  } finally { clearTimeout(timer); abort.abort(); }
+}
+
+let examples;
+async function cancelHeldTimeslice() {
+  const recorder = Object.assign(new EventTarget(), {
+    state: 'inactive',
+    stop() { this.state = 'inactive'; },
+  });
+  const reader = examples.liveRecording(recorder).getReader();
+  let start, release;
+  const started = new Promise(resolve => { start = resolve; });
+  const held = new Promise(resolve => { release = resolve; });
+  const slice = new Blob(['held']);
+  slice.arrayBuffer = () => { start(); return held; };
+  const pending = reader.read();
+  recorder.state = 'recording';
+  recorder.dispatchEvent(Object.assign(new Event('dataavailable'), { data: slice }));
+  await started;
+  await reader.cancel();
+  const stopped = recorder.state === 'inactive';
+  release(new ArrayBuffer(4));
+  return stopped && (await pending).done;
+}
+async function ownedMicrophone(track) {
+  const own = track.clone(), permission = Object.getOwnPropertyDescriptor(navigator.mediaDevices, 'getUserMedia');
+  const stop = new AbortController(), abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(Error('Timed out on owned microphone')), 12000);
+  let peak = 0, frames = 0, releasedDuringInput = false;
+  try {
+    Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { configurable: true, value: async () => new MediaStream([own]) });
+    const listen = casaiAudio.Transcriber({ inputAudioFormat: { type: 'audio/pcm', rate: 16000 },
+      model: { modelId: 'owned-mic', provider: 'fixture', specificationVersion: 'v4',
+        async doStream({ audio }) {
+          return { stream: new ReadableStream({ async start(c) {
+            try {
+              for await (const block of audio) {
+                const view = new DataView(block.buffer, block.byteOffset, block.byteLength);
+                for (let i = 0; i < block.byteLength; i += 2) peak = Math.max(peak, Math.abs(view.getInt16(i, true)));
+                frames += block.byteLength / 2;
+                if (peak > 6000 && !stop.signal.aborted) { stop.abort(); releasedDuringInput = own.readyState === 'ended'; }
+              }
+              c.enqueue({ type: 'finish', text: 'heard', segments: [] }); c.close();
+            } catch (error) { c.error(error); }
+          } }) };
+        } } });
+    const text = await examples.transcribeMicrophone(listen, { stopSignal: stop.signal, abortSignal: abort.signal });
+    return { text, peak, frames, releasedDuringInput };
+  } finally {
+    clearTimeout(timer); own.stop();
+    if (permission) Object.defineProperty(navigator.mediaDevices, 'getUserMedia', permission);
+    else delete navigator.mediaDevices.getUserMedia;
+  }
+}
+async function record() {
+  const context = new AudioContext({ sampleRate: 48000 });
+  const resumed = context.resume();
+  const destination = context.createMediaStreamDestination();
+  const ownership = ownedMicrophone(destination.stream.getAudioTracks()[0]).catch(error => ({ error: String(error) }));
+  await resumed;
+  await stage('audio running');
+  const tone = context.createOscillator(), gain = context.createGain();
+  const recorder = new MediaRecorder(destination.stream);
+  const saved = examples.finishedRecording(recorder);
+  const encoded = examples.liveRecording(recorder);
+  let originalBeforeStop = false;
+  const forwarded = (async () => {
+    const parts = [];
+    for await (const bytes of encoded) { originalBeforeStop ||= recorder.state === 'recording'; parts.push(bytes); }
+    return new Blob(parts);
+  })();
+  gain.gain.value = 0.25;
+  tone.connect(gain).connect(destination);
+  tone.frequency.value = 523;
+  const chunks = [], live = { beforeStop: false, rawBytes: 0 };
+  let inlet, writes = Promise.resolve(), finishPartial, enoughTone;
+  const firstTone = new Promise(resolve => { enoughTone = resolve; });
+  const partial = new Promise(resolve => { finishPartial = resolve; });
+  const source = new ReadableStream({ start(c) { inlet = c; } });
+  const abort = new AbortController();
+  recorder.ondataavailable = ({data}) => {
+    if (!data.size) return;
+    chunks.push(data);
+    if (chunks.filter(part => part.size > 32).length >= 4) enoughTone();
+    writes = writes.then(async () => {
+      const bytes = new Uint8Array(await data.arrayBuffer());
+      if (!abort.signal.aborted) inlet.enqueue(bytes);
+    }).catch(error => { live.error = String(error); });
+  };
+  const model = { modelId: 'device', provider: 'fixture', specificationVersion: 'v4', async doStream({ audio }) {
+    return { stream: new ReadableStream({ async start(c) {
+      const blocks = [];
+      try {
+        for await (const block of audio) {
+          if (!block.byteLength) continue;
+          blocks.push(block);
+          if (blocks.length === 1) c.enqueue({ type: 'transcript-delta', delta: 'hearing' });
+        }
+        const pcm = new Blob(blocks);
+        live.rawBytes = pcm.size;
+        await storeFile('fresh-live.pcm', pcm);
+        c.enqueue({ type: 'finish', text: 'heard', segments: [] });
+        c.close();
+      } catch (error) { c.error(error); }
+    } }) };
+  }};
+  async function streamRecording() {
+    const transcribe = casaiAudio.Transcriber.loadsAudio.asStream({ model, maxRetries: 0, inputAudioFormat: { type: 'audio/pcm', rate: 48000 } });
+    const result = await transcribe.run({ audio: source, abortSignal: abort.signal });
+    for await (const part of result.fullStream) {
+      if (part.type === 'transcript-delta') {
+        live.beforeStop = recorder.state === 'recording';
+        live.recorderChunksAtPartial = chunks.length;
+        finishPartial();
+      }
+    }
+  }
+  let streaming, microphone;
+  const stopped = new Promise((resolve, reject) => {
+    recorder.onstop = resolve;
+    recorder.onerror = event => reject(event.error);
+  });
+  try {
+    recorder.start(200);
+    tone.start();
+    streaming = streamRecording().catch(error => { live.error = String(error); finishPartial(); });
+    await pause(1050);
+    await Promise.race([firstTone, pause(8000)]);
+    tone.frequency.value = 997;
+    await pause(1100);
+    await Promise.race([partial, pause(8000)]);
+    await pause(250);
+    recorder.stop();
+    await stopped;
+    await writes;
+    try { inlet.close(); } catch (error) { live.error ??= String(error); }
+    const stopDeadline = setTimeout(() => abort.abort(Error('Recorder stream did not finish after stop')), 12000);
+    try { await streaming; } finally { clearTimeout(stopDeadline); }
+    await stage('direct PCM microphone');
+    const track = destination.stream.getAudioTracks()[0];
+    try { microphone = [await directPcm(context, track, context.sampleRate, true), await directPcm(context, track, 16000, false)]; }
+    catch (error) { microphone = { error: String(error) }; }
+  } finally {
+    tone.stop();
+    destination.stream.getTracks().forEach(track => track.stop());
+    await context.close();
+  }
+  const mime = recorder.mimeType, blob = new Blob(chunks, { type: mime });
+  await storeFile(mime.includes('mp4') ? 'fresh.mp4' : 'fresh.webm', blob);
+  const report = { mime, chunkSizes: chunks.map(chunk => chunk.size), sourceRate: context.sampleRate, live, microphone, ownership: await ownership };
+  const digest = async b => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await b.arrayBuffer())), v => v.toString(16).padStart(2, '0')).join('');
+  report.examples = { saved: await digest(await saved), streamed: await digest(await forwarded), beforeStop: originalBeforeStop, cancelledDuringRead: await cancelHeldTimeslice() };
+  const NativeWorker = globalThis.Worker;
+  try {
+    await stage('forward original recording');
+    globalThis.Worker = class { constructor() { throw Error('Unexpected worker for direct input'); } };
+    const file = new File([blob], 'fresh-recording', { type: mime });
+    file.arrayBuffer = () => { throw Error('Unexpected whole File read'); };
+    const model = { modelId: 'direct', provider: 'fixture', specificationVersion: 'v4',
+      async doStream({ audio, inputAudioFormat }) {
+        const original = await new Response(audio).arrayBuffer();
+        const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', original));
+        report.forwarded = { type: inputAudioFormat.type, bytes: original.byteLength,
+          sha256: Array.from(hash, byte => byte.toString(16).padStart(2, '0')).join('') };
+        return { stream: new ReadableStream({ start(controller) {
+          controller.enqueue({ type: 'finish', text: 'heard', segments: [] }); controller.close();
+        } }) };
+      } };
+    await casaiAudio.Transcriber({ model, inputAudioFormat: { type: mime } })(file);
+  } catch (error) { report.forwardError = String(error); }
+  finally { globalThis.Worker = NativeWorker; }
+  try {
+    const worker = new Worker('ios-safari-worker.js'), stream = splitInput(blob, 1024);
+    try {
+      report.worker = await new Promise((resolve, reject) => {
+        worker.onmessage = ({data}) => data.error ? reject(Error(data.error)) : resolve(data);
+        worker.onerror = event => reject(Error(event.message));
+        worker.postMessage(stream, [stream]);
+      });
+    } finally { worker.terminate(); }
+  } catch (error) { report.transferError = String(error); }
+  for (const name of ['blob', 'split']) {
+    try {
+      await stage('fresh ' + name);
+      const file = providerFile({ format: 'wav', codec: 'pcm_s16le', channels: 1, rate: context.sampleRate }, async part => {
+        if (part.type !== 'audio/wav') throw Error('Unexpected provider MIME ' + part.type);
+        await storeFile(name + '.wav', part);
+      });
+      await file(name === 'blob' ? blob : splitInput(blob, 421));
+    } catch (error) { report.freshError = (report.freshError || '') + name + ': ' + error + ' '; }
+  }
+  return report;
+}
+document.querySelector('#record').onclick = async event => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  const report = { userAgent: navigator.userAgent, secureContext: isSecureContext };
+  try {
+    void stage('record tapped');
+    Object.assign(report, await record());
+  } catch (error) { report.error = String(error); }
+  try { report.cases = await runDeviceCases(); } catch (error) { report.casesError = String(error); }
+  await fetch('/capture', { method: 'POST', body: JSON.stringify(report) });
+  button.textContent = 'Finished';
+};
+Promise.all([import('./microphone-pcm.mjs'), import('./recorder-audio.mjs')]).then(([mic, recorder]) => {
+  examples = { ...mic, ...recorder }; return stage('loaded');
+});
+</script>
+</html>

@@ -1,0 +1,49 @@
+﻿name: Phase 6 offline verification
+on:
+  push:
+    branches: ['ci/native-audio/phase6-verify-c3d5fe4-20261227']
+    paths: ['.github/workflows/phase6-offline.yml']
+permissions:
+  contents: read
+jobs:
+  faults:
+    runs-on: windows-2025
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.14.1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: npm ci --no-audit --no-fund
+      - name: Prepare independent FFmpeg
+        shell: bash
+        run: |
+          python -m pip install imageio-ffmpeg==0.8.1
+          python -c "import imageio_ffmpeg as f; print('CASAI_REVIEW_FFMPEG=' + f.get_ffmpeg_exe())" >> "$GITHUB_ENV"
+      - run: node scripts/build-audio-workers.mjs --check
+      - run: node tests/fixtures/pcm-worker-mutations.cjs
+      - run: npm run test:component-mutations
+        if: always()
+      - run: node tests/fixtures/phase2-production-mutations.cjs "^(Audio |component |plain tool parsed|phase5 )"
+        if: always()
+      - name: Install native test peer
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p .cache/native-install
+          echo '{"name":"p6-native","private":true,"version":"1.0.0"}' > .cache/native-install/package.json
+          (cd .cache/native-install && npm install --save-exact --no-fund --no-audit node-av@npm:node-av-lgpl@7.1.0)
+          node -e "require('node:fs').symlinkSync(require('node:path').resolve('.cache/native-install/node_modules/node-av'), 'node_modules/node-av', 'junction')"
+      - run: npm run test:native:mutations
+        if: always()
+      - run: npm run typecheck:safety:src
+        if: always()
+      - run: npm run build
+        if: always()
+      - run: npm run lint:files -- tests/fixtures/phase6-ab-evaluation.mjs
+        if: always()
