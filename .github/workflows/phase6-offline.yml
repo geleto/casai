@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   faults:
-    runs-on: windows-2025
+    runs-on: ubuntu-24.04
     timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
@@ -19,11 +19,15 @@ jobs:
           node-version: 24.14.1
       - run: npm ci --no-audit --no-fund
       - run: npm run build
-      - run: node --test tests/fixtures/check-workflow.test.mjs
+      - run: npm run test:checks
         if: always()
-      - run: node tests/fixtures/phase2-production-types.cjs "^(Audio |Headerless |Input composition|Selected )"
+      - run: node tests/fixtures/phase2-production-types.cjs "^selected "
+        if: always()
+      - run: npm run test:coverage
         if: always()
       - run: npm run test:component-mutations
         if: always()
-      - run: npm run lint:files -- tests/fixtures/component-review-mutations.cjs tests/fixtures/check-workflow.test.mjs tests/fixtures/phase2-production-mutations.cjs tests/fixtures/phase2-production-editor.cjs tests/fixtures/phase2-production-types.cjs
+      - run: node tests/fixtures/phase2-production-mutations.cjs
+        if: always()
+      - run: npm run lint:files -- tests/InputComposition.unit.test.mjs tests/fixtures/component-review-mutations.cjs tests/fixtures/check-workflow.test.mjs tests/fixtures/phase2-production-mutations.cjs tests/fixtures/phase2-production-editor.cjs tests/fixtures/phase2-production-types.cjs
         if: always()

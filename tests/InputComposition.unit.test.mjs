@@ -183,6 +183,20 @@ describe('Selected media at the native request', () => {
     assert.doesNotThrow(() => Config.asTool({ model: {} }));
   });
 
+  it('uses the configured query and documents when an agent calls a zero-argument Reranker tool', async () => {
+    const calls = [];
+    const model = new MockRerankingModelV4({ doRerank: async ({ query, documents }) => {
+      calls.push({ query, documents });
+      return { ranking: [{ index: 1, relevanceScore: 1 }], warnings: [] };
+    } });
+    const rank = Reranker.asTool({ model, query: 'second', documents: ['first', 'second'] });
+    const agent = LLMAgent({ model: modelFor({}, 'rank'), tools: { rank }, stopWhen: isStepCount(2) });
+    const result = await agent('rank');
+    assert.equal(result.steps[0].toolResults[0].output[0].document, 'second');
+    assert.deepEqual(calls, [{ query: 'second', documents: { type: 'text', values: ['first', 'second'] } }]);
+    assert.equal(rank.config.inputSchema, undefined);
+  });
+
   it('uses documents produced by a public query schema and rejects a parsed string without documents', async () => {
     let calls = 0;
     const model = new MockRerankingModelV4({ doRerank: async () => { calls++; return { ranking: [{ index: 0, relevanceScore: 1 }], warnings: [] }; } });
