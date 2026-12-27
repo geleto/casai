@@ -16,7 +16,7 @@ on:
       - 'tests/fixtures/**'
   push:
     branches: ['ci/native-audio/phase6-verify-c3d5fe4-20261227']
-    paths: *audio-paths
+    paths: ['tests/fixtures/browser-media-contracts.test.mjs']
 permissions:
   contents: read
 jobs:

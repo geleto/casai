@@ -4,7 +4,6 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const workspace = path.resolve(__dirname, '../..');
-const temporary = fs.mkdtempSync(path.join(workspace, '.component-review-mutations-'));
 const filter = new RegExp(process.argv[2] ?? '');
 const tests = ['tests/ComponentBoundaryReview.unit.test.ts', 'tests/ClaudeRuntimeReview.unit.test.ts', 'tests/StructuredSources.unit.test.ts', 'tests/ComponentCalls.unit.test.ts', 'tests/VoiceAgentBackend.unit.test.ts', 'tests/ConfigModifiers.unit.test.ts', 'tests/SuppliedAudio.unit.test.ts', 'tests/InputComposition.unit.test.mjs'];
 const mutations = [
@@ -12,20 +11,20 @@ const mutations = [
   ['selected attachment options', 'src/runtime/attachments.ts', '...part, data, mediaType', '...part, providerOptions: undefined, data, mediaType', 'preserves attachment order'],
   ['selected attachment order', 'src/runtime/attachments.ts', 'return copy ?? values;', 'return copy?.reverse() ?? values;', 'preserves attachment order'],
   ['selected opaque reference', 'src/runtime/attachments.ts', "|| part.data.type !== 'data') return part;", " ) return part; if (isFilePayload(part.data)) return { ...part, data: { type: 'data', data: part.data.base64 } };", 'preserves attachment order'],
-  ['selected generated history', 'src/runtime/attachments.ts', ': selected.base64;', ': selected.uint8Array ?? selected.base64;', 'retains the selected bytes representation'],
+  ['selected generated history', 'src/runtime/attachments.ts', ': fileBase64(selected);', ': fileData(selected);', 'retains the selected bytes representation'],
   ['selected early handoff', 'src/audio/input.ts', 'const source = chunks?.stream ?? original;', 'claim?.accept(); const source = chunks?.stream ?? original;', 'preserves untouched iterator'],
   ['selected one-shot reuse', 'src/audio/upload.ts', 'web || !!node || !!originalIterator', 'false', 'closes accepted zero-read iterators'],
-  ['selected held provider', 'src/audio/input.ts', 'withAbort(completedSignal,', 'withAbort(undefined,', 'finite file transcription even when the provider ignores abort'],
+  ['selected held provider', 'src/audio/input.ts', 'withAbort(signal,', 'withAbort(undefined,', 'finite file transcription even when the provider ignores abort'],
   ['selected held materialization', 'src/runtime/web-input.ts', 'withAbort(signal, () => blob.arrayBuffer())', 'blob.arrayBuffer()', 'settles a held mask read'],
   ['selected held cleanup', 'src/audio/input.ts', 'void close(error).catch', 'await close(error).catch', 'reports the provider error before cooperative cleanup'],
   ['multiple transport headers', 'src/audio/source-evidence.ts', 'return varying;', 'return true;', 'requires multiple distinct transport-stream headers'],
   ['foreign positional recording', 'src/runtime/execution.ts', '!isArrayBuffer(value)', '!(value instanceof ArrayBuffer)', 'keeps a trusted foreign recording'],
-  ['early PCM completion', 'src/audio/input.ts', 'if (!live) await owned?.();', '', 'releases a converted producer'],
+  ['early PCM completion', 'src/audio/input.ts', 'await owned?.().catch', 'await Promise.resolve().catch', 'releases a converted producer'],
   ['unidentified base64 file', 'src/audio/supplied.ts', 'if (base64WithLayout) {', "if (base64WithLayout && !detectMediaType({ data: bytes, topLevelType: 'audio' })) {", 'checks the same SDK file MIME'],
-  ['finite PCM byte budget', 'src/audio/supplied.ts', 'checkPcmOutput(bytes.byteLength, format, target, limit);', '', 'bounds finite PCM preparation'],
+  ['finite PCM byte budget', 'src/audio/supplied.ts', 'checkPcmOutput(inspectBudget ? file.size : bytes.byteLength, format, target, limit);', '', 'bounds finite PCM preparation'],
   ['base64 worker boundary', 'src/audio/pcm.ts', "typeof pending === 'string' && pending.length > 0", 'false', 'keeps significant base64 quartets'],
   ['prepared null image text', 'src/factories/ImageGenerator.ts', '(input as string | null | undefined) ?? undefined', '(input as string | undefined)', 'checks null prepared image text'],
-  ['realtime tool execution options', 'src/factories/VoiceAgentBackend.ts', 'if (error) throw new ValidationError(error);', '', 'rejects removed controls on executeTool'],
+  ['realtime tool execution options', 'src/factories/VoiceAgentBackend.ts', "runSettings([options], ['toolsContext', 'abortSignal'])", 'options', 'rejects removed controls on executeTool'],
   ['required embedding input', 'src/factories/Embedder.ts', 'if (request.input == null)', 'if (false)', 'rejects missing effective tool inputs'],
   ['required reranking documents', 'src/factories/Reranker.ts', 'if (prepared.settings.documents == null)', 'if (false)', 'rejects missing effective tool inputs'],
   ['WAV layout precedence', 'src/audio/supplied.ts', "if (container === 'audio/wav' && (!target || targetType === 'audio/pcm'))", "if (container === 'audio/wav' && !source && (!target || targetType === 'audio/pcm'))", 'uses a WAV header before'],
@@ -66,7 +65,7 @@ const mutations = [
     'prepared.inputNames.has(toolInputField)', "new Set(await (await import('../schema.js')).inputNames(config.inputSchema!, true)).has(toolInputField)",
     'reuses input declarations selected during preparation'],
   ['native embedding parallel limit', 'src/factories/Embedder.ts',
-    'values: [...input] }', 'values: [...input], maxParallelCalls: undefined }',
+    'embedMany({ ...settings, values })', 'embedMany({ ...settings, values, maxParallelCalls: undefined })',
     'keeps SDK batch parallelism under the configured limit'],
   ['streaming speech ownership', 'src/factories/SpeechGenerator.ts',
     'claim?.accept();', '',
@@ -119,6 +118,11 @@ const mutations = [
     'reports missing loaded sources as validation errors'],
 ];
 
+if (require.main !== module) {
+  module.exports = mutations;
+  return;
+}
+const temporary = fs.mkdtempSync(path.join(workspace, '.component-review-mutations-'));
 function mocha(pattern, mutation) {
   const result = spawnSync(process.execPath, [path.join(workspace, 'node_modules/mocha/bin/mocha.js'), '--no-config',
     '--node-option', 'import=tsx/esm', '--node-option', 'conditions=casai-source', '--timeout', '10000',

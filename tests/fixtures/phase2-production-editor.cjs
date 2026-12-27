@@ -478,7 +478,8 @@ async function check(sourceMode, exactOptionalPropertyTypes) {
     const conditionalInputs = await completions(at('conditionalCall'));
     assert.ok(conditionalInputs.has('value'), 'Conditional schema lost raw input completion');
     const embeddingModes = await completions(at('embeddingModes'));
-    assert.ok(embeddingModes.has('withTemplate') && embeddingModes.has('withFunction') && embeddingModes.has('asTool'));
+    assert.ok(embeddingModes.has('withTemplate') && embeddingModes.has('withFunction'));
+    assert.equal(embeddingModes.has('asTool'), false);
     const transcriptionModes = await completions(at('transcriptionModes'));
     assert.ok(transcriptionModes.has('withFunction') && transcriptionModes.has('loadsAudio') && transcriptionModes.has('withAudio') && transcriptionModes.has('asStream') && transcriptionModes.has('asTool') && !transcriptionModes.has('withTemplate'));
     assert.ok((await completions(at('transcriptionToolMode'))).has('asTool'));
