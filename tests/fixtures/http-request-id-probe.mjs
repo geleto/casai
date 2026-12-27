@@ -3,7 +3,7 @@
 // A rejected duplicate never obtains data, an acknowledgement or a quota from its predecessor.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { mkdtemp, rmdir, unlink } from 'node:fs/promises';
+import { mkdtemp, rm, rmdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -28,9 +28,10 @@ function recentRequestIds({ capacity = 16_384, retention = 300_000, now }) {
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 async function submit(input, claimRequestId, work) {
-  if (!input.owner || !input.allowed) return 403;
   if (typeof input.id !== 'string' || input.id.length !== 36 || !uuid.test(input.id)) return 400;
+  if (!input.owner) return 401;
   if (input.operation === 'transport') return 200;
+  if (!input.allowed) return 403;
   let result;
   try {
     result = await claimRequestId(input.owner, 'post:' + input.id);
@@ -54,7 +55,11 @@ async function checkLocal() {
     assert.equal(await run({ ...a, id }), 400);
   }
   assert.equal(await run({ ...a, allowed: false }), 403);
-  assert.equal(await run({ ...a, operation: 'transport' }), 200);
+  const transport = { ...a, operation: 'transport', allowed: false };
+  assert.equal(await run({ ...transport, id: 'invalid' }), 400);
+  assert.equal(await run({ ...transport, owner: undefined }), 401);
+  assert.equal(await run({ ...a, allowed: false, id: 'invalid' }), 400);
+  assert.equal(await run(transport), 200);
   assert.equal(charges, 0);
   const gate = Promise.withResolvers();
   const started = Promise.withResolvers();
@@ -147,9 +152,10 @@ function compete() {
 async function checkShared() {
   const directory = await mkdtemp(join(tmpdir(), 'casai-requests-'));
   const path = join(directory, 'claims.sqlite');
-  const db = new DatabaseSync(path);
   const workers = [];
+  let db;
   try {
+    db = new DatabaseSync(path);
     db.exec('CREATE TABLE claims (owner TEXT, id TEXT, expires INTEGER NOT NULL, PRIMARY KEY (owner, id))');
     const ids = Array.from({ length: 64 }, () => randomUUID());
     db.prepare('INSERT INTO claims VALUES (?, ?, 0)').run('member', 'post:' + ids[0]);
@@ -179,8 +185,8 @@ async function checkShared() {
     console.log('Two SQLite connections, 128 claims, one winner per ID including a previously expired ID.');
   } finally {
     await Promise.all(workers.map(worker => worker.terminate()));
-    db.close();
-    await unlink(path);
+    db?.close();
+    await rm(path, { force: true });
     await rmdir(directory);
   }
 }

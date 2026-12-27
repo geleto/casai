@@ -227,14 +227,21 @@ console.log('Chat retry counts passed, including 422 and 501.');
 
 // A 429 can precede the request ID check on a repeated delivery. A fresh
 // SDK attempt would get a new ID and could duplicate earlier work.
-for (const statusCode of [409, 429, 503]) {
+const retryCode = 'retry_before_dispatch';
+for (const [statusCode, code, attempts, replayable = true] of [
+  [409, 'duplicate_request', 1], [409, 'quota_policy_changed', 1],
+  [429, undefined, 1], [502, 'model_failed', 1], [503, 'request_check_unavailable', 1],
+  [502, retryCode, 1], [429, retryCode, 1, false],
+  [429, retryCode, 3], [503, retryCode, 3],
+]) {
   for (const streaming of [false, true]) {
     let calls = 0;
     async function refuse() {
       calls++;
       throw new APICallError({
         url: '/api/ai', message: 'Refused dispatch', requestBodyValues: undefined,
-        statusCode, isRetryable: false, responseHeaders: { 'retry-after-ms': '1' },
+        statusCode, isRetryable: replayable && [429, 503].includes(statusCode) && code === retryCode,
+        responseHeaders: { 'retry-after-ms': '1' },
       });
     }
     const model = {
@@ -251,10 +258,10 @@ for (const statusCode of [409, 429, 503]) {
     } else {
       await assert.rejects(LLMAgent({ model })('hello'), /Refused dispatch/);
     }
-    assert.equal(calls, 1);
+    assert.equal(calls, attempts);
   }
 }
-console.log('Explicitly non-retryable 409, 429 and 503 stopped both ordinary and streaming calls after one attempt.');
+console.log('Only explicit pre-dispatch retry signals allowed further named model attempts.');
 
 // Enabling input transcription on a voice session still requests a voice credential.
 const secrets = [];
@@ -446,7 +453,12 @@ const server = createServer((req, res) => {
       if (req.url === tokenPath) {
         res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(setup));
       } else {
-        res.writeHead(403).end();
+        // The native client reports only the HTTP status for both bodies.
+        const error = setups.length === 1 ? {
+          code: 'quota_exceeded', message: 'Daily allowance exceeded.',
+          blocked: [{ metric: 'grants', required: 1, resetsAt: '2026-12-24T00:00:00.000Z' }],
+        } : { code: 'access_denied', message: 'Operation denied.' };
+        res.writeHead(403, { 'content-type': 'application/json' }).end(JSON.stringify({ error }));
       }
     });
   } else {
@@ -498,10 +510,11 @@ try {
     });
     await Promise.race([session.connect({ capture: false }), deadline]);
     assert.deepEqual(errors, ['Failed to fetch realtime setup: 403']);
+    session.dispose();
   }
   assert.deepEqual(setups, names.map(name => ['POST', [name], '{"sessionConfig":{}}']));
   assert.equal(secrets.length, 1);
-  console.log('Two voice setup names survived SDK POSTs with identical bodies.');
+  console.log('Both named token setup requests preserved their names and produced status-only 403 errors.');
 
   // Check the native setup and serializer with a mock secret, audio device and socket.
   const previousRequests = paths.length;

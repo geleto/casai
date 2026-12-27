@@ -25,6 +25,18 @@ let protectGrants = false;
 let grants = 0;
 let loseNextResponse = false;
 let writerResponse;
+let transport = 'ws-v1';
+const accessError = {
+  type: 'error',
+  error: { code: 'access_denied', message: 'Operation denied.' },
+};
+const quotaError = {
+  type: 'error',
+  error: {
+    code: 'quota_exceeded', message: 'Daily allowance exceeded.',
+    blocked: [{ metric: 'requests', required: 1, resetsAt: '2026-12-24T00:00:00.000Z' }],
+  },
+};
 async function handleSetup(request, response) {
   if (request.headers.origin !== origin || !users.has(login(request))) {
     response.writeHead(403).end();
@@ -38,13 +50,13 @@ async function handleSetup(request, response) {
   const body = [];
   for await (const chunk of request) body.push(chunk);
   const input = JSON.parse(Buffer.concat(body).toString());
-  if (input?.v !== 1 || Object.keys(input).length !== 2 ||
-      !['writer', 'transport', 'mockGrant'].includes(input.op)) {
+  if (input?.version !== 1 || Object.keys(input).length !== 2 ||
+      !['writer', 'transport', 'mockGrant', 'mockRelay'].includes(input.operation)) {
     response.writeHead(400).end();
     return;
   }
   deliveries.push({ ...input, id });
-  if (input.op === 'mockGrant') {
+  if (input.operation === 'mockGrant') {
     // Claim before mock issuance, even when the response will be lost.
     const key = JSON.stringify([users.get(login(request)), id]);
     if (protectGrants && requestIds.has(key)) {
@@ -61,13 +73,18 @@ async function handleSetup(request, response) {
     return;
   }
   response.setHeader('Cache-Control', 'no-store');
-  if (input.op === 'writer') {
-    response.writeHead(200, { 'Content-Type': 'text/event-stream', 'X-Casai-Live': 'ws-v1' });
+  if (input.operation === 'mockRelay') {
+    response.writeHead(422, { 'Content-Type': 'application/json' });
+    response.end(JSON.stringify({ error: { code: 'relay_unavailable', message: 'Streaming speech requires a relay.' } }));
+    return;
+  }
+  if (input.operation === 'writer') {
+    response.writeHead(200, { 'Content-Type': 'text/event-stream', 'X-Casai-Live': transport });
     response.write('data: first\n\n');
     writerResponse = response;
     return;
   }
-  const answer = input.op === 'transport' ? { transport: 'ws-v1' } : { grant: 'test-only' };
+  const answer = input.operation === 'transport' ? { transport } : { grant: 'test-only' };
   response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(answer));
 }
 const server = createServer((request, response) => {
@@ -115,7 +132,9 @@ server.on('upgrade', (request, socket, head) => {
       clearTimeout(timeout);
       setups++;
       const models = permissions.get(subject) === 'pro' ? pro : basic;
-      if (users.get(ref) !== subject || !models.narrator || remaining === 0) {
+      const denied = users.get(ref) !== subject || !models.narrator;
+      if (denied || remaining === 0) {
+        peer.send(JSON.stringify(denied ? accessError : quotaError));
         return peer.close(1008, 'declined');
       }
       // A single event loop models the app's atomic allowance check.
@@ -187,19 +206,23 @@ try {
   permissions.set('alice', 'basic');
   for (const result of await Promise.all([run(phone), run(laptop)])) {
     assert.equal(result.reason, 'declined');
-    assert.deepEqual(result.received, []);
+    assert.deepEqual(result.received, [JSON.stringify(accessError)]);
   }
   assert.equal(starts, 2);
   permissions.set('alice', 'pro');
   remaining = 1;
   const race = await Promise.all([run(laptop), run(phone)]);
-  assert.equal(race.filter(event => event.reason === 'declined').length, 1);
+  const declined = race.filter(event => event.reason === 'declined');
+  assert.equal(declined.length, 1);
+  assert.deepEqual(declined[0].received, [JSON.stringify(quotaError)]);
   assert.equal(race.filter(event => event.received.includes('audio')).length, 1);
   assert.equal(starts, 3);
   assert.equal(frames, 2);
   users.delete('phone');
-  remaining = 1;
   assert.equal((await run(phone)).code, 1006);
+  assert.deepEqual((await run(laptop)).received, [JSON.stringify(quotaError)]);
+  assert.deepEqual([remaining, starts, frames], [0, 3, 2]);
+  remaining = 1;
   assert.deepEqual((await run(laptop)).received, ['ready', 'audio']);
   assert.equal(remaining, 0);
   assert.equal(starts, 4);
@@ -211,12 +234,12 @@ try {
     const response = await fetch('/ai', {
       method: 'POST', redirect: 'error',
       headers: { 'X-Casai-Request': id ?? crypto.randomUUID(), 'Content-Type': 'application/json' },
-      body: JSON.stringify({ v: 1, op }),
+      body: JSON.stringify({ version: 1, operation: op }),
       signal: AbortSignal.timeout(5000),
     });
     if (response.status === 400) return 'bad request';
     if (response.headers.get('Cache-Control') !== 'no-store') throw new Error('Cacheable setup response');
-    if (response.status === 409) return { status: 409, body: await response.json() };
+    if ([409, 422].includes(response.status)) return { status: response.status, body: await response.json() };
     if (!response.ok) throw new Error('Rejected test request');
     if (op === 'writer') {
       window.writerBody = response.body;
@@ -228,17 +251,32 @@ try {
   assert.equal(await learn('writer'), 'ws-v1');
   assert.equal(writerResponse.writableEnded, false);
   assert.deepEqual((await run(laptop)).received, ['ready', 'audio']);
-  assert.deepEqual(deliveries.map(item => item.op), ['writer']);
+  assert.deepEqual(deliveries.map(item => item.operation), ['writer']);
   writerResponse.end();
   await laptop.evaluate(() => new Response(window.writerBody).text());
   assert.equal(remaining, 1);
 
-  const invalid = await laptop.evaluate(() => fetch('/ai', {
-    method: 'POST',
-    headers: { 'X-Casai-Request': crypto.randomUUID(), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ v: 1, op: 'transport', model: 'narrator' }),
-  }).then(response => response.status));
-  assert.equal(invalid, 400);
+  transport = 'http-v1';
+  const hint = await learn('writer');
+  assert.equal(hint, 'http-v1');
+  writerResponse.end();
+  await laptop.evaluate(() => new Response(window.writerBody).text());
+  const before = setups;
+  const refusal = hint === 'http-v1' ? await learn('mockRelay') : await run(laptop);
+  assert.deepEqual(refusal, {
+    status: 422, body: { error: { code: 'relay_unavailable', message: 'Streaming speech requires a relay.' } },
+  });
+  assert.equal(setups, before);
+  transport = 'ws-v1';
+
+  for (const body of [{ version: 1, operation: 'transport', model: 'narrator' }, { v: 1, op: 'transport' }]) {
+    const invalid = await laptop.evaluate(data => fetch('/ai', {
+      method: 'POST',
+      headers: { 'X-Casai-Request': crypto.randomUUID(), 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    }).then(response => response.status), body);
+    assert.equal(invalid, 400);
+  }
   assert.equal(remaining, 1);
 
   assert.equal(await learn('mockGrant', '1'), 'bad request');
@@ -258,7 +296,7 @@ try {
     assert.ok(deliveries.length >= 1);
     const id = deliveries[0].id;
     assert.match(id, uuid);
-    for (const body of deliveries) assert.deepEqual(body, { v: 1, op, id });
+    for (const body of deliveries) assert.deepEqual(body, { version: 1, operation: op, id });
     const conflict = { status: 409, body: { error: { code: 'duplicate_request' } } };
     if (result) {
       assert.ok(deliveries.length >= 2);

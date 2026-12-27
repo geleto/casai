@@ -163,28 +163,61 @@ console.log('Steps', totals, 'aggregate', multi.usage.totalTokens);
 // The OpenAI V4 adapter can normalize an absent split to the same values
 // as an explicit zero. Check the original presence locally on both paths.
 for (const stream of [false, true]) {
-  for (const explicit of [false, true]) {
-    const usage = { prompt_tokens: 5, completion_tokens: 3, total_tokens: 8 };
-    if (explicit) {
-      usage.prompt_tokens_details = { cached_tokens: 0 };
-      usage.completion_tokens_details = { reasoning_tokens: 0 };
-    }
+  async function readUsage(usage) {
     const model = chat({
       apiKey: 'fixture',
       fetch: async () => stream ? eventStream([chunk, { ...receipt, usage }]) :
         Response.json({ ...shared, usage, choices: [{ index: 0, message: answer, finish_reason: 'stop' }] }),
     });
     const args = { prompt: [{ role: 'user', content: [{ type: 'text', text: 'Hello' }] }] };
-    const result = stream ? (await Array.fromAsync((await model.doStream(args)).stream)).find(p => p.type === 'finish') :
-      await model.doGenerate(args);
-    const { inputTokens, outputTokens, raw } = result.usage;
+    if (!stream) return (await model.doGenerate(args)).usage;
+    const parts = await Array.fromAsync((await model.doStream(args)).stream);
+    return parts.find(part => part.type === 'finish').usage;
+  }
+  for (const explicit of [false, true]) {
+    const usage = { prompt_tokens: 5, completion_tokens: 3, total_tokens: 8 };
+    if (explicit) {
+      usage.prompt_tokens_details = { cached_tokens: 0 };
+      usage.completion_tokens_details = { reasoning_tokens: 0 };
+    }
+    const { inputTokens, outputTokens, raw } = await readUsage(usage);
     assert.deepEqual([inputTokens.total, outputTokens.total], [5, 3]);
     assert.deepEqual([inputTokens.cacheRead, outputTokens.reasoning], [0, 0]);
+    assert.deepEqual([inputTokens.noCache, outputTokens.text], [5, 3]);
     assert.equal(raw.prompt_tokens_details?.cached_tokens, explicit ? 0 : undefined);
     assert.equal(raw.completion_tokens_details?.reasoning_tokens, explicit ? 0 : undefined);
   }
+  // A total alone proves neither component. The adapter fills in both with 0.
+  const usage = await readUsage({ total_tokens: 8 });
+  assert.deepEqual([usage.inputTokens.total, usage.outputTokens.total], [0, 0]);
+  const observed = chatMeasurements(usage, { inputTokens: 1, outputTokens: 4 });
+  assert.deepEqual(observed.tokens, { coverage: 'reported', amount: 8 });
+  for (const key of ['inputTokens', 'outputTokens', 'credits']) assert.deepEqual(observed[key], { coverage: 'missing' });
+  assert.equal(chatMeasurements(usage, { tokens: 2 }).credits.amount, 16);
+
+  const partial = await readUsage({ completion_tokens: 3 });
+  assert.equal(chatMeasurements(partial, { outputTokens: 2 }).credits.amount, 6);
+  assert.deepEqual(chatMeasurements(partial, { tokens: 2 }).tokens, { coverage: 'missing' });
+  const split = await readUsage({ prompt_tokens: 5, completion_tokens: 3 });
+  assert.equal(chatMeasurements(split, { tokens: 2 }).credits.amount, 16);
+
+  // A contradictory zero is unsafe in either direction, even when present in raw usage.
+  for (const raw of [
+    { prompt_tokens: 5, completion_tokens: 3, total_tokens: 0 },
+    { prompt_tokens: 0, completion_tokens: 0, total_tokens: 8 },
+    { prompt_tokens: 5, total_tokens: 2 },
+  ]) {
+    const conflict = await readUsage(raw);
+    const priced = chatMeasurements(conflict, { tokens: 2 });
+    for (const key of ['tokens', 'inputTokens', 'outputTokens', 'credits']) {
+      assert.deepEqual(priced[key], { coverage: 'missing' });
+    }
+    assert.deepEqual(chatMeasurements(conflict, { inputTokens: 1, outputTokens: 4 }).credits, { coverage: 'missing' });
+    assert.equal(priced.requests.amount, 1);
+    assert.equal(chatMeasurements(conflict, { requests: 5 }).credits.amount, 5);
+  }
 }
-console.log('OpenAI generation and stream: missing splits and explicit zeros normalized identically.');
+console.log('OpenAI generation and stream: missing, partial and conflicting counts, verified total preserved.');
 
 // Test only text across an in-process JSON boundary. The server sees the SDK's
 // normalized finish part before forwarding it. Hold usage until the client reads text.
@@ -277,13 +310,14 @@ const retryModel = new MockLanguageModelV4({
   },
 });
 let streamAdmissions = 0;
+const earlyUsage = [];
 const wrappedStream = ai.wrapLanguageModel({
   model: retryModel,
   middleware: {
     specificationVersion: 'v4',
     wrapStream({ doStream }) {
       streamAdmissions++;
-      return doStream();
+      return observeStream(doStream, usage => earlyUsage.push(chatMeasurements(usage, { requests: 5 })));
     },
   },
 });
@@ -291,33 +325,38 @@ const retry = ai.streamText({ ...options, model: wrappedStream, onError() {} });
 const types = [];
 for await (const part of retry.fullStream) types.push(part.type);
 assert.equal(streamAdmissions, attempts);
+assert.equal(earlyUsage.length, attempts);
+assert.ok(earlyUsage.every(event => event.credits.amount === 5));
+assert.deepEqual(earlyUsage.map(event => event.tokens.amount), attempts === 1 ? [undefined] : [undefined, 8]);
 const observed = [attempts, types.includes('error'), types.includes('text-delta')];
 if (version('ai') === '7.0.183') assert.deepEqual(observed, [1, true, false]);
 if (version('ai') === '7.1.15') assert.deepEqual(observed, [2, false, true]);
 console.log('Stream error before output', { attempts, visibleError: observed[1], text: observed[2] });
 
-// A named call can lose the response after admission. A 502 alone would
-// invite a retry. Check the explicit override at both SDK retry boundaries.
-for (const failure of ['setup', 'first part']) {
+// A provider refusal after dispatch and an ambiguous gateway failure
+// must both stop a named call, including an error before the first delta.
+for (const [failure, statusCode] of [
+  ['setup', 429], ['first part', 429], ['setup', 502], ['first part', 502],
+]) {
   let calls = 0;
-  const unknown = new ai.APICallError({
-    message: 'Provider outcome unknown', url: 'https://example.invalid/', requestBodyValues: {},
-    statusCode: 502, isRetryable: false, responseHeaders: { 'retry-after-ms': '1' },
+  const namedFailure = new ai.APICallError({
+    message: 'Named model failed', url: 'https://example.invalid/', requestBodyValues: {},
+    statusCode, isRetryable: false, responseHeaders: { 'retry-after-ms': '1' },
   });
   const model = new MockLanguageModelV4({
     doStream: async () => {
       calls++;
-      if (failure === 'setup') throw unknown;
-      return { stream: ReadableStream.from([{ type: 'error', error: unknown }]) };
+      if (failure === 'setup') throw namedFailure;
+      return { stream: ReadableStream.from([{ type: 'error', error: namedFailure }]) };
     },
   });
   const result = ai.streamText({ ...options, model, onError() {} });
   const parts = await Array.fromAsync(result.fullStream);
   assert.equal(calls, 1);
-  assert.ok(parts.some(part => part.type === 'error' && part.error === unknown));
+  assert.ok(parts.some(part => part.type === 'error' && part.error === namedFailure));
   assert.ok(!parts.some(part => part.type === 'text-delta'));
 }
-console.log('Unknown outcome at setup or first part, one attempt each');
+console.log('Provider refusal or unknown outcome at setup or first part, one attempt each.');
 
 // Simulate the error after a local denial or a validated HTTP refusal.
 // An earlier retryable failure can change which error reaches the caller.
@@ -325,7 +364,10 @@ for (const priorRetry of [false, true]) {
   for (const stage of ['generation', 'stream setup', 'first part']) {
     const refusal = Object.assign(new Error('Quota exceeded'), {
       name: 'QuotaExceededError', code: 'quota_exceeded', isRetryable: false,
-      blocked: [{ metric: 'requests', required: 1, resetsAt: '2026-12-24T00:00:00.000Z' }],
+      blocked: [
+        { metric: 'requests', required: 1, resetsAt: '2026-12-24T00:00:00.000Z' },
+        { metric: 'credits', required: 100, resetsAt: '2026-12-24T00:00:00.000Z' },
+      ],
     });
     let calls = 0;
     const run = async () => {
@@ -336,7 +378,11 @@ for (const priorRetry of [false, true]) {
     };
     const model = new MockLanguageModelV4({ doGenerate: run, doStream: run });
     const args = { ...options, model, maxRetries: 2 };
-    const check = e => (e.lastError ?? e) === refusal;
+    const check = error => {
+      const cause = error.lastError ?? error;
+      assert.equal(cause.blocked.find(entry => entry.metric === 'credits').required, 100);
+      return cause === refusal;
+    };
     if (stage === 'generation') {
       await assert.rejects(ai.generateText(args), check);
     } else {
@@ -436,11 +482,89 @@ for (const stage of ['generation', 'stream setup', 'stream finish']) {
 }
 console.log('Lost accounting acknowledgement: retrying only the write preserved one dispatch and one record.');
 
+// The fixture knows the original receipt is OpenAI Chat. Other adapters
+// need their own evidence of field presence before relying on zeroes.
+function chatMeasurements(usage, rates) {
+  const count = n => Number.isSafeInteger(n) && n >= 0 ? n : undefined;
+  const raw = usage?.raw;
+  const input = count(raw?.prompt_tokens);
+  const output = count(raw?.completion_tokens);
+  const both = input !== undefined && output !== undefined;
+  const total = count(raw?.total_tokens) ?? (both ? count(input + output) : undefined);
+  const partial = input ?? output;
+  const conflict = total !== undefined && (both ? input + output !== total : partial !== undefined && partial > total);
+  const amounts = {
+    requests: 1,
+    inputTokens: conflict ? undefined : input,
+    outputTokens: conflict ? undefined : output,
+    tokens: conflict ? undefined : total,
+  };
+  if (rates) {
+    let credits = 0;
+    for (const [unit, rate] of Object.entries(rates)) {
+      if (!rate) continue;
+      if (amounts[unit] === undefined) { credits = undefined; break; }
+      credits += amounts[unit] * rate;
+    }
+    amounts.credits = count(credits);
+  }
+  return Object.fromEntries(Object.entries(amounts).map(([metric, amount]) => [
+    metric, amount === undefined ? { coverage: 'missing' } : { coverage: 'reported', amount },
+  ]));
+}
+
+// One observation per registered model attempt. Forward only what the caller
+// reads. The SDK can retry setup or cancel the reader before a finish part.
+async function observeStream(doStream, report) {
+  let completion;
+  const finalize = usage => completion ??= Promise.resolve().then(() => report(usage));
+  try {
+    const result = await doStream();
+    const reader = result.stream.getReader();
+    let cancelled = false;
+    const stream = new ReadableStream({
+      async pull(controller) {
+        try {
+          const { value, done } = await reader.read();
+          if (cancelled) return;
+          if (done) {
+            await finalize();
+            if (!cancelled) {
+              reader.releaseLock();
+              controller.close();
+            }
+            return;
+          }
+          if (value.type === 'finish') await finalize(value.usage);
+          if (!cancelled) controller.enqueue(value);
+        } catch (error) {
+          if (cancelled) return;
+          await finalize();
+          if (!cancelled) {
+            reader.releaseLock();
+            controller.error(error);
+          }
+        }
+      },
+      async cancel(reason) {
+        cancelled = true;
+        try { await Promise.all([reader.cancel(reason), finalize()]); }
+        finally { reader.releaseLock(); }
+      },
+    }, { highWaterMark: 0 });
+    return { ...result, stream };
+  } catch (error) {
+    await finalize();
+    throw error;
+  }
+}
+
 // Proposed onUsage observer at the V4 model boundary. Use the same caller
 // with and without a simulated allowance. These are local middleware checks.
 const tokenRates = { inputTokens: 1, outputTokens: 4 };
 for (const [limited, creditsScale] of [
   [false, undefined], [true, undefined], [false, tokenRates], [true, tokenRates],
+  [false, { requests: 5 }], [true, { requests: 5 }],
 ]) {
   for (const kind of ['generate', 'stream', 'missing', 'zero', 'provider failure', 'denied']) {
     if (!limited && kind === 'denied') continue;
@@ -485,32 +609,11 @@ for (const [limited, creditsScale] of [
             return result;
           } finally { await report(result?.usage); }
         },
-        async wrapStream({ doStream }) {
-          const result = await doStream();
-          return { ...result, stream: result.stream.pipeThrough(new TransformStream({
-            async transform(part, controller) {
-              if (part.type === 'finish') await report(part.usage);
-              controller.enqueue(part);
-            },
-          })) };
-        },
+        wrapStream: ({ doStream }) => observeStream(doStream, report),
       },
     });
     async function report(usage) {
-      const measurement = amount => amount == null ? { coverage: 'missing' } : { coverage: 'reported', amount };
-      const input = usage?.inputTokens?.total;
-      const output = usage?.outputTokens?.total;
-      const complete = input != null && output != null;
-      const measurements = {
-        requests: measurement(1),
-        inputTokens: measurement(input),
-        outputTokens: measurement(output),
-        tokens: measurement(complete ? input + output : undefined),
-      };
-      if (creditsScale) {
-        measurements.credits = measurement(complete ?
-          input * creditsScale.inputTokens + output * creditsScale.outputTokens : undefined);
-      }
+      const measurements = chatMeasurements(usage, creditsScale);
       try { await onUsage(identity, { measurements }); } catch { /* observer only */ }
     }
     if (kind === 'denied') {
@@ -540,20 +643,114 @@ for (const [limited, creditsScale] of [
     const missing = kind === 'missing' || kind === 'provider failure';
     const zero = kind === 'zero';
     const expected = { requests: 1, inputTokens: 5, outputTokens: 3, tokens: 8 };
-    if (creditsScale) expected.credits = 17;
+    if (creditsScale) expected.credits = creditsScale.requests ?? 17;
     const { measurements } = seen[0].event;
     assert.equal('credits' in measurements, Boolean(creditsScale));
     for (const [metric, amount] of Object.entries(expected)) {
-      if (metric !== 'requests' && missing) {
+      const fixed = metric === 'requests' || (metric === 'credits' && creditsScale?.requests);
+      if (!fixed && missing) {
         assert.deepEqual(measurements[metric], { coverage: 'missing' });
       } else {
-        const actual = zero && metric !== 'requests' ? 0 : amount;
+        const actual = zero && !fixed ? 0 : amount;
         assert.deepEqual(measurements[metric], { coverage: 'reported', amount: actual });
       }
     }
   }
 }
 console.log('Consumption observer with and without limits and credit rates preserved counts, results and failures.');
+
+// Exercise a retry through the SDK and the reader's independent exit paths.
+for (const kind of ['retry', 'setup', 'error', 'eof', 'cancel', 'abort', 'cancel at finish']) {
+  const events = [];
+  let calls = 0, cancels = 0;
+  const controller = new AbortController();
+  const failure = new Error(kind);
+  const observed = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  async function waitForUsage() {
+    const timeout = setTimeout(() => observed.reject(new Error('Missing observation for ' + kind)), 5000);
+    try { await observed.promise; } finally { clearTimeout(timeout); }
+  }
+  const provider = kind === 'retry' ? chat({
+    apiKey: 'fixture',
+    fetch: async () => ++calls === 1 ?
+      Response.json({ error: { message: 'busy', type: 'rate_limit_error' } },
+        { status: 429, headers: { 'retry-after-ms': '1' } }) : eventStream([chunk, receipt]),
+  }) : new MockLanguageModelV4({
+    doStream() {
+      calls++;
+      if (kind === 'setup') throw failure;
+      return { stream: new ReadableStream({
+        start(sink) {
+          sink.enqueue({ type: 'text-start', id: '1' });
+          sink.enqueue({ type: 'text-delta', id: '1', delta: 'yes' });
+          if (kind === 'eof') sink.close();
+          if (kind === 'error') sink.error(failure);
+          if (kind === 'cancel at finish') sink.enqueue({ type: 'finish', usage: { raw: tokens } });
+        },
+        cancel() { cancels++; },
+      }) };
+    },
+  });
+  const model = ai.wrapLanguageModel({
+    model: provider,
+    middleware: {
+      specificationVersion: 'v4',
+      wrapStream: ({ doStream }) => observeStream(doStream, usage => {
+        events.push(chatMeasurements(usage, { requests: 5 }));
+        observed.resolve();
+        if (kind === 'cancel at finish') return release.promise;
+      }),
+    },
+  });
+  if (kind === 'abort' || kind === 'retry') {
+    const result = ai.streamText({ ...options, model, abortSignal: controller.signal, onError() {} });
+    const types = [];
+    for await (const part of result.fullStream) {
+      types.push(part.type);
+      if (kind === 'abort' && part.type === 'text-delta') controller.abort();
+    }
+    assert.ok(types.includes('text-delta'));
+    assert.ok(types.includes(kind === 'abort' ? 'abort' : 'finish'));
+  } else if (kind === 'setup') {
+    await assert.rejects(model.doStream({ prompt: [] }), error => error === failure);
+  } else {
+    const { stream } = await model.doStream({ prompt: [] });
+    if (kind === 'cancel' || kind === 'cancel at finish') {
+      const reader = stream.getReader();
+      await reader.read();
+      assert.equal((await reader.read()).value.delta, 'yes');
+      assert.equal(events.length, 0);
+      if (kind === 'cancel at finish') {
+        const last = reader.read();
+        await waitForUsage();
+        const stop = reader.cancel();
+        assert.equal(cancels, 1, 'a pending observer must not delay upstream cancellation');
+        release.resolve();
+        await stop;
+        assert.equal((await last).done, true);
+      } else {
+        await reader.cancel();
+      }
+    } else if (kind === 'error') {
+      await assert.rejects(Array.fromAsync(stream), error => error === failure);
+    } else {
+      assert.equal((await Array.fromAsync(stream)).length, 2);
+    }
+  }
+  await waitForUsage();
+  assert.equal(calls, kind === 'retry' ? 2 : 1);
+  assert.equal(events.length, calls);
+  assert.equal(cancels, Number(kind === 'cancel' || kind === 'abort' || kind === 'cancel at finish'));
+  if (kind === 'cancel at finish') assert.equal(events[0].tokens.amount, 8);
+  else assert.deepEqual(events[0].tokens, { coverage: 'missing' });
+  if (kind === 'retry') assert.equal(events[1].tokens.amount, 8);
+  for (const event of events) {
+    assert.equal(event.requests.amount, 1);
+    assert.deepEqual(event.credits, { coverage: 'reported', amount: 5 });
+  }
+}
+console.log('Stream retry, setup failure, read failure, EOF, cancellation and abort reported once per attempt.');
 
 // Check units and which layer can see usage on non-text operations.
 const embeddings = new MockEmbeddingModelV4({
