@@ -164,14 +164,7 @@ async function measure(kind, form) {
       if (!blob && source.locked) throw Error('Finished upload stayed locked');
       if (!repetitions) { await storeFile(name + '.' + kind, file); file = undefined; }
       repetitions++;
-      if (name === 'profile-wav-blob' && repetitions % 10 === 0) {
-        await stage('rss after ' + repetitions);
-        if (repetitions === 80) {
-          await new Promise(resolve => setTimeout(resolve, 12000));
-          await stage('rss after idle');
-        }
-      }
-    } while (repetitions < (name === 'profile-wav-blob' ? 80 : 2) || (performance.now() - start < 5000 && repetitions < 20));
+    } while (repetitions < 2 || (performance.now() - start < 5000 && repetitions < 20));
   } finally { clearInterval(timer); await stage('end ' + name); }
   if (requests !== repetitions || !timerTicks) throw Error('Dispatch count or page timer failed');
   return { sourceBytes, outputBytes: bytes, repetitions, requests, timerTicks, elapsedMs: Math.round(performance.now() - start) };

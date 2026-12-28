@@ -1,12 +1,43 @@
-﻿name: Phase 6 offline verification
+name: Phase 6 offline verification
 on:
   push:
     branches: ['ci/native-audio/phase6-verify-c3d5fe4-20261227']
-    paths: ['.github/workflows/phase6-offline.yml', 'tests/fixtures/*-mutations.cjs', 'tests/fixtures/phase2-production-editor.cjs','tests/fixtures/phase2-production-types.cjs']
+    paths: ['.github/workflows/phase6-offline.yml']
 permissions:
   contents: read
 jobs:
   faults:
+    runs-on: windows-2025
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.14.1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: npm ci --no-audit --no-fund
+      - name: Prepare independent FFmpeg
+        shell: bash
+        run: |
+          python -m pip install imageio-ffmpeg==0.8.1
+          python -c "import imageio_ffmpeg as f; print('CASAI_REVIEW_FFMPEG=' + f.get_ffmpeg_exe())" >> "$GITHUB_ENV"
+      - run: node scripts/build-audio-workers.mjs --check
+      - run: node tests/fixtures/pcm-worker-mutations.cjs
+      - name: Install native test peer
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p .cache/native-install
+          echo '{"name":"p6-native","private":true,"version":"1.0.0"}' > .cache/native-install/package.json
+          (cd .cache/native-install && npm install --save-exact --no-fund --no-audit node-av@npm:node-av-lgpl@7.1.0)
+          node -e "require('node:fs').symlinkSync(require('node:path').resolve('.cache/native-install/node_modules/node-av'), 'node_modules/node-av', 'junction')"
+      - run: npm run test:native:mutations
+        if: always()
+  public:
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     steps:
@@ -17,34 +48,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24.14.1
+      - run: sha256sum package-lock.json
       - run: npm ci --no-audit --no-fund
-      - name: Probe system Chrome recording directly without Casai
-        run: |
-          node --input-type=module <<'JS'
-          import { chromium } from 'playwright';
-          const browser=await chromium.launch({channel:'chrome'});
-          try {
-            const page=await browser.newPage();
-            console.log(browser.version(), await page.evaluate(() => {
-              const audio = new AudioContext({ sampleRate: 48000 });
-              const sink = audio.createMediaStreamDestination();
-              return ['audio/webm;codecs=opus', 'audio/mp4;codecs=mp4a.40.2'].map(mimeType => {
-                const support = MediaRecorder.isTypeSupported(mimeType);
-                try { return [mimeType, support, new MediaRecorder(sink.stream,{mimeType,audioBitsPerSecond:128000}).mimeType] }
-                catch (e) { return [mimeType,support,e.name,e.message] }
-              });
-            }));
-          } finally { await browser.close() }
-          JS
-      - name: Test the approved minimum peer without changing the tracked installation files
-        run: |
-          npm install --no-save --no-audit --no-fund --ignore-scripts zod@4.6.6
-          node -p "require('zod/package.json').version"
-          git diff --exit-code -- package.json package-lock.json
-      - run: node scripts/build-audio-workers.mjs --check
-      - run: node --test tests/fixtures/check-workflow.test.mjs
+      - run: npm run check
       - run: node tests/fixtures/phase2-production-mutations.cjs
+        if: always()
       - run: npm run test:component-mutations
         if: always()
-      - run: npm run lint:files -- tests/fixtures/phase2-production-mutations.cjs
+      - run: node tests/fixtures/phase2-production-editor.cjs
+        if: always()
+      - run: node tests/fixtures/phase2-production-types.cjs "^(Audio |Headerless |Input composition|Selected )"
         if: always()

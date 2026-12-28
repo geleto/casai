@@ -16,7 +16,7 @@ on:
       - 'tests/fixtures/**'
   push:
     branches: ['ci/native-audio/phase6-verify-c3d5fe4-20261227']
-    paths: ['tests/fixtures/browser-media-contracts.test.mjs']
+    paths: *audio-paths
 permissions:
   contents: read
 jobs:
@@ -26,6 +26,8 @@ jobs:
       matrix:
         include:
           - browser: chrome
+            os: windows-2025
+          - browser: msedge
             os: windows-2025
           - browser: firefox
             os: ubuntu-24.04
@@ -46,7 +48,7 @@ jobs:
           python-version: '3.13'
       - run: npm ci --no-audit --no-fund
       - if: matrix.browser == 'firefox'
-        run: npx playwright install --with-deps firefox
+        run: npx playwright install --with-deps firefox chromium
       # On headless Linux, Firefox needs an audio sink for the Web Audio clock to advance.
       - name: Start an audio sink for Firefox
         if: matrix.browser == 'firefox'
@@ -66,5 +68,4 @@ jobs:
       - run: npm run test:media:browser
       - if: matrix.browser == 'chrome'
         run: npm run test:media:mutations
-      - if: matrix.browser == 'chrome'
-        run: npm run test:package
+      - run: npm run test:package

@@ -189,7 +189,7 @@
 		"typescript": "npm:@typescript/typescript6@^6.0.2",
 		"typescript-eslint": "^8.71.1",
 		"vscode-jsonrpc": "^10.0.0",
-		"zod": "4.6.5"
+		"zod": "4.6.6"
 	},
 	"engines": {
 		"node": ">=24",
@@ -203,7 +203,7 @@
 	"peerDependencies": {
 		"ai": "^7.0.183",
 		"node-av": "^7.1.0",
-		"zod": "^4.6.5"
+		"zod": "^4.6.6"
 	},
 	"peerDependenciesMeta": {
 		"node-av": {
@@ -211,6 +211,8 @@
 		}
 	},
 	"overrides": {
+		"glob@^13": "^14.0.6",
+		"minimatch@^10": "^11.0.8",
 		"mocha": {
 			"diff": "^9.0.0",
 			"serialize-javascript": "^7.1.2"

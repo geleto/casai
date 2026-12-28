@@ -2,8 +2,7 @@ name: Native audio release
 on:
   workflow_dispatch:
   push:
-    branches: ['ci/native-audio/phase6-verify-c3d5fe4-20261227']
-    paths: ['.github/workflows/native-audio.yml', 'tests/fixtures/phase6-ab-evaluation.mjs']
+    branches: ['ci/native-audio/**']
 permissions:
   contents: read
 jobs:
@@ -15,7 +14,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { target: win32-x64-msvc, runner: windows-2025 }
           - { target: win32-arm64-msvc, runner: windows-11-arm }
+          - { target: darwin-x64, runner: macos-15-intel }
+          - { target: darwin-arm64, runner: macos-26 }
+          - { target: linux-x64, runner: ubuntu-24.04 }
+          - { target: linux-arm64, runner: ubuntu-24.04-arm }
+          - { target: linux-x64-musl, runner: ubuntu-24.04 }
+          - { target: linux-arm64-musl, runner: ubuntu-24.04-arm }
     env:
       CASAI_REVIEW_NATIVE_TARGET: ${{ matrix.target }}
     steps:
