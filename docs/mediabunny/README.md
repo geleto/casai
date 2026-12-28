@@ -1,10 +1,10 @@
 # Mediabunny 1.66.8 reports
 
-**Six drafts remain unsubmitted.** Start with 04, 02, 05 and 03. Then file 06 and check whether the maintainer wants 07 tracked separately. Reviewed December 22, 2026.
+**Seven drafts remain unsubmitted.** Six cover media behavior. Start with 04, 02, 05 and 03, then 06. Check whether the maintainer wants 07 tracked separately. The new [WebCodecs type report](11-webcodecs-types/README.md) concerns package declarations. Updated December 28, 2026.
 
 ## Drafts
 
-Check the [open issues](https://github.com/Vanilagy/mediabunny/issues) and [latest release](https://github.com/Vanilagy/mediabunny/releases/latest) before filing. Use the heading as the title, paste the rest into the description and attach that draft’s ZIP. Each ZIP runs offline with 1.66.8. Keep the [required AI disclosure](https://github.com/Vanilagy/mediabunny/blob/main/CONTRIBUTING.md#ai-use).
+Check the [open issues](https://github.com/Vanilagy/mediabunny/issues) and [latest release](https://github.com/Vanilagy/mediabunny/releases/latest) before filing. Use the heading as the title, paste the rest into the description and attach that draft’s ZIP. The media examples run offline with 1.66.8. For 11, install the locked dependencies first. Keep the [required AI disclosure](https://github.com/Vanilagy/mediabunny/blob/main/CONTRIBUTING.md#ai-use).
 
 | Draft | What the reviewer can verify | Run with | Attach |
 | --- | --- | --- | --- |
@@ -14,6 +14,7 @@ Check the [open issues](https://github.com/Vanilagy/mediabunny/issues) and [late
 | [03 WebM start delay](03-webm-codec-delay/README.md) | Rounding `CodecDelay` during a copy costs 24 samples at the start. The file has no end padding. | Node and FFmpeg | [webm-codec-delay.zip](03-webm-codec-delay/webm-codec-delay.zip) |
 | [06 Ogg Opus decoding](06-ogg-opus-end/README.md) | The same Opus packets have two valid endpoints. The sink ignores the shorter one. [PR #535](https://github.com/Vanilagy/mediabunny/pull/535) closed without merging. | Chrome | [ogg-opus-end.zip](06-ogg-opus-end/ogg-opus-end.zip) |
 | [07 WebM Opus copying](07-webm-discard-padding/README.md) | The copy keeps `BlockDuration` but drops `DiscardPadding`. Firefox plays 648 extra frames only for the trimmed input. | Firefox | [webm-discard-padding.zip](07-webm-discard-padding/webm-discard-padding.zip) |
+| [11 WebCodecs declarations](11-webcodecs-types/README.md) | Five DOM type conflicts disappear with `@types/dom-webcodecs@0.1.19`. The published package and Casai’s pinned revision use 0.1.13. The [fork fix](https://github.com/geleto/mediabunny/commit/4e35f5a3102e741773f8578533edf4911e9c4482) requires TypeScript 5.8 or later. The fork is still awaiting npm publication. | TypeScript | [webcodecs-types.zip](11-webcodecs-types/webcodecs-types.zip) |
 
 The maintainer [acknowledged end trimming in #447](https://github.com/Vanilagy/mediabunny/issues/447#issuecomment-6473974590) and [#676](https://github.com/Vanilagy/mediabunny/issues/676#issuecomment-7134447818). The first is closed and the second concerns AAC encoding. If a maintainer groups 06 and 07 under one issue, add the other reproduction there instead of opening another issue.
 
@@ -21,7 +22,8 @@ The maintainer [acknowledged end trimming in #447](https://github.com/Vanilagy/m
 
 - **Submitted · 01 Live WebM** — [Mediabunny #736](https://github.com/Vanilagy/mediabunny/issues/736) is open. It includes the [Chrome example](01-chrome-webm/chrome-webm.zip) and microphone results. No separate Android report.
 - **Already reported · 08 MP3** — [Mediabunny #463](https://github.com/Vanilagy/mediabunny/issues/463) already has [three samples](https://github.com/Vanilagy/mediabunny/issues/463#issuecomment-5586850341) and [confirmation that end padding remains](https://github.com/Vanilagy/mediabunny/issues/463#issuecomment-6502281997). No comment needed. Keep the [one-second check](08-mp3-padding/README.md) for a future release.
-- **Submitted · Chrome AAC** — [Chromium #598288626](https://issues.chromium.org/issues/598288626) covers the browser decoder. The PCM example in 02 reproduces in Node without a browser decoder.
+- **Submitted · Chrome AAC timestamps** — [Chromium #598288626](https://issues.chromium.org/issues/598288626) covers a missing timestamp gap after a pause. The PCM example in 02 reproduces in Node without a browser decoder.
+- **Unsubmitted · Firefox AAC samples** — The [Firefox draft](../firefox/01-aac-first-block/README.md) and [standalone ZIP](../firefox/01-aac-first-block/first-block.zip) show a waveform error in the first packet on Windows, without a pause or a container. It needs a separate Mozilla review.
 
 ## Local checks only
 

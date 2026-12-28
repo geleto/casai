@@ -1,5 +1,7 @@
 # AI SDK audio streaming bug reports
 
+**Current reproductions** · See [AI SDK 7.1.21 reports](ai-sdk/README.md) for independent examples and ZIPs. The read-ahead example below now passes. The other four still reproduce on the published SDK in their respective environments.
+
 These reports use the public AI SDK directly. They require no Casai installation, credentials, network requests to a model, or changes to an SDK checkout. The observed versions were `ai@7.0.183`, `@ai-sdk/provider@4.0.39`, and `@ai-sdk/provider-utils@5.0.85` on Windows with Node 24.14.1. The original browser comparison used Chromium 149.0.7827.55. The standalone cancellation example also reproduced on Chrome 158.0.8127.89. The examples below have been run on Node 24.14.1. The fourth example also ran on Chrome 158.0.8127.89.
 
 In an empty directory, install the tested dependencies with `npm install --save-exact ai@7.0.183 @ai-sdk/provider@4.0.39 @ai-sdk/provider-utils@5.0.85`. Save each example in its own file.

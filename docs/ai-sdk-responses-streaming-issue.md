@@ -1,5 +1,7 @@
 # OpenAI Responses streaming returns commentary in `elementStream` and rejects the final answer
 
+**December 28, 2026** · The [standalone 7.1.21 example](ai-sdk/08-responses-commentary/README.md) uses `@ai-sdk/openai@4.0.145`. The ZIP includes the answer-only control and the failing commentary case. The earlier comparison follows.
+
 `streamText` with `Output.array` can emit a valid draft element that an application acts on before the answer arrives. This happens when the Responses API returns two assistant messages in one request and both contain JSON that matches the schema.
 
 ## Observed and expected behavior

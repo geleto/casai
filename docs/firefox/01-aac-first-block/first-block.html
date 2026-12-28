@@ -1,0 +1,59 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>First AAC block in AudioDecoder</title>
+<h1>First AAC block in AudioDecoder</h1>
+<p>Select first.aac and reference.s16le together. The files stay on this page.</p>
+<input id="files" type="file" multiple>
+<pre id="result"></pre>
+<script>
+const output = document.querySelector('#result');
+async function check(files) {
+  const packet = files.find(file => file.name === 'first.aac');
+  const pcm = files.find(file => file.name === 'reference.s16le');
+  if (packet?.size !== 349 || pcm?.size !== 2048) throw Error('Select both supplied files.');
+  const bytes = new Uint8Array(await packet.arrayBuffer());
+  const reference = new DataView(await pcm.arrayBuffer());
+  const decoded = [];
+  let failure;
+  const decoder = new AudioDecoder({
+    output(frame) {
+      try {
+        if (frame.numberOfFrames !== 1024 || frame.numberOfChannels !== 2 || frame.sampleRate !== 48000) {
+          throw Error('Unexpected AAC layout');
+        }
+        const [left, right] = [0, 1].map(planeIndex => {
+          const channel = new Float32Array(1024);
+          frame.copyTo(channel, { planeIndex, format: 'f32-planar' });
+          return channel;
+        });
+        for (let i = 0; i < 1024; ++i) {
+          decoded.push(Math.max(-32768, Math.min(32767, Math.round((left[i] + right[i]) * 16384))));
+        }
+      } catch (error) { failure = error; }
+      finally { frame.close(); }
+    },
+    error(error) { failure = error; },
+  });
+  try {
+    // The two bytes are the original AudioSpecificConfig. Skip only the seven-byte ADTS header.
+    decoder.configure({ codec: 'mp4a.40.2', sampleRate: 48000, numberOfChannels: 2, description: Uint8Array.of(0x11, 0x90) });
+    decoder.decode(new EncodedAudioChunk({ type: 'key', timestamp: 0, data: bytes.subarray(7) }));
+    await decoder.flush();
+  } finally {
+    if (decoder.state !== 'closed') decoder.close();
+  }
+  if (failure) throw failure;
+  if (decoded.length !== 1024) throw Error('Expected one 1,024-frame block.');
+  const differences = decoded.map((value, i) => Math.abs(value - reference.getInt16(2 * i, true)));
+  const peak = Math.max(...differences);
+  const lines = [
+    'Sample 488     Browser ' + decoded[488] + '     FFmpeg ' + reference.getInt16(976, true),
+    'Largest difference ' + peak + (peak ? ' at sample ' + differences.indexOf(peak) : ''),
+    'Samples differing by more than 16 units ' + differences.filter(x => x > 16).length,
+  ];
+  output.textContent = lines.join('\n');
+}
+document.querySelector('#files').onchange = event => {
+  check(Array.from(event.target.files)).catch(error => { output.textContent = String(error); });
+};
+</script>
