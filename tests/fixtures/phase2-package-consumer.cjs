@@ -105,10 +105,11 @@ async function checkPackage() {
   assert.equal(installed.dependencies.typescript, undefined);
   assert.equal(installed.dependencies['ts-node'], undefined);
   assert.equal(installed.dependencies.zod, undefined);
-  assert.equal(installed.peerDependencies.ai, '^7.0.183');
+  assert.equal(installed.peerDependencies.ai, '7.0.183');
+  assert.equal(lock.packages['node_modules/ai'].version, installed.peerDependencies.ai);
   assert.equal(installed.dependencies['cascada-engine'], '^0.7.0');
-  assert.equal(installed.peerDependencies.zod, '^4.6.5');
-  assert.equal(installed.dependencies['@ai-sdk/provider-utils'], '^5.0.85');
+  assert.equal(installed.peerDependencies.zod, '^4.6.6');
+  assert.equal(installed.dependencies['@ai-sdk/provider-utils'], '5.0.85');
   console.log(npm(['ls', 'casai', 'cascada-engine', 'ai', 'zod', '@ai-sdk/provider-utils']));
   // A second physical package exercises runtime identity and independent declarations.
   fs.cpSync(path.join(temporary, 'node_modules/casai'), path.join(temporary, 'casai-copy'), { recursive: true });
@@ -288,11 +289,13 @@ create.LLMAgent({ model: 'test', prompt: 'ready' }, { config: validSelection });
   fs.writeFileSync(path.join(isolated, 'package.json'), '{"type":"module"}');
   const compiler = path.join(temporary, 'node_modules/@typescript/native/bin/tsc');
   const library = `
-import { create, z } from 'casai';
+import { create, z, type LLMAgentConfig } from 'casai';
 export const fragment = create.Config.withFunction({ inputSchema: z.object({ value: z.string() }), input: ({ value }) => value });
+export const agentFromSettings = (config: LLMAgentConfig) => create.LLMAgent(config);
+export const textAgentFromSettings = (config: LLMAgentConfig) => create.LLMAgent.withText(config);
 `;
   const downstream = `
-import { fragment } from './out/library.js';
+import { agentFromSettings, textAgentFromSettings, fragment } from './out/library.js';
 import { create } from 'casai';
 import type { ComponentConfig, ComponentKind, PromptType, FilePayload, GenerateTextResult, StreamTextResult } from 'casai';
 import type { FilePayload as FromJS } from 'casai/dist/types/result.js';
@@ -303,6 +306,11 @@ declare const file: FilePayload;
 const files: [FromJS, FromDTS] = [file, file];
 declare const model: Config<'Embedder', 'text'>['model'];
 void create.Embedder({ model }, fragment)({ value: 'hello' });
+const agent = agentFromSettings({ model: 'test' });
+void agent('hello');
+void textAgentFromSettings({ model: 'test' }).run({ prompt: 'hello' });
+// @ts-expect-error A broad configuration does not guarantee a configured prompt.
+agent();
 create.LLMAgent.asTool({ model: 'test', prompt: 'ready', prepareCall: request => request });
 // @ts-expect-error The request must retain its normalized messages.
 create.LLMAgent.asTool({ model: 'test', prompt: 'ready', prepareCall: () => ({ model: 'test' }) });
@@ -314,7 +322,7 @@ void streamed.messageHistory;
 const defaultText = (value: GenerateTextResult) => value.output satisfies string;
 const oldSlot = (value: GenerateTextResult<{}, typeof custom>) => value.output satisfies string;
 `;
-  for (const directory of [temporary, isolated]) {
+  function checkLibrary(directory) {
     fs.writeFileSync(path.join(directory, 'library.ts'), library);
     fs.writeFileSync(path.join(directory, 'app.ts'), downstream);
     for (const source of [false, true]) for (const exact of [false, true]) {
@@ -323,6 +331,9 @@ const oldSlot = (value: GenerateTextResult<{}, typeof custom>) => value.output s
       run(process.execPath, [...args, '--declaration', '--emitDeclarationOnly', '--outDir', 'out', 'library.ts'], directory);
       run(process.execPath, [...args, '--noEmit', 'app.ts'], directory);
     }
+  }
+  for (const directory of [temporary, isolated]) {
+    checkLibrary(directory);
     for (const flags of [[], ['--conditions=casai-source']]) {
       run(process.execPath, [...flags, '--input-type=module', '-e',
         "import assert from 'node:assert/strict'; await assert.rejects(import('casai/dist/types/result.js'), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' });"], directory);
@@ -340,6 +351,9 @@ const oldSlot = (value: GenerateTextResult<{}, typeof custom>) => value.output s
   npm(['install', '--ignore-scripts', '--no-audit', '--no-fund', 'ai@7.0.183', '@ai-sdk/openai@4.0.121', '@ai-sdk/provider-utils@5.0.82']);
   fs.copyFileSync(path.join(workspace, 'tests/fixtures/audio-mime-consumer.mjs'), path.join(temporary, 'audio-mime-consumer.mjs'));
   console.log(run(process.execPath, ['audio-mime-consumer.mjs']));
+  // The shared installation can hide SDK-private names in inferred declarations.
+  checkLibrary(temporary);
+  console.log('Split SDK declaration export and downstream consumption passed in both optional modes.');
   const missingNative = path.join(temporary, 'node_modules/node-av');
   assert.ok(!fs.existsSync(missingNative), 'The optional native peer must not be installed by default.');
   console.log(run(process.execPath, [path.join(workspace, 'tests/fixtures/phase6-node-bundles.mjs'), '--dist']));

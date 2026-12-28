@@ -5,7 +5,6 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const workspace = path.resolve(__dirname, '../..');
 const filter = new RegExp(process.argv[2] ?? '');
-const temporary = fs.mkdtempSync(path.join(workspace, '.phase2-production-mutations-'));
 const runtimeFiles = ['tests/Phase6Audio.unit.test.ts', 'tests/Resume.unit.test.ts', 'tests/fixtures/approval-history.ts', 'tests/fixtures/openai-mcp.ts', 'tests/Phase2.integration.test.ts', 'tests/ToolLifecycle.unit.test.ts', 'tests/Registry.unit.test.ts', 'tests/FactoryInference.test.ts', 'tests/cascada.ts',
   'tests/ComponentCalls.unit.test.ts', 'tests/ImageGenerator.unit.test.ts', 'tests/StructuredSources.unit.test.ts', 'tests/VoiceAgentBackend.unit.test.ts',
   'tests/SchemaIdentity.unit.test.ts', 'tests/ComponentInterop.unit.test.ts', 'tests/LLMCalls.unit.test.ts', 'tests/LLMSurface.unit.test.ts', 'tests/ReviewCorrections.unit.test.ts', 'tests/Streams.unit.test.ts', 'tests/SchemaPreparation.unit.test.ts',
@@ -24,30 +23,21 @@ function mocha(pattern, expected, label = pattern) {
     '--node-option', 'conditions=casai-source', '--timeout', '10000', '--reporter', 'dot', '--fail-zero',
     ...runtimeFiles.filter(file => file.endsWith('.test.ts')), '--grep', pattern], expected, label);
 }
-try {
-  fs.cpSync(path.join(workspace, 'src'), path.join(temporary, 'src'), { recursive: true });
-  for (const file of runtimeFiles) {
-    fs.mkdirSync(path.dirname(path.join(temporary, file)), { recursive: true });
-    fs.copyFileSync(path.join(workspace, file), path.join(temporary, file));
-  }
-  fs.writeFileSync(path.join(temporary, 'package.json'), JSON.stringify({
-    name: 'casai', type: 'module', exports: { '.': { 'casai-source': './src/index.ts', default: './src/index.ts' } },
-    imports: JSON.parse(fs.readFileSync(path.join(workspace, 'package.json'), 'utf8')).imports,
-  }));
-  const mutations = [
+function productionMutations() {
+  return [
     ['Audio finite raw chunk bound', 'offset + 9600', 'offset + 65536',
-      'preserves finite raw bytes in bounded frame-aligned chunks', 'src/audio.ts'],
-    ['Audio stream source role', ' && !(value instanceof ReadableStream)', '',
-      'preserves finite raw bytes in bounded frame-aligned chunks', 'src/runtime/execution.ts'],
+      'bounds finite raw byte chunks and preserves chunks from caller streams', 'src/audio/supplied.ts'],
+    ['Audio stream source role', 'return isRecord(value)', 'return isWebStream(value) || isRecord(value)',
+      'bounds finite raw byte chunks and preserves chunks from caller streams', 'src/runtime/execution.ts'],
     ['Resume original option validation', 'runSettings([options])', '{ ...options }',
       'rejects inherited controls before copying', 'src/runtime/llm-agent.ts'],
     ['component payload capture', 'const prepared = tool ?? await prepareExecution(config, supplied.context, options, supplied.toolsContext as Fields | undefined, toolInputField);',
       "if (toolInputField) await (await import('../schema.js')).inputNames(config.inputSchema!, true);\n\t\t\tconst prepared = tool ?? await prepareExecution(config, supplied.context, options, supplied.toolsContext as Fields | undefined, toolInputField);",
-      'captures ordinary application input before asynchronous tool metadata', 'src/runtime/component-call.ts'],
+      'captures ordinary application text before asynchronous tool metadata', 'src/runtime/component-call.ts'],
     ['image binary mask shorthand', "literal: first => first === undefined || typeof first === 'string' || isPlainObject(first)", "literal: first => !Array.isArray(first) && typeof first !== 'number'",
       'keeps binary masks separate', 'src/factories/ImageGenerator.ts'],
     ['plain tool parsed payload', 'prepared.input[main]', 'prepared.context[main]',
-      'selects plain tool input from parsed payload', 'src/runtime/component-call.ts'],
+      'selects plain tool text from parsed payload', 'src/runtime/component-call.ts'],
     ['prepared secondary string roles', "typeof first === 'string' && mode !== 'function'", "typeof first === 'string'", 'keeps prepared context distinct', 'src/runtime/component-call.ts'],
     ['component factory source inheritance', 'mode ?? merged[sourceMode] ?? selectors.defaultMode', 'mode ?? selectors.defaultMode',
       'inherits loaded Template and Script sources|inherits an LLMAgent source', 'src/factories/component-factory.ts'],
@@ -74,12 +64,12 @@ try {
     ['component object context', 'isContextArgument(values[0])', "(values[0] !== null && typeof values[0] === 'object' && Object.getPrototypeOf(values[0]) === Object.prototype)",
       'accepts object-instance application fields', 'src/runtime/component-call.ts'],
     ['image object context', 'isContextArgument(values[1])', 'isPlainObject(values[1])',
-      'selects a complete source before object-instance application context', 'src/factories/ImageGenerator.ts'],
+      'selects a complete source before object-instance application context', 'src/runtime/component-call.ts'],
     ['phase5 audio modifier exposure', 'modifiers: audioInputModifiers', "modifiers: { ...audioInputModifiers, withText: 'text' }",
       'keeps the modifier matrix small', 'src/factories/Transcriber.ts'],
     ['phase5 prepared transcription tools', 'toolModes: audioInputModes', 'toolModes: []',
       'keeps the modifier matrix small', 'src/factories/Transcriber.ts'],
-    ['phase5 live identity claim', 'if (handedOff.has(input))', 'if (false)',
+    ['phase5 live identity claim', 'if (!accepted && consumed.has(source))', 'if (false)',
       'claims ReadableStreams across components', 'src/runtime/live-input.ts'],
     ['component completed settings', 'if (definition.keys) {', 'if (false) {',
       'checks the resolved fields of each completed component', 'src/factories/component-factory.ts'],
@@ -119,7 +109,7 @@ try {
       'preserves already-bound descriptors'],
     ['hook message ownership', 'messages: [...request.messages as ModelMessage[]]', 'messages: request.messages',
       'snapshots a hook-returned shared conversation', 'src/runtime/llm-agent.ts'],
-    ['original conversation validation', "if (original !== undefined) validateMessagesArray(attachmentInput(original, 'messages').value, ValidationError);", '',
+    ['original conversation validation', 'validateMessagesArray(prepared.value, ValidationError);', '',
       'validates original conversation before preparation and hooks', 'src/runtime/llm-agent.ts'],
     ['native fixed settings', '[...fixedSettings, ...agentSourceConflicts, ...(native ? [] : retiredSettings)]',
       '[...(native ? [] : fixedSettings), ...agentSourceConflicts, ...(native ? [] : retiredSettings)]',
@@ -152,8 +142,8 @@ try {
     ['keyword marker value', " || Reflect.get(last, '__hasKeywordArgs') !== true", '', 'treats only a true keyword marker'],
     ['SDK request ownership', 'for (const key of [...componentSettings, ...protectedSettings]) Reflect.deleteProperty(request, key);', 'void componentSettings;',
       'complete editable request|keeps component and descriptor metadata outside', 'src/runtime/llm-agent.ts'],
-    ['duplicate message validation', "if (original !== undefined) validateMessagesArray(attachmentInput(original, 'messages').value, ValidationError);",
-      "if (original !== undefined) validateMessagesArray(attachmentInput(original, 'messages').value, ValidationError); if (original !== undefined) validateMessagesArray(attachmentInput(original, 'messages').value, ValidationError);",
+    ['duplicate message validation', 'validateMessagesArray(prepared.value, ValidationError);',
+      'validateMessagesArray(prepared.value, ValidationError); validateMessagesArray(prepared.value, ValidationError);',
       'validates invocation history once', 'src/runtime/llm-agent.ts'],
     ['early coded cancellation', '(raw.abortSignal as AbortSignal | undefined)?.throwIfAborted();', '',
       'checks cancellation before application and bound-context', 'src/runtime/component-call.ts'],
@@ -218,11 +208,11 @@ try {
       'keeps structured image sources distinct|uses independent native renders', 'src/renderers/prompt-renderers.ts'],
     ['injected browser ID', 'toolCallId: generateId()', 'toolCallId: crypto.randomUUID()',
       'creates injected tool IDs'],
-    ['prompt validation label', "await parseSchema(PromptStringOrMessagesSchema, attachmentInput(value, 'messages').value, 'Prompt output')", "await parseSchema(PromptStringOrMessagesSchema, attachmentInput(value, 'messages').value, 'Output')",
+    ['prompt validation label', "await parseSchema(PromptStringOrMessagesSchema, messages.value, 'Prompt output')", "await parseSchema(PromptStringOrMessagesSchema, messages.value, 'Output')",
       'labels Script and Function prompt failures', 'src/renderers/prompt-renderers.ts'],
-    ['prepared message transport', 'const prompt = value as PromptValue;', 'const prompt = (await parseSchema(PromptStringOrMessagesSchema, value)).value;',
+    ['prepared message transport', 'return messages;', "return attachmentInput((await parseSchema(PromptStringOrMessagesSchema, messages.value)).value, 'messages');",
       'preserves provider approvals', 'src/renderers/prompt-renderers.ts'],
-    ['prepared message validation', "await parseSchema(PromptStringOrMessagesSchema, attachmentInput(value, 'messages').value, 'Prompt output');", '',
+    ['prepared message validation', "await parseSchema(PromptStringOrMessagesSchema, messages.value, 'Prompt output');", '',
       'rejects invalid prepared messages before dispatch', 'src/renderers/prompt-renderers.ts'],
     ['local preprocessor discovery', "current?.type === 'pipe' && zod4Definition(current.in)?.type === 'transform'",
       "false && current?.type === 'pipe' && zod4Definition(current.in)?.type === 'transform'",
@@ -233,7 +223,7 @@ try {
       'discovers non-JSON local declarations', 'src/schema.ts'],
     ['private symbol preservation', 'ownKeys(source).filter', 'Object.keys(source).filter',
       'preserves private symbol bindings', 'src/schema.ts'],
-    ['readable stream prefetch', 'highWaterMark: 0', 'highWaterMark: 1',
+    ['readable stream prefetch', 'highWaterMark: 0 });', 'highWaterMark: 1 });',
       'does not acquire a source|does not prefetch', 'src/streams.ts'],
     ['LLM run envelope', "if (normalized.length > 1) throw new ValidationError('A component run accepts one settings object.');", '',
       'normalizes run keywords and rejects mixed settings', 'src/runtime/execution.ts'],
@@ -246,6 +236,24 @@ try {
     ['private declaration cutoff', 'if (seen.has(schema))', 'if (seen.size === 12 || seen.has(schema))',
       'resolves lazy output declarations', 'src/schema.ts'],
   ];
+}
+
+const mutations = productionMutations();
+if (require.main !== module) {
+  module.exports = mutations.map(([name, before, , , file = 'src/runtime/execution.ts']) => [name, file, before]);
+  return;
+}
+const temporary = fs.mkdtempSync(path.join(workspace, '.phase2-production-mutations-'));
+try {
+  fs.cpSync(path.join(workspace, 'src'), path.join(temporary, 'src'), { recursive: true });
+  for (const file of runtimeFiles) {
+    fs.mkdirSync(path.dirname(path.join(temporary, file)), { recursive: true });
+    fs.copyFileSync(path.join(workspace, file), path.join(temporary, file));
+  }
+  fs.writeFileSync(path.join(temporary, 'package.json'), JSON.stringify({
+    name: 'casai', type: 'module', exports: { '.': { 'casai-source': './src/index.ts', default: './src/index.ts' } },
+    imports: JSON.parse(fs.readFileSync(path.join(workspace, 'package.json'), 'utf8')).imports,
+  }));
   assert.ok(mutations.some(([name]) => filter.test(name)), `No production mutations match ${filter}.`);
   // Every mutation oracle must first pass against the unchanged candidate.
   mocha('');

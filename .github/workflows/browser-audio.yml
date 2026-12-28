@@ -47,6 +47,15 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - if: matrix.browser == 'firefox'
         run: npx playwright install --with-deps firefox
+      # On headless Linux, Firefox needs an audio sink for the Web Audio clock to advance.
+      - name: Start an audio sink for Firefox
+        if: matrix.browser == 'firefox'
+        run: |
+          sudo apt-get install -y pulseaudio pulseaudio-utils
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=recorder rate=48000
+          pactl set-default-sink recorder
+          pactl list short sinks
       - name: Install independent FFmpeg
         shell: bash
         run: |

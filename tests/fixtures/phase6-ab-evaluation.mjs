@@ -160,9 +160,15 @@ test('a WebM Opus clock reset starts a new epoch for the next pause', { skip: !r
 });
 
 test('WebM video with Opus on track 1 supplies the same audio to raw, WAV and packet-copy providers', { skip: !referenceFfmpeg }, async () => {
-  const video = execFileSync(referenceFfmpeg, ['-v', 'error', '-f', 'lavfi', '-i', 'color=size=16x16:rate=2:duration=2.5',
+  // The Windows ARM64 reference decoder has no libvpx encoder. Copy five black VP8 frames generated with
+  // ffmpeg -f lavfi -i color=size=16x16:rate=2:duration=2.5 -c:v libvpx -threads 1 -f ivf pipe:1
+  const frames = Buffer.from(
+    'REtJRgAAIABWUDgwEAAQAAIAAAABAAAA/////wAAAAAfAAAAAAAAAAAAAAAQAgCdASoQABAAAEcIhYWIhYSIAgIADA1gAP7/' +
+    'q1CAEQAAAAEAAAAAAAAAsQEABRCsABgAGFgv9AAIAAARAAAAAgAAAAAAAACxAQAFEKwAGAAYWC/0AAgAABEAAAADAAAAAAAA' +
+    'ALEBAAUQrAAYABhYL/QACAAAEQAAAAQAAAAAAAAAsQEABRCsABgAGFgv9AAIAAA=', 'base64');
+  const video = execFileSync(referenceFfmpeg, ['-v', 'error', '-f', 'ivf', '-i', 'pipe:0',
     '-itsoffset', '1.5', '-f', 'lavfi', '-i', 'sine=frequency=733:sample_rate=48000:duration=1', '-map', '0:v', '-map', '1:a',
-    '-c:v', 'libvpx', '-threads', '1', '-c:a', 'libopus', '-f', 'webm', 'pipe:1']);
+    '-c:v', 'copy', '-threads', '1', '-c:a', 'libopus', '-f', 'webm', 'pipe:1'], { input: frames });
   const expected = await referencePcm(video, '-map', '0:1');
   assert.equal(expected.length, rate * 2);
   const raw = capture(), files = captureMultipart();
