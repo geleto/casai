@@ -52,6 +52,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run check
       - run: npm run typecheck:safety:src
+      - run: node tests/fixtures/phase2-factory-cost.cjs '^LLMAgent|^Transcriber|^SpeechGenerator|^Translator'
       - run: node tests/fixtures/phase2-production-mutations.cjs
         if: always()
       - run: npm run test:component-mutations

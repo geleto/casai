@@ -196,7 +196,7 @@
 		"npm": ">=9.0.0"
 	},
 	"dependencies": {
-		"@ai-sdk/provider-utils": "^5.0.85",
+		"@ai-sdk/provider-utils": "5.0.85",
 		"cascada-engine": "^0.7.0",
 		"guarded-fetch": "^0.3.0"
 	},

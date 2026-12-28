@@ -109,7 +109,7 @@ async function checkPackage() {
   assert.equal(lock.packages['node_modules/ai'].version, installed.peerDependencies.ai);
   assert.equal(installed.dependencies['cascada-engine'], '^0.7.0');
   assert.equal(installed.peerDependencies.zod, '^4.6.6');
-  assert.equal(installed.dependencies['@ai-sdk/provider-utils'], '^5.0.85');
+  assert.equal(installed.dependencies['@ai-sdk/provider-utils'], '5.0.85');
   console.log(npm(['ls', 'casai', 'cascada-engine', 'ai', 'zod', '@ai-sdk/provider-utils']));
   // A second physical package exercises runtime identity and independent declarations.
   fs.cpSync(path.join(temporary, 'node_modules/casai'), path.join(temporary, 'casai-copy'), { recursive: true });
