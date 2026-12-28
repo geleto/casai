@@ -173,7 +173,7 @@
 		"@typescript-eslint/eslint-plugin": "^8.71.1",
 		"@typescript-eslint/parser": "^8.71.1",
 		"@typescript/native": "npm:typescript@^7.0.2",
-		"ai": "^7.0.183",
+		"ai": "7.0.183",
 		"audio-buffer": "^7.3.2",
 		"c8": "^12.0.0",
 		"chai": "^6.3.0",
@@ -201,7 +201,7 @@
 		"guarded-fetch": "^0.3.0"
 	},
 	"peerDependencies": {
-		"ai": "^7.0.183",
+		"ai": "7.0.183",
 		"node-av": "^7.1.0",
 		"zod": "^4.6.6"
 	},

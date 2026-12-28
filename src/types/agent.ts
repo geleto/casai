@@ -68,7 +68,8 @@ export type WithAgentCallbacks<T> = Omit<T, ConfigCallbackKeys> & AgentCallbacks
 /** Authored settings default to text. Use ComponentConfig for an already selected source mode. */
 export type LLMAgentConfig<TOOLS extends ToolSet = ToolSet, INPUT extends Record<string, any> = Record<string, any>,
 	PROMPT = PromptValue, OUTPUT extends AIOutput = AIOutput, RUNTIME_CONTEXT extends Record<string, unknown> = Record<string, unknown>> =
-	WithAgentCallbacks<Omit<AgentSettings<TOOLS, INPUT, PROMPT, OUTPUT, RUNTIME_CONTEXT>, typeof sourceMode>>
+	// Keep the callback alias intact in inferred declarations when the SDK has private or nested types.
+	Omit<WithAgentCallbacks<AgentSettings<TOOLS, INPUT, PROMPT, OUTPUT, RUNTIME_CONTEXT>>, typeof sourceMode>
 	& SourceModeSetting<'text' | undefined>;
 
 export interface AgentHooks<T, AsTool extends boolean = false> {
