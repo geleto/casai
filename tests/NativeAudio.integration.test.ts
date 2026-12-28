@@ -794,7 +794,8 @@ describe('Native audio preparation (LGPL integration)', function () {
 	it('honors the host FFmpeg log level in a public upload worker', async () => {
 		for (const level of ['AV_LOG_INFO', 'AV_LOG_QUIET']) {
 			const code = `import assert from 'node:assert/strict';
-			import { Log, ${level} } from 'node-av';
+			import { av } from './tests/fixtures/native-audio-media.mjs';
+			const { Log, ${level} } = av;
 			import { Transcriber } from 'casai';
 			import { MockTranscriptionModelV4 } from 'ai/test';
 			Log.setLevel(${level});

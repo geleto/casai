@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { referenceFfmpeg } from './reference-ffmpeg.mjs';
 import { readFile } from 'node:fs/promises';
 
 export function pcmWave(pcm, rate = 8000) {
@@ -14,7 +15,7 @@ export function pcmWave(pcm, rate = 8000) {
 export function coarseClockPcm() {
   const pcm = Buffer.from(Int16Array.from({ length: 8000 }, (_, i) => 2000 + i).buffer);
   // Twenty frames last 2.5 ms. Every other packet lands exactly halfway between Matroska clock ticks.
-  const recording = execFileSync(process.env.CASAI_REVIEW_FFMPEG, ['-v', 'error', '-f', 's16le', '-ar', '8000', '-ac', '1',
+  const recording = execFileSync(referenceFfmpeg, ['-v', 'error', '-f', 's16le', '-ar', '8000', '-ac', '1',
     '-i', 'pipe:0', '-af', 'asetnsamples=n=20:p=0', '-c:a', 'pcm_s16le', '-f', 'matroska', 'pipe:1'], { input: pcm });
   return { recording, pcm };
 }
@@ -22,7 +23,7 @@ export function coarseClockPcm() {
 // With a front index, both seekable and one-shot inputs can reach the audio after a large sample table.
 export async function largeIndexedPcm(path) {
   const pcm = Buffer.from(Int16Array.from({ length: 67000 }, (_, i) => 1000 + i % 7919).buffer);
-  const ffmpeg = process.env.CASAI_REVIEW_FFMPEG;
+  const ffmpeg = referenceFfmpeg;
   execFileSync(ffmpeg, ['-v', 'error', '-f', 's16le', '-ar', '8000', '-ac', '1', '-i', 'pipe:0', '-c:a', 'pcm_s16le',
     '-use_editlist', '0', '-movflags', '+faststart', path], { input: pcm });
   const compact = await readFile(path);
@@ -64,7 +65,7 @@ export async function largeIndexedPcm(path) {
 // Keep the PCM nonzero on both sides of the pause so a duration-only regression cannot pass.
 export function fragmentedPcm(frames, gap) {
   const pcm = Buffer.from(Int16Array.from({ length: frames }, (_, i) => 1000 + i % 7919).buffer);
-  const ffmpeg = process.env.CASAI_REVIEW_FFMPEG;
+  const ffmpeg = referenceFfmpeg;
   const movie = execFileSync(ffmpeg, ['-v', 'error', '-f', 's16le', '-ar', '8000', '-ac', '1', '-i', 'pipe:0',
     '-af', 'asetnsamples=n=2048:p=0', '-c:a', 'pcm_s16le', '-movflags', 'empty_moov+frag_keyframe+default_base_moof',
     '-frag_duration', '256000', '-use_editlist', '0', '-f', 'mov', 'pipe:1'], { input: pcm });

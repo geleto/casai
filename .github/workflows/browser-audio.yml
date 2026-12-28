@@ -4,6 +4,7 @@ on:
   pull_request:
     paths: &audio-paths
       - '.github/workflows/browser-audio.yml'
+      - '.github/ci/ffmpeg.sh'
       - 'docs/examples/**'
       - 'LICENSE'
       - 'NOTICE'
@@ -41,9 +42,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24.14.1
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.13'
       - run: npm ci --no-audit --no-fund
       - if: matrix.browser == 'firefox'
         run: npx playwright install --with-deps firefox
@@ -56,11 +54,11 @@ jobs:
           pactl load-module module-null-sink sink_name=recorder rate=48000
           pactl set-default-sink recorder
           pactl list short sinks
-      - name: Install independent FFmpeg
+      - name: Install standalone LGPL FFmpeg
         shell: bash
         run: |
-          python -m pip install imageio-ffmpeg==0.8.1
-          python -c "import imageio_ffmpeg as f; print('CASAI_REVIEW_FFMPEG=' + f.get_ffmpeg_exe())" >> "$GITHUB_ENV"
+          ffmpeg=$(bash .github/ci/ffmpeg.sh)
+          echo "CASAI_REVIEW_FFMPEG=$ffmpeg" >> "$GITHUB_ENV"
       - run: node scripts/build-audio-workers.mjs --check
       - run: npm run test:media:decoder
       - run: npm run test:media:browser

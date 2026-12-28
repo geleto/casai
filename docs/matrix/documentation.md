@@ -2179,7 +2179,7 @@ const transcribeRecording = create.Transcriber.loadsAudio.asTool({
 });
 ```
 
-In the browser, pass a supported recording or an authorized HTTP(S) URL. On Node.js, install `node-av` to prepare recordings, including local files. Neither runtime needs a loader. This example sends 24 kHz mono PCM16 to a streaming-capable model and returns a completed transcript. The model invokes the tool without a resource argument.
+In the browser, pass a supported recording or an authorized HTTP(S) URL. On Node.js, install the [LGPL alias](#guide-audio-with-node-av) to prepare recordings, including local files. Neither runtime needs a loader. This example sends 24 kHz mono PCM16 to a streaming-capable model and returns a completed transcript. The model invokes the tool without a resource argument.
 
 Trusted application calls can override the recording with `transcribeRecording(uploadedStream)` or `transcribeRecording.run({ audio: uploadedStream })`. Authorize the source, redirects and any playlist resources. To let a model select a recording, expose a Function or Script that resolves an authorized recording ID and calls an ordinary `.loadsAudio` component. Keep credentials and native options in trusted settings. [Audio sources and formats](#guide-recorded-audio-and-optional-codecs)
 
@@ -2601,11 +2601,13 @@ When a completed transcription or translation needs PCM stream conversion, Casai
 
 #### Open and convert recordings with node-av
 
-Install the LGPL build in the Node.js application that will open the media. The npm alias gives the binding the name Casai resolves. Casai calls FFmpeg through that binding, so a separate command-line installation is unnecessary.
+Node.js `.loadsAudio` requires the published LGPL build. Install it under the `node-av` alias in the application that opens the media. Casai uses the binding directly and needs no command-line tools.
 
 ```sh
 npm install node-av@npm:node-av-lgpl@7.1.0
 ```
+
+The default `node-av` package uses a different build. If you already installed it, run the command above to replace it and commit the updated application lockfile. Casai raises `ConfigError` before reading the recording if the package is missing, the distribution is unsupported, a local binary overrides the published addon or FFmpeg reports an incompatible build. Ordinary audio calls and browser preparation work without this installation.
 
 Pass the original recording to `Transcriber.loadsAudio` or `Translator.loadsAudio`. FFmpeg detects the input container, codec, rate and channels and selects the best audio track. Usually the only format setting is the **target** your model accepts. For a raw-input model use `inputAudioFormat`. For file transcription use `fileAudioTarget` with the accepted container and codec. Add a target rate or channel count only when the model requires it.
 
@@ -2708,13 +2710,13 @@ For private URLs, for example `await transcribeUpload(signedRecordingUrl)`, FFmp
 
 <a id="guide-distributing-node-av" name="guide-distributing-node-av"></a>
 
-##### Choosing and distributing a native build
+##### Distributing the LGPL build
 
-The LGPL build includes FFmpeg's own AAC encoder, audio decoding and resampling. It omits GPL components and libfdk_aac. Applications choosing the GPL build can install `node-av@7.1.0` under the same dependency name. The same Casai calls work with either build. The separate `@seydx/node-av-ffmpeg-lgpl` package supplies command-line tools. [Upstream variants and alias installation](https://github.com/seydx/node-av/blob/v7.1.0/README.md#variants)
+Casai’s npm package contains no native addon or FFmpeg executable. The [LGPL build](https://github.com/seydx/node-av/blob/v7.1.0/README.md#variants) includes audio decoding, resampling and FFmpeg’s AAC encoder. It can extract audio from H.264 video without the x264 video encoder.
 
 Check the selected binary's OS/CPU and libc requirements, codec set, footprint and license notices. JavaScript imports do not reduce the codecs in that binary. The JavaScript wrapper uses MIT and the native artifacts have their own licenses. If you redistribute LGPL-covered code in an application, addon, installer or container image, check the exact license version for notices, corresponding source and build materials, and the ability to replace or relink the library with modifications. This applies to static FFmpeg code inside a dynamically loaded Node addon. [LGPL 2.1](https://github.com/FFmpeg/FFmpeg/blob/n8.1/COPYING.LGPLv2.1) · [LGPL 3](https://github.com/FFmpeg/FFmpeg/blob/n8.1/COPYING.LGPLv3)
 
-**Check the specific GPL artifact before redistribution.** The tested `node-av@7.1.0` GPL addons enable both GPL components and FDK-AAC. [FFmpeg 8.1.3’s license notes](https://github.com/FFmpeg/FFmpeg/blob/n8.1.3/LICENSE.md#incompatible-libraries) flag FDK-AAC as incompatible with GPLv2 and GPLv3. Resolve that issue before shipping those binaries. Casai’s npm package contains no native addon. Audio extraction from a video does not require the x264 H.264 encoder. Codec patents are a separate consideration. [FFmpeg distribution guidance](https://ffmpeg.org/legal.html) · [x264 licensing](https://x264.org/licensing/)
+Check codec patents separately when distributing an application. See the [FFmpeg distribution guidance](https://ffmpeg.org/legal.html).
 
 <a id="guide-completed-audio-and-tools" name="guide-completed-audio-and-tools"></a>
 

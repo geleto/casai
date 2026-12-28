@@ -91,6 +91,7 @@ export async function openAudio<T extends PrepareAudioSettings>(source: AudioSou
 				Object.assign(error, message.properties);
 				if (message.name) error.name = message.name;
 				if (message.name === 'ValidationError') Object.setPrototypeOf(error, ValidationError.prototype);
+				if (message.name === 'ConfigError') Object.setPrototypeOf(error, ConfigError.prototype);
 			}
 			error = settings.abortSignal?.aborted ? settings.abortSignal.reason : upload?.failure ? upload.failure.error : error;
 			fail(error);

@@ -2,6 +2,7 @@
 // CASAI_MEDIABUNNY_ENTRY can name its published ESM entry or a checkout's src/index.ts.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { referenceFfmpeg } from './reference-ffmpeg.mjs';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { launchRecorderBrowser } from './recorder-browser.mjs';
@@ -113,8 +114,8 @@ test('stream rewind has an inclusive byte limit independent of chunk boundaries'
 
 for (const [ms, preSkip] of [[20, 312], [2.5, 120]]) {
   test(`primed WebM Opus keeps the first sample and real pauses with ${ms} ms packets`,
-    { skip: !process.env.CASAI_REVIEW_FFMPEG }, async () => {
-      const ff = (args, input) => execFileSync(process.env.CASAI_REVIEW_FFMPEG, ['-v', 'error', ...args, 'pipe:1'], { input });
+    { skip: !referenceFfmpeg }, async () => {
+      const ff = (args, input) => execFileSync(referenceFfmpeg, ['-v', 'error', ...args, 'pipe:1'], { input });
       // Exactly one second of packets including encoder delay, so no final DiscardPadding is needed.
       const pcm = Buffer.from(Int16Array.from({ length: 48000 - preSkip }, (_, i) => Math.round(21000 * Math.sin(i * 0.21))).buffer);
       for (const gap of [0, 48, 4800]) {
@@ -276,7 +277,7 @@ for (const form of ['bytes', 'blob', 'stream']) {
     assert.ok(Buffer.from(available.pcm, 'base64').equals(pcm.subarray(0, -400)));
     await assert.rejects(samples(short, form, 8000, true), /Incomplete WAVE data chunk/);
   });
-  test(`fragmented PCM retains every sample and its packet clock (${form})`, { skip: !process.env.CASAI_REVIEW_FFMPEG }, async () => {
+  test(`fragmented PCM retains every sample and its packet clock (${form})`, { skip: !referenceFfmpeg }, async () => {
     for (const [frames, pause] of [[4096, 0], [4096, 640], [4608, 800]]) {
       const { movie, pcm } = fragmentedPcm(frames, pause);
       const result = await samples(movie, form, 8000);
@@ -288,12 +289,12 @@ for (const form of ['bytes', 'blob', 'stream']) {
     assert.deepEqual([continuous.start, continuous.end, continuous.gaps], [0, 8000, []]);
     assert.ok(Buffer.from(continuous.pcm, 'base64').equals(pcm));
   });
-  test(`Opus packet clocks preserve continuous sound and recorded pauses (${form})`, { skip: !process.env.CASAI_REVIEW_FFMPEG }, async () => {
+  test(`Opus packet clocks preserve continuous sound and recorded pauses (${form})`, { skip: !referenceFfmpeg }, async () => {
     const input = await fixture('review-chrome-opus.webm');
     const original = await samples(input, form);
     assert.deepEqual([original.start, original.end, original.gaps], [0, 46080, []]);
     for (const [clock, gap] of [['60*N-10*eq(N,5)', 0], ['60*N+gte(N,5)', 48], ['60*N+100*gte(N,5)', 4800]]) {
-      const recording = execFileSync(process.env.CASAI_REVIEW_FFMPEG, ['-v', 'error', '-i', 'pipe:0', '-c:a', 'copy',
+      const recording = execFileSync(referenceFfmpeg, ['-v', 'error', '-i', 'pipe:0', '-c:a', 'copy',
         '-bsf:a', `setts=time_base=1/1000:pts='${clock}':dts='${clock}':duration=60`, '-f', 'webm', 'pipe:1'], { input });
       const actual = await samples(recording, form);
       assert.deepEqual(actual.gaps, gap ? [[14400, 14400 + gap]] : []);

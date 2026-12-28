@@ -358,17 +358,43 @@ const oldSlot = (value: GenerateTextResult<{}, typeof custom>) => value.output s
   assert.ok(!fs.existsSync(missingNative), 'The optional native peer must not be installed by default.');
   console.log(run(process.execPath, [path.join(workspace, 'tests/fixtures/phase6-node-bundles.mjs'), '--dist']));
   fs.mkdirSync(missingNative);
-  fs.writeFileSync(path.join(missingNative, 'package.json'), JSON.stringify({ name: 'node-av', type: 'module', main: 'index.js' }));
-  fs.writeFileSync(path.join(missingNative, 'index.js'), "throw new Error('installed native backend failed');\n");
   fs.writeFileSync(path.join(temporary, 'native-load-failure.mjs'), `import assert from 'node:assert/strict';
 import { ConfigError, Transcriber } from 'casai';
 import { MockTranscriptionModelV4 } from 'ai/test';
 const model = new MockTranscriptionModelV4({ doStream: () => assert.fail('Unexpected dispatch') });
-const bytes = new Uint8Array(4), inputAudioFormat = { type: 'audio/pcm', rate: 24000 };
+const inputAudioFormat = { type: 'audio/pcm', rate: 24000 };
+const unsupported = process.argv[2] === 'node-av-lgpl';
 for (const settings of [{ inputAudioFormat }, { fileAudioTarget: { format: 'wav', codec: 'pcm_s16le' } }]) {
-  const action = () => Transcriber.loadsAudio({ model, ...settings })(bytes);
-  await assert.rejects(action, error => !(error instanceof ConfigError) && new RegExp(process.argv[2]).test(error.message));
+  let reads = 0;
+  const input = unsupported ? new ReadableStream({ pull(c) { reads++; c.close(); } }, { highWaterMark: 0 }) : new Uint8Array(4);
+  const action = () => Transcriber.loadsAudio({ model, ...settings })(input);
+  await assert.rejects(action, error => (error instanceof ConfigError) === unsupported
+    && new RegExp(process.argv[2]).test(error.message));
+  assert.equal(reads, 0);
+  if (unsupported) assert.equal(input.locked, false);
 }`);
+  function installStub(name, code) {
+    fs.writeFileSync(path.join(missingNative, 'package.json'), JSON.stringify({ name, type: 'module', main: 'index.js' }));
+    fs.writeFileSync(path.join(missingNative, 'index.js'), code);
+  }
+  // Exercise the real worker boundary without downloading or evaluating a GPL build.
+  const marker = path.join(temporary, 'unexpected-import');
+  const markImport = "import { writeFileSync } from 'node:fs'; writeFileSync('unexpected-import', 'loaded');";
+  installStub('node-av', markImport);
+  run(process.execPath, ['native-load-failure.mjs', 'node-av-lgpl']);
+  assert(!fs.existsSync(marker), 'The default distribution must be rejected before import.');
+  installStub('node-av-lgpl', markImport);
+  const override = path.join(missingNative, 'node-av.node');
+  fs.writeFileSync(override, '');
+  run(process.execPath, ['native-load-failure.mjs', 'node-av-lgpl']);
+  assert(!fs.existsSync(marker), 'Local binding overrides must be rejected before import.');
+  fs.unlinkSync(override);
+  for (const flag of ['--enable-gpl', '--enable-nonfree', '--enable-libfdk-aac', '--enable-libx264', '--enable-libx265', '']) {
+    installStub('node-av-lgpl', `export function getFFmpegInfo() { return { configuration: '${flag}' }; }`);
+    run(process.execPath, ['native-load-failure.mjs', 'node-av-lgpl']);
+  }
+  console.log('Both native targets reject unsupported packages and builds before reading input.');
+  installStub('node-av-lgpl', "throw new Error('installed native backend failed');\n");
   run(process.execPath, ['native-load-failure.mjs', 'installed native backend failed']);
   console.log(run(process.execPath, [path.join(workspace, 'tests/fixtures/phase6-node-bundles.mjs'), '--dist', '--broken']));
   for (const [name, entry, code, expected] of [
@@ -376,7 +402,7 @@ for (const settings of [{ inputAudioFormat }, { fileAudioTarget: { format: 'wav'
     ['missing transitive dependency', 'index.js', "import './missing-dependency.js';", 'missing-dependency.js'],
     ['asynchronous initialization', 'index.js', "await new Promise(resolve => setTimeout(resolve, 1)); throw new Error('async native initialization failed');", 'async native initialization failed'],
   ]) {
-    fs.writeFileSync(path.join(missingNative, 'package.json'), JSON.stringify({ name: 'node-av', type: 'module', exports: './' + entry }));
+    fs.writeFileSync(path.join(missingNative, 'package.json'), JSON.stringify({ name: 'node-av-lgpl', type: 'module', exports: './' + entry }));
     fs.writeFileSync(path.join(missingNative, 'index.js'), code);
     run(process.execPath, ['native-load-failure.mjs', expected]);
     console.log(`Installed native ${name} retains its original error for both targets.`);

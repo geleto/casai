@@ -1,9 +1,11 @@
 // Native test fixture generation uses the full optional peer API, not Casai's private integration surface.
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
-import { Demuxer, Decoder, Encoder, Muxer, IOStream } from 'node-av';
-import * as av from 'node-av';
+import { loadNativeAv } from '../../src/audio/native-build.js';
 import { prepareNativeAudio } from '../../src/audio/native-pipeline.js';
+
+export const av = await loadNativeAv(import.meta.resolve('node-av'));
+const { Demuxer, Decoder, Encoder, Muxer, IOStream } = av;
 
 export async function createAudioFile(path, samples, { codec, rate = 48000, channels = 1, frameSamples, format, muxerOptions }) {
   await using input = await Demuxer.open(Buffer.from(samples), { format: 's16le', options: { sample_rate: rate, ch_layout: `${channels}c` } });

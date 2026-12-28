@@ -1,6 +1,6 @@
 import { prepareNativeAudio, type NativeAudioSource } from './native-pipeline.js';
 import { interleaveChannels } from './pcm-operations.js';
-import type { NativeAv } from './native-interface.js';
+import { loadNativeAv } from './native-build.js';
 import type { PrepareAudioSettings } from './preparation.js';
 import type { MessagePort } from 'node:worker_threads';
 
@@ -27,7 +27,7 @@ async function serve(port: MessagePort, filename: string) {
 		port.postMessage({ error, name: error instanceof Error ? error.name : undefined, properties } satisfies NativeResponse);
 	}
 	try {
-		const av = await import(filename) as NativeAv;
+		const av = await loadNativeAv(filename);
 		port.on('message', (request: NativeRequest) => {
 			void (async () => {
 				try {

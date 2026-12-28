@@ -11,15 +11,14 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { createOpenAI } from '@ai-sdk/openai';
 import { Experimental_MockSpeechTranslationModelV4, MockTranscriptionModelV4, convertArrayToReadableStream } from 'ai/test';
 import { Transcriber, Translator } from 'casai';
-import * as av from 'node-av';
+import { referenceFfmpeg } from './reference-ffmpeg.mjs';
 import { openMovieResource } from '../../src/audio/movie-resource.js';
-import { createAudioFile, createPausedPcm, decodeMonoPcm, editMovie, readAudioPackets } from './native-audio-media.mjs';
+import { av, createAudioFile, createPausedPcm, decodeMonoPcm, editMovie, readAudioPackets } from './native-audio-media.mjs';
 
 const rate = 48000;
 const target = { type: 'audio/pcm', rate };
 const sourceFormat = { sampleRate: rate, channels: 1, encoding: 'pcm_s16le' };
 const transcript = { text: 'heard', segments: [] };
-const referenceFfmpeg = process.env.CASAI_REVIEW_FFMPEG;
 let directory, movie;
 const samples = Int16Array.from({ length: 2 * rate }, (_, i) =>
   Math.round(i < 62400 ? 13000 * Math.sin(i * 0.044) : 20000 * Math.sin(i * 0.32)));

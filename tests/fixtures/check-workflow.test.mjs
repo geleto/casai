@@ -1,6 +1,7 @@
 import { recorderManifest, stageDistribution } from '../../scripts/build-recording-worker.mjs';
 import { recorderMutations } from './recorder-mutations.mjs';
 import { checkNativeLicense } from './native-license.mjs';
+import { checkReferenceBuild } from './reference-ffmpeg.mjs';
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
@@ -107,6 +108,17 @@ test('the decoder distribution replaces stale content and preserves an identical
   const stamp = statSync(index).mtimeMs;
   await build();
   assert.equal(statSync(index).mtimeMs, stamp);
+});
+
+test('standalone playback requires an LGPL FFmpeg build', () => {
+  const license = 'GNU Lesser General Public License';
+  const version = 'ffmpeg version 8.1.3\nconfiguration: --enable-version3 --enable-libopus';
+  assert.equal(checkReferenceBuild(version, license), 'ffmpeg version 8.1.3');
+  for (const flag of ['gpl', 'nonfree', 'libfdk-aac', 'libx264', 'libx265']) {
+    assert.throws(() => checkReferenceBuild(version + ' --enable-' + flag, license), /LGPL/);
+  }
+  assert.throws(() => checkReferenceBuild(version, 'GNU General Public License'), /LGPL/);
+  assert.throws(() => checkReferenceBuild('ffmpeg version 8.1.3', license), /configuration/);
 });
 
 test('native license files cannot exchange headings even when LGPL includes GPL', () => {

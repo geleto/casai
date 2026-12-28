@@ -25,6 +25,8 @@ The maintainer [acknowledged end trimming in #447](https://github.com/Vanilagy/m
 
 ## Local checks only
 
+For the WebM start delay check in this repository, set [`CASAI_REVIEW_FFMPEG`](../../tests/README.md) to the verified LGPL executable. The standalone report ZIP uses the external `ffmpeg` command. Put the verified executable first on `PATH` when replaying that archive or generating the inputs.
+
 - [09 Chained Ogg](09-ogg-chain/README.md) — Stock Mediabunny exposes the first recording only. Casai’s browser worker detects the second and rejects the joined file before sending a WAV. No support question needed. [ogg-chain.zip](09-ogg-chain/ogg-chain.zip)
 - [10 Empty WAV](10-wav-empty/README.md) — [`getFirstPacket()`](https://mediabunny.dev/api/EncodedPacketSink#getfirstpacket) returns `null`. [wav-empty.zip](10-wav-empty/wav-empty.zip)
 

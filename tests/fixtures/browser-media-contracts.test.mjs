@@ -3,6 +3,7 @@ import { gzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { mkdtemp, readFile, rm, rmdir } from 'node:fs/promises';
 import { execFileSync, spawnSync } from 'node:child_process';
+import { referenceFfmpeg } from './reference-ffmpeg.mjs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -292,8 +293,8 @@ test('an open Android Chrome WebM cluster delivers the first PCM before its tail
   assert.deepEqual([result.early, result.lockedAtEnd, result.text], [true, false, 'done']);
   const raw = Buffer.from(result.pcm, 'base64');
   assert.equal(raw.length, 452160 * 2);
-  if (process.env.CASAI_REVIEW_FFMPEG) {
-    const reference = execFileSync(process.env.CASAI_REVIEW_FFMPEG, ['-v', 'error', '-c:a', 'libopus', '-request_sample_fmt', 'flt',
+  if (referenceFfmpeg) {
+    const reference = execFileSync(referenceFfmpeg, ['-v', 'error', '-c:a', 'libopus', '-request_sample_fmt', 'flt',
       '-i', 'pipe:0', '-af', 'pan=mono|c0=0.5*c0+0.5*c1,asetpts=N/SR/TB', '-f', 's16le', 'pipe:1'], { input: original });
     assert.equal(raw.length, reference.length);
     for (let offset = 0; offset < raw.length; offset += 2) {
@@ -854,8 +855,8 @@ test('mono and stereo WAV and FLAC convert to float32 at the requested rate, inc
       wav.writeUInt32LE(48000 * channels * 2, 28);
       wav.writeUInt16LE(channels * 2, 32);
       await verify(wav, channels, 16000, frames / 3, frames ? levels : undefined);
-      if (frames && process.env.CASAI_REVIEW_FFMPEG) {
-        const flac = execFileSync(process.env.CASAI_REVIEW_FFMPEG, ['-v', 'error', '-i', 'pipe:0', '-f', 'flac', 'pipe:1'], { input: wav });
+      if (frames && referenceFfmpeg) {
+        const flac = execFileSync(referenceFfmpeg, ['-v', 'error', '-i', 'pipe:0', '-f', 'flac', 'pipe:1'], { input: wav });
         await verify(flac, channels, 16000, frames / 3, levels);
       }
     }
@@ -1322,7 +1323,7 @@ test('an indexed movie uses the chosen microphone and its own edit', async t => 
   await checkPcmPlayback(page, movie, pcm);
 });
 
-test('fragmented PCM preserves the pause and the first resumed sample on both provider routes', { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
+test('fragmented PCM preserves the pause and the first resumed sample on both provider routes', { skip: !referenceFfmpeg }, async t => {
   const page = await openPage(t, audioEntry);
   for (const [frames, gap] of [[4096, 0], [4096, 640], [4608, 800]]) {
     const { movie, playback } = fragmentedPcm(frames, gap);
@@ -1332,7 +1333,7 @@ test('fragmented PCM preserves the pause and the first resumed sample on both pr
   await checkPcmPlayback(page, recording, pcm);
 });
 
-test('a late fragment clock starts at the first sample with or without a movie edit', { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
+test('a late fragment clock starts at the first sample with or without a movie edit', { skip: !referenceFfmpeg }, async t => {
   const page = await openPage(t, audioEntry);
   const { movie, pcm } = fragmentedPcm(4096, 0);
   const leadingFrames = 640;
@@ -1350,7 +1351,7 @@ test('a late fragment clock starts at the first sample with or without a movie e
   }
   const insertion = movie.indexOf('mdia') - 4;
   const edited = Buffer.concat([movie.subarray(0, insertion), edit, movie.subarray(insertion)]);
-  const reference = execFileSync(process.env.CASAI_REVIEW_FFMPEG, ['-v', 'error', '-i', 'pipe:0', '-map', '0:a:0',
+  const reference = execFileSync(referenceFfmpeg, ['-v', 'error', '-i', 'pipe:0', '-map', '0:a:0',
     '-f', 's16le', 'pipe:1'], { input: edited });
   assert.ok(reference.equals(pcm));
   await checkPcmPlayback(page, edited, pcm);
@@ -1427,9 +1428,9 @@ test('playback inspection bounds reads across large descriptive and movie paddin
     skip.writeUInt32BE(0x10000000 + length, 1);
     inputs.push(opus, Buffer.concat([opus.subarray(0, firstBlock), skip, opus.subarray(firstBlock)]));
   }
-  if (process.env.CASAI_REVIEW_FFMPEG) {
+  if (referenceFfmpeg) {
     const webm = await readFile(new URL('review-chrome-opus.webm', import.meta.url));
-    const mkv = execFileSync(process.env.CASAI_REVIEW_FFMPEG, ['-v', 'error', '-i', 'pipe:0', '-map', '0:a:0', '-c', 'copy', '-f', 'matroska', 'pipe:1'], { input: webm });
+    const mkv = execFileSync(referenceFfmpeg, ['-v', 'error', '-i', 'pipe:0', '-map', '0:a:0', '-c', 'copy', '-f', 'matroska', 'pipe:1'], { input: webm });
     const cluster = mkv.indexOf(Buffer.from('1f43b675', 'hex'));
     assert.ok(cluster > 0);
     function element(id, bytes) {
@@ -1452,7 +1453,7 @@ test('playback inspection bounds reads across large descriptive and movie paddin
   inputs.push(movie, paddedMovie);
   const paddedIndex = inputs.length - 1, split = [paddedIndex];
   let indexed;
-  if (process.env.CASAI_REVIEW_FFMPEG) {
+  if (referenceFfmpeg) {
     const directory = await mkdtemp(join(tmpdir(), 'casai-audio-index-'));
     const path = join(directory, 'indexed.mov');
     t.after(async () => { await rm(path, { force: true }); await rmdir(directory); });
@@ -1554,12 +1555,12 @@ test('playback inspection bounds reads across large descriptive and movie paddin
 });
 
 test('a trailing M4A index beyond the stream cache recommends a seekable File or Blob',
-  { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
+  { skip: !referenceFfmpeg }, async t => {
     const page = await openPage(t, audioEntry);
     const directory = await mkdtemp(join(tmpdir(), 'casai-trailing-index-'));
     t.after(() => rm(directory, { recursive: true, force: true }));
     const path = join(directory, 'recording.m4a');
-    execFileSync(process.env.CASAI_REVIEW_FFMPEG, ['-v', 'error', '-f', 'lavfi', '-i', 'sine=sample_rate=48000:duration=24',
+    execFileSync(referenceFfmpeg, ['-v', 'error', '-f', 'lavfi', '-i', 'sine=sample_rate=48000:duration=24',
       '-c:a', 'aac', '-b:a', '128k', '-use_editlist', '0', path]);
     const input = await readFile(path);
     assert.ok(input.indexOf('moov') - input.indexOf('mdat') > 256 * 1024);
@@ -1596,10 +1597,10 @@ test('a trailing M4A index beyond the stream cache recommends a seekable File or
     }
   });
 
-test('a known-length HTTP 200 movie opens without seeking to its end', { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
+test('a known-length HTTP 200 movie opens without seeking to its end', { skip: !referenceFfmpeg }, async t => {
   const page = await openPage(t, audioEntry);
   const pcm = Buffer.from(Int16Array.from({ length: 320000 }, (_, i) => 1000 + i % 7919).buffer);
-  const movie = execFileSync(process.env.CASAI_REVIEW_FFMPEG, ['-v', 'error', '-f', 's16le', '-ar', '8000', '-ac', '1',
+  const movie = execFileSync(referenceFfmpeg, ['-v', 'error', '-f', 's16le', '-ar', '8000', '-ac', '1',
     '-i', 'pipe:0', '-c:a', 'pcm_s16le', '-movflags', 'empty_moov+frag_keyframe+default_base_moof', '-frag_duration', '1000000',
     '-use_editlist', '0', '-f', 'mov', 'pipe:1'], { input: pcm });
   assert.ok(movie.length > 2 * 256 * 1024);
@@ -1682,8 +1683,8 @@ test('known WAV and FLAC frame counts enforce the raw byte budget before provide
     const pcm = Buffer.alloc(frames * 2, 13);
     await check(pcm, 44100, expected, { sampleRate: 24000, channels: 1 });
     await check(pcmWave(pcm, 24000), 44100, expected);
-    if (process.env.CASAI_REVIEW_FFMPEG) {
-      const encoded = execFileSync(process.env.CASAI_REVIEW_FFMPEG, ['-v', 'error', '-f', 's16le', '-ar', '24000', '-ac', '1',
+    if (referenceFfmpeg) {
+      const encoded = execFileSync(referenceFfmpeg, ['-v', 'error', '-f', 's16le', '-ar', '24000', '-ac', '1',
         '-i', 'pipe:0', '-c:a', 'flac', '-f', 'flac', 'pipe:1'], { input: pcm });
       encoded.writeUInt32BE(frames, 22); // A pipe leaves the STREAMINFO sample count unknown.
       await check(encoded, 44100, expected);
@@ -1692,10 +1693,10 @@ test('known WAV and FLAC frame counts enforce the raw byte budget before provide
 });
 
 test('FLAC checks a declared sample count at a clean frame boundary and accepts an unknown count',
-  { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
+  { skip: !referenceFfmpeg }, async t => {
     const page = await openPage(t, audioEntry);
     const pcm = Buffer.from(Int16Array.from({ length: 4209 }, (_, i) => -1000 - i % 701).buffer);
-    const ff = (args, input) => execFileSync(process.env.CASAI_REVIEW_FFMPEG, ['-v', 'error', ...args], { input });
+    const ff = (args, input) => execFileSync(referenceFfmpeg, ['-v', 'error', ...args], { input });
     const flac = ff(['-f', 's16le', '-ar', '8000', '-ac', '1', '-i', 'pipe:0', '-c:a', 'flac', '-frame_size', '1024', '-f', 'flac', 'pipe:1'], pcm);
     const packets = ff(['-i', 'pipe:0', '-c:a', 'copy', '-f', 'framecrc', 'pipe:1'], flac).toString()
       .split(/\r?\n/).filter(line => line.startsWith('0,')).map(line => line.split(',').map(Number));
@@ -1878,7 +1879,7 @@ async function capturePreparedFile(page, input, target, split = false) {
 }
 
 test('a sequential Opus cluster larger than the worker cache preserves WAV and WebM playback',
-  { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
+  { skip: !referenceFfmpeg }, async t => {
     const page = await openPage(t, audioEntry);
     const recording = await readFile(new URL('review-android-chrome-open-cluster.webm', import.meta.url));
     const cluster = recording.indexOf(Buffer.from('1f43b67501ffffffffffffffe78100', 'hex'));
@@ -1894,7 +1895,7 @@ test('a sequential Opus cluster larger than the worker cache preserves WAV and W
     });
     const source = Buffer.concat([recording.subarray(0, first), ...blocks]);
     assert.ok(source.length > 512 * 1024);
-    const inspect = (input, args) => execFileSync(process.env.CASAI_REVIEW_FFMPEG,
+    const inspect = (input, args) => execFileSync(referenceFfmpeg,
       ['-v', 'error', '-copyts', '-i', 'pipe:0', '-map', '0:a:0', ...args, 'pipe:1'], { input, encoding: 'utf8' });
     const pcmHash = input => inspect(input, ['-c:a', 'pcm_s16le', '-f', 'hash', '-hash', 'sha256']);
     const packets = input => inspect(input, ['-c:a', 'copy', '-f', 'framecrc']).split(/\r?\n/).filter(line => line.startsWith('0,'));
@@ -1915,7 +1916,7 @@ test('a sequential Opus cluster larger than the worker cache preserves WAV and W
   });
 
 function inspectAudioFile(input, filters = []) {
-  const result = spawnSync(process.env.CASAI_REVIEW_FFMPEG, ['-hide_banner', '-i', 'pipe:0', '-map', '0:a:0', ...filters, '-f', 's16le', 'pipe:1'], { input });
+  const result = spawnSync(referenceFfmpeg, ['-hide_banner', '-i', 'pipe:0', '-map', '0:a:0', ...filters, '-f', 's16le', 'pipe:1'], { input });
   assert.equal(result.status, 0, result.stderr?.toString() ?? result.error?.message);
   return { pcm: result.stdout, metadata: result.stderr.toString().split('Stream mapping:')[0] };
 }
@@ -1932,20 +1933,20 @@ function disableWorkerAudioDecoder(page) {
   });
 }
 
-test('strict M4A copy respects the selected track edit at the last packet', { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
+test('strict M4A copy respects the selected track edit at the last packet', { skip: !referenceFfmpeg }, async t => {
   const page = await openPage(t, audioEntry);
   const directory = await mkdtemp(join(tmpdir(), 'casai-aac-edit-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const path = join(directory, 'indexed.mp4');
   const input = await readFile(new URL('review-chrome-aac.mp4', import.meta.url));
-  execFileSync(process.env.CASAI_REVIEW_FFMPEG, ['-v', 'error', '-i', 'pipe:0', '-map', '0:a:0', '-c', 'copy', '-movflags', '+faststart', path], { input });
+  execFileSync(referenceFfmpeg, ['-v', 'error', '-i', 'pipe:0', '-map', '0:a:0', '-c', 'copy', '-movflags', '+faststart', path], { input });
   const indexed = await readFile(path), edit = indexed.indexOf('elst');
   assert.equal(indexed.readUInt32BE(indexed.indexOf('mvhd') + 16), 48000);
   assert.equal(indexed.readUInt32BE(edit + 8), 1);
   assert.equal(indexed.readUInt32BE(edit + 16), 0);
   const copy = { format: 'ipod', codec: 'aac' };
   const expected = inspectAudioFile(indexed).pcm.subarray(0, 24576 * 4);
-  const timing = execFileSync(process.env.CASAI_REVIEW_FFMPEG, ['-v', 'error', '-i', 'pipe:0', '-c:a', 'copy', '-f', 'framecrc', 'pipe:1'], { input: indexed, encoding: 'utf8' });
+  const timing = execFileSync(referenceFfmpeg, ['-v', 'error', '-i', 'pipe:0', '-c:a', 'copy', '-f', 'framecrc', 'pipe:1'], { input: indexed, encoding: 'utf8' });
   const [, , pts, duration] = timing.split(/\r?\n/).filter(line => line.startsWith('0,'))[23].split(',').map(Number);
   indexed.writeUInt32BE(pts + duration, edit + 12);
   assert.equal(expected.length, 24576 * 4);
@@ -1988,7 +1989,7 @@ const cappedAacRecordings = [
   ['review-chrome-aac-recorder-pause.mp4', 63855, 63871],
 ];
 
-test('a sole M4A target keeps AAC copies within the playback cap without a decoder', { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
+test('a sole M4A target keeps AAC copies within the playback cap without a decoder', { skip: !referenceFfmpeg }, async t => {
   const page = await openPage(t, audioEntry);
   await disableWorkerAudioDecoder(page);
   const clock = ['-af', 'aresample=async=1:min_hard_comp=0.00001:first_pts=0'];
@@ -2009,7 +2010,7 @@ test('a sole M4A target keeps AAC copies within the playback cap without a decod
   }
 });
 
-test('a playable AAC profile without a verified frame bound is ineligible for a capped copy', { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
+test('a playable AAC profile without a verified frame bound is ineligible for a capped copy', { skip: !referenceFfmpeg }, async t => {
   const name = 'review-chrome-aac.mp4', source = await readFile(new URL(name, import.meta.url));
   const main = Buffer.from(source), asc = main.indexOf(Buffer.from('05808080021190', 'hex'));
   assert.notEqual(asc, -1);
@@ -2068,7 +2069,7 @@ test('AAC duration caps include full access units and pauses and select WAV befo
   }
 });
 
-test('a copied WebM drops its track name, language and role flags and preserves every sample', { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
+test('a copied WebM drops its track name, language and role flags and preserves every sample', { skip: !referenceFfmpeg }, async t => {
   const chrome = await readFile(new URL('review-chrome-opus.webm', import.meta.url));
   const name = Buffer.from('Workshop microphone');
   // Add Name, Language (fra), FlagHearingImpaired and FlagCommentary to the recorder's single TrackEntry.
@@ -2090,8 +2091,8 @@ test('a copied WebM drops its track name, language and role flags and preserves 
   assert.deepEqual(copy.pcm, original.pcm);
 });
 
-test('prepared WAVs select audio after subtitle and video tracks and drop artwork and codec-header comments', { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
-  const ff = (args, input) => execFileSync(process.env.CASAI_REVIEW_FFMPEG, ['-v', 'error', ...args], { input });
+test('prepared WAVs select audio after subtitle and video tracks and drop artwork and codec-header comments', { skip: !referenceFfmpeg }, async t => {
+  const ff = (args, input) => execFileSync(referenceFfmpeg, ['-v', 'error', ...args], { input });
   const artwork = ff(['-f', 'lavfi', '-i', 'color=c=blue:s=8x8', '-frames:v', '1', '-c:v', 'png', '-f', 'image2pipe', 'pipe:1']);
   const flac = ff(['-f', 'lavfi', '-i', 'sine=frequency=530:sample_rate=48000:duration=0.6', '-i', 'pipe:0', '-map', '0:a', '-map', '1:v',
     '-c:a', 'flac', '-c:v', 'copy', '-disposition:v', 'attached_pic', '-metadata', 'title=Workshop take 17', '-f', 'flac', 'pipe:1'], artwork);
@@ -2210,9 +2211,9 @@ async function checkRejectedCopy(page, recording, target, message) {
 }
 
 test('late Matroska AAC starts after priming and keeps the last short block on the sample clock',
-  { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
+  { skip: !referenceFfmpeg }, async t => {
     const page = await openPage(t, audioEntry);
-    const ff = (args, input) => execFileSync(process.env.CASAI_REVIEW_FFMPEG, ['-v', 'error', ...args, 'pipe:1'], { input });
+    const ff = (args, input) => execFileSync(referenceFfmpeg, ['-v', 'error', ...args, 'pipe:1'], { input });
     for (const duration of [2.5, 2.56]) {
       const input = ff(['-f', 'lavfi', '-i', 'color=size=16x16:rate=2:duration=4.5', '-itsoffset', '1.5',
         '-f', 'lavfi', '-i', 'sine=frequency=617:sample_rate=48000:duration=' + duration, '-map', '0:v', '-map', '1:a',
@@ -2228,11 +2229,11 @@ test('late Matroska AAC starts after priming and keeps the last short block on t
   });
 
 test('FFmpeg WebM and a final Opus trim preserve playback and prohibit unsafe copies',
-  { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
+  { skip: !referenceFfmpeg }, async t => {
     const page = await openPage(t, audioEntry);
     const webm = { format: 'webm', codec: 'libopus' };
     const wav = { format: 'wav', codec: 'pcm_s16le', channels: 1 };
-    const ff = (args, input) => execFileSync(process.env.CASAI_REVIEW_FFMPEG, ['-v', 'error', ...args, 'pipe:1'], { input });
+    const ff = (args, input) => execFileSync(referenceFfmpeg, ['-v', 'error', ...args, 'pipe:1'], { input });
     const input = ff(['-f', 'lavfi', '-i', 'color=size=16x16:rate=2:duration=4', '-itsoffset', '1',
       '-f', 'lavfi', '-i', 'sine=duration=3:sample_rate=48000', '-map', '0:v', '-map', '1:a',
       '-c:v', 'libvpx', '-threads', '1', '-c:a', 'libopus', '-f', 'webm']);
@@ -2301,9 +2302,9 @@ test('zero pre-skip does not authorize copying a trimmed Ogg endpoint to WebM', 
   const input = await readFile(new URL('review-firefox-opus.ogg', import.meta.url));
   input.writeUInt16LE(0, input.indexOf('OpusHead') + 10);
   updateOggChecksum(input.subarray(0, input.indexOf('OggS', 1)));
-  const frameCount = data => execFileSync(process.env.CASAI_REVIEW_FFMPEG,
+  const frameCount = data => execFileSync(referenceFfmpeg,
     ['-v', 'error', '-i', 'pipe:0', '-ac', '1', '-f', 's16le', 'pipe:1'], { input: data }).length / 2;
-  if (process.env.CASAI_REVIEW_FFMPEG) assert.equal(frameCount(input), 64696);
+  if (referenceFfmpeg) assert.equal(frameCount(input), 64696);
   const webm = { format: 'webm', codec: 'libopus' };
   const wav = { format: 'wav', codec: 'pcm_s16le', channels: 1 };
   const expected = await capturePreparedFile(page, input, wav);
@@ -2323,13 +2324,13 @@ test('zero pre-skip does not authorize copying a trimmed Ogg endpoint to WebM', 
   updateOggChecksum(input.subarray(last));
   const file = await capturePreparedFile(page, input, { ...wav, alternatives: [webm] });
   assert.equal(file.type, 'audio/webm');
-  if (process.env.CASAI_REVIEW_FFMPEG) assert.equal(frameCount(file.bytes), 65280);
+  if (referenceFfmpeg) assert.equal(frameCount(file.bytes), 65280);
 });
 
 test('a large seekable Ogg stays on the WAV path when alternative inspection would exceed the cache',
-  { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
+  { skip: !referenceFfmpeg }, async t => {
     const page = await openPage(t, audioEntry);
-    const input = execFileSync(process.env.CASAI_REVIEW_FFMPEG, ['-v', 'error', '-f', 'lavfi', '-i', 'sine=sample_rate=48000:duration=18',
+    const input = execFileSync(referenceFfmpeg, ['-v', 'error', '-f', 'lavfi', '-i', 'sine=sample_rate=48000:duration=18',
       '-c:a', 'libopus', '-frame_duration', '20', '-b:a', '160k', '-vbr', 'off', '-f', 'ogg', 'pipe:1']);
     assert.ok(input.length > 256 * 1024);
     // Make both boundaries packet-aligned. Each audio packet is 20 ms, including the encoder delay.
@@ -2483,9 +2484,9 @@ test('a lost Ogg page or incomplete endpoint cannot become a complete provider f
   await checkPcmPlayback(page, missing, pcm.subarray(0, 36936 * 2), 'Ogg page sequence is discontinuous.', 48000);
 });
 
-test('stereo Opus resamples both channels into the provider WAV', { skip: !process.env.CASAI_REVIEW_FFMPEG }, async t => {
+test('stereo Opus resamples both channels into the provider WAV', { skip: !referenceFfmpeg }, async t => {
   const name = 'review-chrome-opus.webm';
-  const ff = (args, input) => execFileSync(process.env.CASAI_REVIEW_FFMPEG, ['-v', 'error', ...args], { input });
+  const ff = (args, input) => execFileSync(referenceFfmpeg, ['-v', 'error', ...args], { input });
   const tones = ff(['-f', 'lavfi', '-i', 'aevalsrc=0.2*sin(2*PI*403*t)|0.6*sin(2*PI*913*t):s=48000:d=0.4',
     '-c:a', 'libopus', '-f', 'ogg', 'pipe:1']);
   for (const recording of [await readFile(new URL(name, import.meta.url)), tones]) {
@@ -2904,7 +2905,7 @@ test('6C leaves a split recording reusable after a worker startup failure', asyn
 
 test('6C sends a WAV ending at the final recorded Firefox Opus sample', async t => {
   const name = 'review-firefox-opus.ogg';
-  const referencePCM = process.env.CASAI_REVIEW_FFMPEG && execFileSync(process.env.CASAI_REVIEW_FFMPEG,
+  const referencePCM = referenceFfmpeg && execFileSync(referenceFfmpeg,
     ['-v', 'error', '-c:a', 'libopus', '-request_sample_fmt', 'flt', '-i', 'pipe:0', '-f', 's16le', 'pipe:1'], { input: await readFile(new URL(name, import.meta.url)) });
   const { text, files } = await transcribeRecording(t, name, {
     target: { format: 'wav', codec: 'pcm_s16le' }, referencePCM,

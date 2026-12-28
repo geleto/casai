@@ -136,7 +136,7 @@ function run(pattern, mutated = false, invert = false, review = false) {
 try {
   fs.cpSync(path.join(workspace, 'src'), path.join(temporary, 'src'), { recursive: true });
   fs.copyFileSync(path.join(workspace, 'package.json'), path.join(temporary, 'package.json'));
-  for (const file of ['scripts/build-audio-workers.mjs', 'tests/NativeAudio.integration.test.ts', 'tests/fixtures/native-audio-media.mjs', 'tests/fixtures/phase6-ab-evaluation.mjs', 'tests/fixtures/review-indexed.mov', 'tests/fixtures/review-fragmented.mov', 'tests/fixtures/review-hybrid.mov', 'tests/fixtures/review-chrome-aac.mp4', 'tests/fixtures/review-safari-aac.mp4', 'tests/fixtures/review-chrome-opus.webm', 'tests/fixtures/review-chrome-opus-trimmed.webm', 'tests/fixtures/review-firefox-opus.ogg', 'tests/fixtures/review-chained-opus.ogg', 'tests/fixtures/review-vorbis-comments.webm']) {
+  for (const file of ['scripts/build-audio-workers.mjs', 'tests/NativeAudio.integration.test.ts', 'tests/fixtures/native-audio-media.mjs', 'tests/fixtures/reference-ffmpeg.mjs', 'tests/fixtures/phase6-ab-evaluation.mjs', 'tests/fixtures/review-indexed.mov', 'tests/fixtures/review-fragmented.mov', 'tests/fixtures/review-hybrid.mov', 'tests/fixtures/review-chrome-aac.mp4', 'tests/fixtures/review-safari-aac.mp4', 'tests/fixtures/review-chrome-opus.webm', 'tests/fixtures/review-chrome-opus-trimmed.webm', 'tests/fixtures/review-firefox-opus.ogg', 'tests/fixtures/review-chained-opus.ogg', 'tests/fixtures/review-vorbis-comments.webm']) {
     fs.mkdirSync(path.dirname(path.join(temporary, file)), { recursive: true });
     fs.copyFileSync(path.join(workspace, file), path.join(temporary, file));
   }

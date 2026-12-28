@@ -164,7 +164,7 @@ export function renderExample({ component, options, variable, functionName, para
 export function suppliedRecording(options) {
   if (has(options, 'loadAudio')) return {
     parameter: 'recording: File | URL', audio: 'recording', fields: [],
-    note: 'Browsers read the default track in a worker. On Node.js, install node-av.\n// Authorize the file or HTTP(S) URL, redirects and any playlist resources.',
+    note: 'Browsers read the default track in a worker. On Node.js, run npm install node-av@npm:node-av-lgpl@7.1.0\n// Authorize the file or HTTP(S) URL, redirects and any playlist resources.',
   };
   if (has(options, 'wavFile')) return {
     parameter: 'recording: File', audio: 'recording', fields: [],

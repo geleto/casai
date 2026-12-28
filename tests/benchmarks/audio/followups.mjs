@@ -3,8 +3,6 @@ import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 import { Worker } from 'node:worker_threads';
 import { once } from 'node:events';
-import { createRequire } from 'node:module';
-import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { availableParallelism } from 'node:os';
@@ -49,13 +47,14 @@ for (let trial = 0; trial < 5; trial++) {
 // Same actual native pipeline in both cases; only the worker/module lifetime differs.
 const root = resolve(import.meta.dirname, '../../..');
 if (!process.argv.includes('--pcm-only')) {
-const entry = pathToFileURL(createRequire(import.meta.url).resolve('node-av')).href;
-const bundled = await build({ absWorkingDir: root, entryPoints: ['src/audio/native-pipeline.ts'],
+const entry = import.meta.resolve('node-av');
+const bundled = await build({ absWorkingDir: root,
+  stdin: { contents: "export * from './native-pipeline.ts'; export * from './native-build.ts';", resolveDir: resolve(root, 'src/audio') },
   bundle: true, write: false, platform: 'node', format: 'iife', globalName: 'Pipeline', target: 'es2022' });
 const code = bundled.outputFiles[0].text + `
 const { parentPort, workerData } = require('node:worker_threads');
 (async () => {
-  const av = await import(workerData);
+  const av = await Pipeline.loadNativeAv(workerData);
   parentPort.on('message', async source => {
     if (source === null) { parentPort.close(); return; }
     try {

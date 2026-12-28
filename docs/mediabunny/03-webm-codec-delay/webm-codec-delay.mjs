@@ -1,9 +1,12 @@
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { BufferSource, BufferTarget, Conversion, EncodedPacketSink, Input, Output, WEBM, WebMOutputFormat } from 'mediabunny';
+import { referenceFfmpeg } from '../../../tests/fixtures/reference-ffmpeg.mjs';
+
+if (!referenceFfmpeg) throw new Error('Set CASAI_REVIEW_FFMPEG to a standalone LGPL FFmpeg executable.');
 
 function ffmpeg(bytes, ...options) {
-  return execFileSync('ffmpeg', ['-v', 'error', '-i', 'pipe:0', ...options, 'pipe:1'], { input: bytes });
+  return execFileSync(referenceFfmpeg, ['-v', 'error', '-i', 'pipe:0', ...options, 'pipe:1'], { input: bytes });
 }
 
 function decode(bytes, ...options) {

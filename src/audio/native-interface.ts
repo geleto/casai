@@ -76,6 +76,7 @@ export type NativeIO = AsyncDisposable;
 export interface NativeAv<SampleFormat extends number = number, Layout extends NativeLayout = NativeLayout, IO extends NativeIO = NativeIO,
 	Codec extends string = string, Decoder extends NativeDecoder = NativeDecoder, Frame extends NativeFrame = NativeFrame,
 	Parameters extends NativeCodecParameters = NativeCodecParameters, SeekFlag extends number = number> {
+	getFFmpegInfo(): { configuration: string };
 	AVMEDIA_TYPE_AUDIO: number;
 	AVDISCARD_ALL: number;
 	AVERROR_EXTERNAL: number;

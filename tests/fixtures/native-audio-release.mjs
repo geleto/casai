@@ -1,5 +1,7 @@
 // Explicit release evidence for this host. Does not certify other platforms or legal compliance.
 import { checkNativeLicense } from './native-license.mjs';
+import { referenceDecoder } from './reference-ffmpeg.mjs';
+import { loadNativeAv } from '../../dist/audio/native-build.js';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -10,22 +12,21 @@ import { pathToFileURL } from 'node:url';
 
 const workspace = resolve(import.meta.dirname, '../..');
 const sha256 = data => createHash('sha256').update(data).digest('hex');
-const gpl = process.argv.includes('--gpl');
-const wrapperName = gpl ? 'node-av' : 'node-av-lgpl';
-const platformLicense = gpl ? 'GPL-3.0-or-later AND FDK-AAC' : 'LGPL-3.0-or-later';
+assert.equal(process.argv.length, 2, 'Native release accepts only the LGPL distribution and no variant options.');
+const wrapperName = 'node-av-lgpl';
+const platformLicense = 'LGPL-3.0-or-later';
 const nativeRevision = 'd3c5296a672a07193326f9a88265dcf6141e29de';
 const builder = process.platform === 'win32'
   ? 'https://github.com/seydx/ffmpeg-msvc-prebuilt/tree/autobuild-2026-11-13-17-13'
   : 'https://github.com/seydx/jellyfin-ffmpeg/tree/d26763eda803e202eaca79ff5e96cdb2de75bd27';
-assert(process.env.CASAI_REVIEW_FFMPEG, 'Set CASAI_REVIEW_FFMPEG to the independent FFmpeg executable for the native release gate.');
-const referenceDecoder = execFileSync(process.env.CASAI_REVIEW_FFMPEG, ['-version'], { encoding: 'utf8' }).split(/\r?\n/)[0];
+assert(referenceDecoder, 'Set CASAI_REVIEW_FFMPEG to a standalone LGPL FFmpeg executable for the native release gate.');
 const require = createRequire(join(workspace, 'package.json'));
 const entry = await realpath(require.resolve('node-av'));
 const nativeRoot = dirname(dirname(entry));
 const nativePackage = JSON.parse(await readFile(join(nativeRoot, 'package.json'), 'utf8'));
 assert.equal(nativePackage.name, wrapperName, `This gate requires ${wrapperName} installed as node-av.`);
 assert.equal(nativePackage.version, '7.1.0', 'Re-audit source/build provenance when upgrading.');
-const av = await import(pathToFileURL(entry).href);
+const av = await loadNativeAv(pathToFileURL(entry).href);
 const binary = Object.keys(require.cache).find(file => file.endsWith('node-av.node'));
 assert(binary, 'Record the loaded addon, not only a declared optional dependency.');
 const artifactRoot = dirname(binary);
@@ -41,14 +42,13 @@ assert.equal(artifact.version, nativePackage.version);
 assert.equal(artifact.license, platformLicense);
 const ffmpeg = av.getFFmpegInfo();
 assert.equal(ffmpeg.version, process.platform === 'win32' ? '8.1.3' : '8.1.3-Jellyfin');
-assert.doesNotMatch(ffmpeg.configuration, /--enable-nonfree(?:\s|$)/);
-assert.equal(/--enable-gpl(?:\s|$)/.test(ffmpeg.configuration), gpl);
-if (!gpl) for (const codec of ['libx264', 'libx265', 'libfdk_aac']) assert.equal(av.Codec.findEncoderByName(codec), null);
+assert.doesNotMatch(ffmpeg.configuration, /--enable-(?:gpl|nonfree|libfdk-aac)\b/);
+for (const codec of ['libx264', 'libx265', 'libfdk_aac']) assert.equal(av.Codec.findEncoderByName(codec), null);
 const notice = await readFile(join(artifactRoot, 'LICENSE.md'), 'utf8');
 assert.match(notice, /links statically/);
 const licenses = (await readdir(join(artifactRoot, 'licenses'))).sort();
 const licenseHashes = {};
-for (const file of ['GPL-3.0.txt', gpl ? 'FDK-AAC.txt' : 'LGPL-3.0.txt']) {
+for (const file of ['GPL-3.0.txt', 'LGPL-3.0.txt']) {
   assert(licenses.includes(file) && notice.includes('licenses/' + file), file);
   const text = await readFile(join(artifactRoot, 'licenses', file), 'utf8');
   checkNativeLicense(file, text);
@@ -111,7 +111,7 @@ const report = {
     'Registry attestations are recorded here; verify signatures with npm audit signatures in the native installation project.',
     'Source links and license texts do not establish complete dependency notices or a successful rebuild/relink.'],
 };
-const filename = join(destination, `${process.platform}-${process.arch}${gpl ? '-gpl' : ''}.json`);
+const filename = join(destination, `${process.platform}-${process.arch}.json`);
 await writeFile(filename, JSON.stringify(report, null, 2) + '\n');
 console.log(`Native release evidence: ${filename}`);
 console.log(`Verified ${artifact.name}@${artifact.version}; Casai archive has ${packed.files.length} files and no native payload/install hook.`);

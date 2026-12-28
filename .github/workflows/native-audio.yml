@@ -29,17 +29,13 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions/setup-node@v4
-        if: ${{ !endsWith(matrix.target, '-musl') }}
         with:
           node-version: 24.14.1
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.13'
-      - name: Install independent FFmpeg
+      - name: Install standalone LGPL FFmpeg
         shell: bash
         run: |
-          python -m pip install imageio-ffmpeg==0.8.1
-          python -c "import imageio_ffmpeg as f; print('CASAI_REVIEW_FFMPEG=' + f.get_ffmpeg_exe())" >> "$GITHUB_ENV"
+          ffmpeg=$(bash .github/ci/ffmpeg.sh)
+          echo "CASAI_REVIEW_FFMPEG=$ffmpeg" >> "$GITHUB_ENV"
       - name: Run native gates
         if: ${{ !endsWith(matrix.target, '-musl') }}
         shell: bash
@@ -47,7 +43,7 @@ jobs:
       - name: Run native gates on Alpine
         if: endsWith(matrix.target, '-musl')
         run: |
-          # Use the same independent decoder on Alpine. Only that executable uses the host's loader.
+          # Only the standalone LGPL decoder uses the host loader. Exercise the addon on musl.
           mkdir -p .cache/native-input
           printf '#!/bin/sh\nexec /oracle/lib/ld-linux*.so.* --library-path /oracle/lib /oracle/ffmpeg "$@"\n' > .cache/native-input/ffmpeg
           chmod +x .cache/native-input/ffmpeg
@@ -64,6 +60,4 @@ jobs:
             .cache/native-audio-release/*.json
             .cache/native-install/package-lock.json
             .cache/native-install/signatures.json
-            .cache/native-gpl/package-lock.json
-            .cache/native-gpl/signatures.json
           if-no-files-found: error
