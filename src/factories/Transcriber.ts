@@ -1,4 +1,4 @@
-import { transcribe, experimental_streamTranscribe as streamTranscribe } from 'ai';
+import { transcribe, streamTranscription } from 'ai';
 import type { TranscriptionResult, StreamTranscriptionResult } from 'ai';
 import { sourceMode, streamMode, toolMode } from '../config/modifiers.js';
 import { ConfigError, ValidationError } from '../errors.js';
@@ -18,7 +18,7 @@ import type { AudioSource, CheckLoadedFormat, LoadedPcmFormat, MediaSettings, Fi
 
 type NativeFile = Parameters<typeof transcribe>[0];
 type FileSettings = Omit<NativeFile, '_internal' | 'audio'> & PcmInputSettings & { audio: string | URL | SuppliedAudio | TranscriptionFile; inputAudioFormat?: undefined };
-type NativeLive = Extract<Parameters<typeof streamTranscribe>[0], { inputAudioFormat: AudioFormat }>;
+type NativeLive = Extract<Parameters<typeof streamTranscription>[0], { inputAudioFormat: AudioFormat }>;
 type RawSettings = Omit<NativeLive, '_internal' | 'audio'> & PcmInputSettings & { audio: RawAudio };
 type FileStreamSettings = Omit<RawSettings, 'audio' | 'inputAudioFormat' | 'sourceFormat'> & { audio: TranscriptionFile | Blob | AudioBytes | AudioFilePayload; inputAudioFormat?: undefined; sourceFormat?: undefined };
 // eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- Inline this shape in exported consumer declarations.
@@ -117,7 +117,7 @@ function create(config: RuntimeComponentConfig) {
 		return withAudioInput(() => runtime.prepare(raw, tool, validateCall), async (settings, accepted, close) => {
 			let result: TranscriptionResult;
 			if (settings.inputAudioFormat !== undefined || config[streamMode]) {
-				const stream = streamTranscribe(settings as Parameters<typeof streamTranscribe>[0]);
+				const stream = streamTranscription(settings as Parameters<typeof streamTranscription>[0]);
 				accepted();
 				if (config[streamMode]) return releaseOnAudioFinish(stream, close);
 				// Native result promises collect one stream and preserve native failure semantics.
@@ -144,5 +144,5 @@ function create(config: RuntimeComponentConfig) {
 	}, ({ output }) => ({ type: 'text', value: (output as TranscriptSnapshot).text }));
 }
 
-/** Completed transcription, or native incremental delivery with .asStream (experimental SDK API). */
+/** Completed transcription, or native incremental delivery with .asStream. */
 export const Transcriber = createComponentFactory(definition, create, validate) as SourceFactory<'Transcriber'>;

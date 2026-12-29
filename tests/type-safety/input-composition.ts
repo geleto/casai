@@ -6,7 +6,7 @@ import { expectEqual, expectType } from './assert.js';
 declare const language: import('ai').LanguageModel, embedding: import('ai').EmbeddingModel, ranking: import('ai').RerankingModel;
 declare const image: import('ai').ImageModel, transcription: import('ai').TranscriptionModel;
 declare const speech: Parameters<typeof import('ai').experimental_streamSpeech>[0]['model'];
-declare const translation: Parameters<typeof import('ai').experimental_streamTranslate>[0]['model'];
+declare const translation: Parameters<typeof import('ai').streamSpeechTranslation>[0]['model'];
 declare const decision: Parameters<typeof import('ai').experimental_decide>[0]['model'];
 declare const bytes: AsyncIterable<Uint8Array>, node: Readable, file: GeneratedFile, selected: File;
 const format = { type: 'audio/pcm', rate: 24000 } as const;

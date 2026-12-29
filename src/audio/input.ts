@@ -2,7 +2,7 @@ import { detectMediaType, isArrayBuffer, isRecord, isUint8Array, type ProviderOp
 import { UnsupportedFunctionalityError, UnsupportedModelVersionError, type AsyncIterableStream } from 'ai';
 import { sourceMode, streamMode, toolMode } from '../config/modifiers.js';
 import { type ConfigError, ValidationError } from '../errors.js';
-import { inputClaim } from '../runtime/live-input.js';
+import { inputClaim, observeStreamEnd } from '../runtime/live-input.js';
 import { isAsyncIterable, isAudioBufferSource, isWebBlob, isWebStream, readableIterator, withAbort } from '../runtime/web-input.js';
 import { isPlainObject } from '../schema.js';
 import { sdkRequest, type PreparedComponentCall } from '../runtime/component-call.js';
@@ -53,9 +53,21 @@ function rawStream(audio: unknown): ReadableStream<Uint8Array | string> {
 
 type CloseAudio = (reason?: unknown) => Promise<void>;
 
-/** Forward cancellation from the selected result view on browsers missing the SDK's transform hook. */
-function ownedAudioView<T>(source: ReadableStream<T>, close: CloseAudio): AsyncIterableStream<T> {
+export interface AudioViewControl {
+	cancel: CloseAudio | undefined;
+	detach?: (() => void) | undefined;
+	isOpen?: (() => boolean) | undefined;
+}
+
+/** Relay missing cancellation hooks and keep caller abort active through output drain. */
+function ownedAudioView<T>(source: AsyncIterableStream<T>, control: AudioViewControl): AsyncIterableStream<T> {
+	const { cancel, detach } = control;
+	if (!cancel && detach) {
+		control.isOpen = observeStreamEnd(source, detach);
+		if (control.isOpen) return source;
+	}
 	const reader = source.getReader();
+	if (detach) void reader.closed.then(detach, detach);
 	let cancelled = false;
 	const view = new ReadableStream<T>({
 		async pull(controller) {
@@ -71,7 +83,7 @@ function ownedAudioView<T>(source: ReadableStream<T>, close: CloseAudio): AsyncI
 		},
 		async cancel(reason) {
 			cancelled = true;
-			const cleanup = close(reason).catch(() => { /* Keep native output cancellation authoritative. */ });
+			const cleanup = cancel?.(reason).catch(() => { /* Keep native output cancellation authoritative. */ });
 			try { await reader.cancel(reason); }
 			finally { reader.releaseLock(); await cleanup; }
 		},
@@ -81,19 +93,26 @@ function ownedAudioView<T>(source: ReadableStream<T>, close: CloseAudio): AsyncI
 	});
 }
 
-/** Both native SDK results settle duration on finish and reject it on failure or cancellation.
- * Reading it is passive only after the application has claimed a native result view. */
-export function releaseOnAudioFinish<R extends { readonly durationInSeconds: PromiseLike<number | undefined>; readonly fullStream: AsyncIterableStream<unknown> }>(result: R, close?: CloseAudio): R {
+type LiveAudioResult = { readonly fullStream: AsyncIterableStream<unknown> } &
+	({ readonly durationInSeconds: PromiseLike<number | undefined> } | { readonly usage: PromiseLike<unknown> });
+
+/** Observe final metadata only after the application has claimed a native result view. */
+export function releaseOnAudioFinish<R extends LiveAudioResult>(result: R, close?: CloseAudio, control: AudioViewControl = { cancel: close }): R {
 	if (!close) return result;
 	let observed = false;
 	return new Proxy(result, {
 		get(target, key) {
 			const value: unknown = Reflect.get(target, key);
-			if (!observed && (key === 'fullStream' || value instanceof Promise)) {
+			const stream = key === 'fullStream' || key === 'audioStream';
+			if (!observed && (stream || value instanceof Promise)) {
 				observed = true;
-				void Promise.resolve(target.durationInSeconds).then(() => close(), (error: unknown) => close(error)).catch(() => { /* Preserve the native result. */ });
+				const finished = 'durationInSeconds' in target ? target.durationInSeconds : target.usage;
+				// A finish part settles metadata before a stream consumer sees EOF.
+				// When the caller chooses metadata alone, the SDK owns the drain.
+				if (!stream && control.detach) void Promise.resolve(finished).then(control.detach, control.detach);
+				void Promise.resolve(finished).then(() => close(), (error: unknown) => close(error)).catch(() => { /* Preserve the native result. */ });
 			}
-			return key === 'fullStream' ? ownedAudioView(value as ReadableStream<unknown>, close) : value;
+			return stream && (control.cancel || control.detach) ? ownedAudioView(value as AsyncIterableStream<unknown>, control) : value;
 		},
 	});
 }

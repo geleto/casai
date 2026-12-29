@@ -1,3 +1,4 @@
+import type { AudioFormat } from '../audio.js';
 import { checkPreparedAudioBytes, defaultPreparedAudioBytes, type AudioSource, type PrepareAudioSettings, type FileAudioFormat, type FileAudioTarget } from './preparation.js';
 import type { NativeAv, NativeInput, NativeIO, NativeDecoder, NativeEncoder, NativeStream, NativePacket, NativeOutput, NativeFrame } from './native-interface.js';
 import { ValidationError } from '../errors.js';
@@ -179,9 +180,15 @@ async function* decodedFrames(av: NativeAv, decoder: NativeDecoder, track: Nativ
 	}
 }
 
+type NativePipeline = AsyncGenerator<
+	Uint8Array<ArrayBuffer> | { track: number; format: AudioFormat },
+	{ track: number; audio: Uint8Array<ArrayBuffer>; format: FileAudioFormat } | undefined,
+	unknown
+>;
+
 // The first pull returns an encoded file or yields the raw stream header. Further pulls yield PCM.
 // Returning the iterator releases the same native scope as EOF or failure.
-export async function* prepareNativeAudio(av: NativeAv, source: NativeAudioSource, settings: PrepareAudioSettings, blobType?: string) {
+export async function* prepareNativeAudio(av: NativeAv, source: NativeAudioSource, settings: PrepareAudioSettings, blobType?: string): NativePipeline {
 	settings.abortSignal?.throwIfAborted();
 	let input: NativeInput | undefined, io: NativeIO | undefined, decoder: NativeDecoder | undefined;
 	let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
@@ -481,8 +488,15 @@ async function prepareFile(av: NativeAv, movie: boolean, track: NativeTrack, tar
 			const codec = av.Codec.findEncoderByName(selected.codec);
 			const rate = requestedRate > 0 ? av.pickSupportedRate(requestedRate, codec?.supportedSamplerates ?? null) : undefined;
 			if (selected.rate !== undefined && selected.rate !== rate) throw new ValidationError('The native encoder cannot satisfy the requested audio sample format.');
+			let sampleFormat = selected.sampleFormat === undefined ? undefined : av.avGetSampleFmtFromName(selected.sampleFormat);
+			// FFmpeg can mix floating-point channels above full scale. Give it the encoder's
+			// target format during downmix so a later integer conversion cannot clip that sum.
+			if (sampleFormat === undefined && selected.channels !== undefined && selected.channels < source.channels
+				&& codec && sourceFormat && /^(?:flt|dbl)/.test(sourceFormat)) {
+				sampleFormat = av.pickSupportedSampleFormat(source.format, codec.sampleFormats);
+			}
 			decoder = await av.Decoder.create(stream, { context: movie ? { threadCount: 1 } : undefined, resample: {
-				sampleFormat: selected.sampleFormat === undefined ? undefined : av.avGetSampleFmtFromName(selected.sampleFormat),
+				sampleFormat,
 				channelLayout: selected.channels === undefined ? undefined : av.avChannelLayoutDefault(selected.channels),
 			}, signal });
 			encoder = await av.Encoder.create(selected.codec, { decoder, autoResample: true, signal });

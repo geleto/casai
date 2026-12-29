@@ -579,6 +579,28 @@ describe('Native audio preparation (LGPL integration)', function () {
 		await Transcriber.loadsAudio({ model, fileAudioTarget: { format: 'flac', codec: 'flac', alternatives: [{ format: 'wav', codec: 'pcm_s16le' }] } })(wav);
 		assert.equal(labels.at(-1), 'audio/wav');
 	});
+	it('mixes floating-point stereo without clipping before integer encoding', async () => {
+		// Use exact binary fractions, including equal loud channels and cancelling channels.
+		const stereo = new Float32Array(4608 * 2);
+		for (let i = 0; i < stereo.length; i += 8) stereo.set([0.875, 0.875, -0.875, -0.875, 0.75, 0, 0.5, -0.5], i);
+		const expected = new Int16Array(4608);
+		for (let i = 0; i < expected.length; i += 4) expected.set([28672, -28672, 12288, 0], i);
+		const samples = new Uint8Array(expected.buffer);
+		const audio = await writeWav(new Uint8Array(stereo.buffer), { encoding: 'pcm_f32le', channels: 2, sampleRate: 48000 });
+		const { model, files, raw } = captureTranscription();
+		await Transcriber.loadsAudio({ model, inputAudioFormat: { type: 'audio/pcm', rate: 48000 } })(audio);
+		assert.deepEqual(raw[0], samples);
+
+		const fileAudioTarget = { format: 'wav', codec: 'pcm_s16le', channels: 1 };
+		const transcribe = Transcriber.loadsAudio({ model, fileAudioTarget });
+		await transcribe(audio);
+		await transcribe.run({ audio, fileAudioTarget: { ...fileAudioTarget, sampleFormat: 's16' } });
+		await transcribe.run({ audio, fileAudioTarget: { format: 'flac', codec: 'flac', channels: 1 } });
+		assert.equal(files.length, 3);
+		assert.deepEqual((await readWav(files[0].audio)).audio, samples);
+		assert.deepEqual(files[0].audio, files[1].audio);
+		assert.deepEqual(await native.decodeMonoPcm(files[2].audio), samples);
+	});
 	it('charges the native encoder sample width with or without an explicit sample format', async () => {
 		const aac = await native.createAudioFile(resolve(directory, 'budget.m4a'), pcm, { codec: 'aac', rate: 16000 });
 		const { model, files } = captureTranscription();

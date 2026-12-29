@@ -203,7 +203,7 @@ export async function streamAgentText(request: StreamRequest & { messages: Model
 	let parser: ReturnType<typeof parseStream> | undefined;
 	let fail: ((error: unknown) => void) | undefined;
 	const getParser = () => parser ??= parseStream(output, request.abortSignal, error => { fail?.(error); });
-	const select: StreamTextTransform<ToolSet> = () => {
+	const select: StreamTextTransform<ToolSet> = ({ stopStream }) => {
 		let selectAnswer = answerSelector(), hasText = false;
 		async function reset() {
 			if (hasText) await parser!.reset();
@@ -211,7 +211,17 @@ export async function streamAgentText(request: StreamRequest & { messages: Model
 			selectAnswer = answerSelector();
 		}
 		return new TransformStream({
-			start(controller) { fail = error => { controller.error(error); }; },
+			start(controller) {
+				fail = error => {
+					// SDK 7.1.21 can replace a parser error with a closed-controller
+					// error. Stop only a known open provider. A caller transform can
+					// supply text before the provider has returned its stream.
+					if (hasText && !request.experimental_transform && !request.abortSignal?.aborted) {
+						try { stopStream(); } catch { /* The transport may already be closed. */ }
+					}
+					controller.error(error);
+				};
+			},
 			async transform(part, controller) {
 				if (part.type === 'text-start' || part.type === 'text-end' || part.type === 'text-delta') {
 					for (const text of responses ? selectAnswer(part) : [part]) {

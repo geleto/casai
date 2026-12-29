@@ -63,6 +63,17 @@ void payloadSpeech(extraPayload);
 void payloadSpeech();
 // @ts-expect-error Required payload cannot be omitted on named calls.
 void payloadSpeech.run({});
+
+// A tool can parse a query into documents. An optional selector must retain both results.
+const rankSettings = { model: models.Reranker, query: 'configured', documents: ['fallback'],
+	inputSchema: z.object({ query: z.string().transform(query => ({ query, documents: [{ id: 1 }] })) }) };
+const _parsedRank = create.Reranker.asTool(rankSettings)({ query: 'input' });
+expectEqual<Awaited<typeof _parsedRank>['ranking'][number]['document'], { id: number }>();
+const _enabledTool = create.Config.asTool({});
+declare const optionalTool: Partial<typeof _enabledTool.config>;
+const _eitherRank = create.Reranker(rankSettings, { config: optionalTool }).run({ context: { query: 'input' } });
+expectEqual<Awaited<typeof _eitherRank>['ranking'][number]['document'], string | { id: number }>();
+
 const payloadImage = create.ImageGenerator.asTool({ model: imageModel, inputSchema: z.object({ prompt: z.string() }) });
 void payloadImage({ prompt: 'cat' });
 void payloadImage.run({ prompt: { text: 'authored', images: [] }, context: { prompt: 'payload' } });

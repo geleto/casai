@@ -105,11 +105,17 @@ async function checkPackage() {
   assert.equal(installed.dependencies.typescript, undefined);
   assert.equal(installed.dependencies['ts-node'], undefined);
   assert.equal(installed.dependencies.zod, undefined);
-  assert.equal(installed.peerDependencies.ai, '7.0.183');
+  assert.equal(installed.peerDependencies.ai, '7.1.21');
   assert.equal(lock.packages['node_modules/ai'].version, installed.peerDependencies.ai);
   assert.equal(installed.dependencies['cascada-engine'], '^0.7.0');
   assert.equal(installed.peerDependencies.zod, '^4.6.6');
-  assert.equal(installed.dependencies['@ai-sdk/provider-utils'], '5.0.85');
+  assert.equal(installed.dependencies['@ai-sdk/provider-utils'], '5.0.99');
+  // Inference can leak the SDK's nested provider type into the worker declarations.
+  for (const pipeline of ['browser-pcm', 'native-pipeline']) {
+    const file = path.join(temporary, 'node_modules/casai/dist/audio', pipeline + '.d.ts');
+    const declaration = fs.readFileSync(file, 'utf8');
+    assert.doesNotMatch(declaration, /@ai-sdk\/provider|node_modules/, file);
+  }
   console.log(npm(['ls', 'casai', 'cascada-engine', 'ai', 'zod', '@ai-sdk/provider-utils']));
   // A second physical package exercises runtime identity and independent declarations.
   fs.cpSync(path.join(temporary, 'node_modules/casai'), path.join(temporary, 'casai-copy'), { recursive: true });
@@ -348,7 +354,7 @@ const oldSlot = (value: GenerateTextResult<{}, typeof custom>) => value.output s
   }
   run(process.execPath, ['consumer.mjs']);
   // An older provider beside pinned ai can place the detectors in separate package directories.
-  npm(['install', '--ignore-scripts', '--no-audit', '--no-fund', 'ai@7.0.183', '@ai-sdk/openai@4.0.121', '@ai-sdk/provider-utils@5.0.82']);
+  npm(['install', '--ignore-scripts', '--no-audit', '--no-fund', 'ai@7.1.21', '@ai-sdk/openai@4.0.121', '@ai-sdk/provider-utils@5.0.82']);
   fs.copyFileSync(path.join(workspace, 'tests/fixtures/audio-mime-consumer.mjs'), path.join(temporary, 'audio-mime-consumer.mjs'));
   console.log(run(process.execPath, ['audio-mime-consumer.mjs']));
   // The shared installation can hide SDK-private names in inferred declarations.

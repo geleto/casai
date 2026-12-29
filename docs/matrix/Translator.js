@@ -7,7 +7,7 @@ export default function render(options, resources) {
   const configuredTool = has(options, 'asTool') && !coded;
   const tool = lookup(options, { name: 'findRecording', description: 'Find a finite delivery-note recording.', value: "'delivery-note'" });
   return renderExample({ component: 'Translator', variable: 'translateNote', functionName: 'translateDeliveryNote', options,
-    modelType: "Parameters<\n  typeof import('ai').experimental_streamTranslate\n>[0]['model']",
+    modelType: "Parameters<\n  typeof import('ai').streamSpeechTranslation\n>[0]['model']",
     params: [recording?.parameter ?? 'pcm24k: Uint8Array'],
     description: 'Translate the same spoken delivery note into French.\n// ' + (recording?.note ?? 'This model accepts 24 kHz mono PCM16.'),
     toolDescription: 'Translate the available delivery-note recording into French.',

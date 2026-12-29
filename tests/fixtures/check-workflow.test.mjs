@@ -130,12 +130,13 @@ test('native license files cannot exchange headings even when LGPL includes GPL'
   assert.throws(() => checkNativeLicense('LGPL-3.0.txt', gpl), /Wrong license text/);
 });
 
-test('audio, component and production runtime mutations still target one location each', () => {
+test('runtime and source type mutations still target one location each', () => {
   // Catch drift without requiring node-av, FFmpeg or the isolated fault runs.
   const require = createRequire(import.meta.url);
   const mutations = [...require('./pcm-worker-mutations.cjs'), ...require('./phase6-native-mutations.cjs')];
   const cases = mutations.map(({ name, file, before }) => [name, 'src/audio/' + file, before]);
-  cases.push(...recorderMutations, ...require('./component-review-mutations.cjs'), ...require('./phase2-production-mutations.cjs'));
+  cases.push(...recorderMutations, ...require('./component-review-mutations.cjs'), ...require('./phase2-production-mutations.cjs'),
+    ...require('./phase2-production-types.cjs'));
   for (const [name, file, before] of cases) {
     const source = readFileSync(new URL('../../' + file, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
     assert.equal(source.split(before).length - 1, 1, `Expected one target for ${name} in ${file}`);

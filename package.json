@@ -160,6 +160,7 @@
 		"@ai-sdk/elevenlabs": "3.0.90",
 		"@ai-sdk/google": "4.0.128",
 		"@ai-sdk/openai": "^4.0.125",
+		"@ai-sdk/provider": "4.0.43",
 		"@babel/core": "^8.0.7",
 		"@babel/preset-env": "^8.0.7",
 		"@eslint/js": "^10.0.1",
@@ -172,7 +173,7 @@
 		"@typescript-eslint/eslint-plugin": "^8.71.1",
 		"@typescript-eslint/parser": "^8.71.1",
 		"@typescript/native": "npm:typescript@^7.0.2",
-		"ai": "7.0.183",
+		"ai": "7.1.21",
 		"audio-buffer": "^7.3.2",
 		"c8": "^12.0.0",
 		"chai": "^6.3.0",
@@ -195,12 +196,12 @@
 		"npm": ">=9.0.0"
 	},
 	"dependencies": {
-		"@ai-sdk/provider-utils": "5.0.85",
+		"@ai-sdk/provider-utils": "5.0.99",
 		"cascada-engine": "^0.7.0",
 		"guarded-fetch": "^0.3.0"
 	},
 	"peerDependencies": {
-		"ai": "7.0.183",
+		"ai": "7.1.21",
 		"node-av": "^7.1.0",
 		"zod": "^4.6.6"
 	},

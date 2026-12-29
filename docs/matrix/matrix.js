@@ -221,7 +221,7 @@ export const components = [
   }),
   component('Transcriber', sdk('transcribe', 'Turn recorded or streaming audio into text.'), {
     description: 'Transcribe a recording in a format your provider accepts without installing node-av. Pass encoded bytes or a URL object for AI SDK file transcription. For a raw-input model, set inputAudioFormat and pass a WAV file, AudioBuffer, headerless samples or a raw stream. Casai converts WAV and described PCM in the browser or Node.js. Ordinary calls return a completed transcript. Select .asStream for live transcript events.\n\nUse .loadsAudio to open a recording, extract audio from video or convert its format. Browsers use a worker and select the default audio track. Node.js uses node-av and supports explicit track selection. Configure fileAudioTarget for file transcription or supply inputAudioFormat for raw audio. Use .withAudio to reset inherited preparation.',
-    descriptionSources: [sdkGuide('36-transcription'), sdkDocs.experimental_streamTranscribe.source],
+    descriptionSources: [sdkGuide('36-transcription'), sdkDocs.streamTranscription.source],
     resources: ['Transcriber.cas'], sourceDefault: 'audio',
     groups: [
       tool({ excludes: ['asStream'] }),
@@ -245,9 +245,9 @@ export const components = [
       group('nativeOperation', 'Speech operation', ['nativeStream']),
     ],
   }),
-  component('Translator', sdk('experimental_streamTranslate', 'Translate speech into audio and text in another language.'), {
+  component('Translator', sdk('streamSpeechTranslation', 'Translate speech into audio and text in another language.'), {
     description: 'Translate spoken content into audio and text in another language using a speech translation model. Ordinary calls and tools collect one AI SDK operation into audio bytes, final source text, translated text and metadata. Select .asStream for incremental events.\n\nSupply a WAV, AudioBuffer, headerless PCM or raw stream with the model target inputAudioFormat and targetLanguage. Casai prepares WAV and described PCM without node-av. For supported encoded recordings or video, use .loadsAudio. The browser worker or Node.js with node-av prepares the track in the requested inputAudioFormat. Use .withAudio to reset inherited preparation. For written-text translation, use LLMAgent with translation instructions.',
-    descriptionSources: [sdkDocs.experimental_streamTranslate.source],
+    descriptionSources: [sdkDocs.streamSpeechTranslation.source],
     resources: ['Translator.cas'], experimental, sourceDefault: 'audio',
     groups: [tool({ excludes: ['asStream'] }), stream({ excludes: ['asTool'] }), source(audioSources), preparerTools(audioSources), invocation(), recordingExamples()],
   }),

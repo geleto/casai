@@ -1,3 +1,4 @@
+import type { ReadableStream as NodeWebStream } from 'node:stream/web';
 import { ValidationError } from '../errors.js';
 import { isWebStream } from './web-input.js';
 
@@ -8,6 +9,15 @@ const consumed = realm[registry] ??= new WeakSet();
 
 const nodeStream = typeof process !== 'undefined' && typeof process.getBuiltinModule === 'function'
 	? process.getBuiltinModule('node:stream') : undefined;
+
+/** Node can observe a Web stream's end without taking a reader or changing its pull timing. */
+export function observeStreamEnd(source: ReadableStream<unknown>, detach: () => void) {
+	if (!nodeStream) return undefined;
+	const stream = source as NodeWebStream<unknown>;
+	nodeStream.finished(stream, detach);
+	// The finished callback runs on the next tick. A shared signal can fire sooner.
+	return () => nodeStream.isReadable(stream) !== false;
+}
 
 function nodeReadable(source: unknown) {
 	return nodeStream && source instanceof nodeStream.Readable ? source : undefined;

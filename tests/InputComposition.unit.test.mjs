@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { getEventListeners } from 'node:events';
 import { setImmediate as nextTurn } from 'node:timers/promises';
 import { Readable } from 'node:stream';
-import { DefaultGeneratedFile, asSchema, isStepCount, tool } from 'ai';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+import { DefaultGeneratedFile, asSchema, experimental_streamSpeech as streamSpeech, isStepCount, tool } from 'ai';
 import { Experimental_DecisionMockModelV4, Experimental_MockSpeechTranslationModelV4, Experimental_MockStreamingSpeechModelV4,
   MockImageModelV4, MockEmbeddingModelV4, MockRerankingModelV4, MockLanguageModelV4, MockTranscriptionModelV4, convertArrayToReadableStream } from 'ai/test';
 import { Config, ConfigError, Decision, Embedder, Reranker, Function as CasaiFunction, ImageGenerator, LLMAgent, Script, SpeechGenerator, Template, Transcriber, Translator, ValidationError, z } from 'casai';
@@ -308,6 +312,27 @@ describe('Selected media at the native request', () => {
     assert.equal(content[1].data.data, pdf); assert.equal(content[2].data.data, image);
   });
 
+  it('selects a lazy file inside Cascada Script without reading its byte view', async () => {
+    let reads = 0;
+    const file = Object.freeze({
+      mediaType,
+      get base64() { reads++; return first.toString('base64'); },
+      get uint8Array() { throw Error('unused bytes'); },
+    });
+    const model = new MockLanguageModelV4({ doGenerate: modelFor(undefined).doGenerate });
+    const agent = LLMAgent.withScript({ model, context: { file }, prompt: `
+      var pdf = { mediaType: file.mediaType, base64: file.base64 }
+      return [{ role: "user", content: [{ type: "file", filename: "notes.pdf", mediaType: pdf.mediaType,
+        data: { type: "data", data: pdf } }] }]
+    ` });
+    assert.equal(reads, 0);
+    const result = await agent();
+    assert.equal(model.doGenerateCalls.length, 1);
+    checkFile(model.doGenerateCalls[0].prompt, first);
+    checkFile(result.messageHistory, first);
+    assert.equal(reads, 1);
+  });
+
   it('validates configured/selected MIME before reading and traverses only tagged content files', async () => {
     let reads = 0;
     const selected = { mediaType, get base64() { reads++; return first.toString('base64'); } };
@@ -384,6 +409,271 @@ describe('Selected media at the native request', () => {
     assert.equal(calls.length, count);
     await edit.run({ prompt: { images: [] } });
     assert.deepEqual(calls.at(-1).files, []);
+  });
+});
+
+describe('Speech input handoff and settlement', () => {
+  const audio = { type: 'audio', audio: Uint8Array.of(1, 2), audioFormat: pcm };
+  const finish = { type: 'finish', usage: { outputTokens: 1 } };
+  const speech = doStream => new Experimental_MockStreamingSpeechModelV4({ doStream });
+
+  it('releases open text exactly once on early success, provider cancellation and EOF', async () => {
+    for (const mode of ['early', 'cancel', 'eof']) for (const view of ['fullStream', 'audioStream', 'usage', 'collected']) {
+      const cancellations = [];
+      const text = new ReadableStream({
+        start(c) { c.enqueue('hello'); if (mode === 'eof') c.close(); },
+        cancel(reason) { cancellations.push(reason); throw new Error('producer cleanup failed'); },
+      }, { highWaterMark: 0 });
+      const model = speech(async ({ text }) => {
+        const reader = text.getReader();
+        try {
+          assert.equal((await reader.read()).value.text, 'hello');
+          if (mode === 'cancel') await reader.cancel('enough');
+        } finally { reader.releaseLock(); }
+        return events(audio, finish);
+      });
+      if (view === 'collected') {
+        const result = await SpeechGenerator({ model })(text);
+        assert.equal(result.audio.base64, 'AQI=');
+        assert.equal(result.usage.outputTokens, 1);
+      } else {
+        const result = await SpeechGenerator.asStream({ model })(text);
+        if (view !== 'usage') assert.equal((await Array.fromAsync(result[view])).length, 1);
+        assert.equal((await result.usage).outputTokens, 1);
+        assert.throws(() => result.fullStream);
+        assert.throws(() => result.audioStream);
+      }
+      await nextTurn();
+      assert.equal(text.locked, false);
+      assert.deepEqual(cancellations, mode === 'eof' ? [] : [mode === 'cancel' ? 'enough' : undefined]);
+    }
+  });
+
+  it('returns the selected iterator once when a provider stops reading and leaves exhausted text alone', async () => {
+    for (const finite of [false, true]) {
+      let returns = 0, reads = 0;
+      const text = {
+        [Symbol.asyncIterator]() { return this; },
+        async next() { return ++reads === 1 ? { value: 'hello' } : finite ? { done: true } : new Promise(() => {}); },
+        async return() { returns++; return { done: true }; },
+      };
+      const model = speech(async ({ text }) => {
+        const reader = text.getReader();
+        try {
+          assert.equal((await reader.read()).value.text, 'hello');
+          if (finite) assert.equal((await reader.read()).done, true);
+        } finally { reader.releaseLock(); }
+        return events(audio, finish);
+      });
+      await SpeechGenerator({ model })(text);
+      await nextTurn();
+      assert.equal(returns, finite ? 0 : 1);
+      assert.equal(reads, 2);
+    }
+  });
+
+  it('releases pending Node and web reads even when producer cleanup stalls', async () => {
+    let sent = false, cancels = 0;
+    const node = new Readable({ objectMode: true, read() { if (!sent) { this.push('hello'); sent = true; } } });
+    const web = new ReadableStream({
+      start(controller) { controller.enqueue('hello'); },
+      cancel() { cancels++; return new Promise(() => {}); },
+    }, { highWaterMark: 0 });
+    const model = speech(async ({ text }) => {
+      const reader = text.getReader();
+      try {
+        assert.equal((await reader.read()).value.text, 'hello');
+        await nextTurn();
+      } finally { reader.releaseLock(); }
+      return events(audio, finish);
+    });
+    const speak = SpeechGenerator({ model });
+    for (const source of [node, web]) assert.equal((await speak(source)).audio.base64, 'AQI=');
+    await nextTurn();
+    assert.equal(node.destroyed, true);
+    assert.equal(web.locked, false);
+    assert.equal(cancels, 1);
+  });
+
+  it('releases a one-shot text source when the caller aborts during handoff before the first pull', async () => {
+    for (const factory of [SpeechGenerator, SpeechGenerator.asStream]) for (const kind of ['web', 'iterator', 'node', 'reusable']) {
+      const app = new AbortController(), reason = Error('stop at dispatch'), cancellations = [];
+      let reads = 0, calls = 0;
+      const text = kind === 'web' ? new ReadableStream({
+        pull() { reads++; }, cancel(value) { cancellations.push(value); },
+      }, { highWaterMark: 0 }) : kind === 'iterator' ? {
+        [Symbol.asyncIterator]() { return this; },
+        async next() { reads++; return { done: true }; },
+        async return(value) { cancellations.push(value); return { done: true }; },
+      } : kind === 'node' ? new Readable({
+        objectMode: true, read() { reads++; }, destroy(error, callback) { cancellations.push(error); callback(error); },
+      }) : { *[Symbol.iterator]() { reads++; yield 'unused'; } };
+      const model = speech(async () => {
+        calls++;
+        app.abort(reason);
+        return events(audio, finish);
+      });
+      const run = factory({ model });
+      const response = run.run({ text, abortSignal: app.signal });
+      await assert.rejects(factory === SpeechGenerator ? response : (await response).usage, error => error === reason);
+      await nextTurn();
+      assert.equal(reads, 0);
+      assert.equal(cancellations.length, kind === 'reusable' ? 0 : 1);
+      if (kind !== 'reusable') assert.equal(cancellations[0], kind === 'node' ? null : reason);
+      if (kind === 'web') assert.equal(text.locked, false);
+      if (kind !== 'reusable') await assert.rejects(run(text), /handed off/);
+      assert.equal(calls, 1);
+    }
+  });
+
+  it('aborts open text before the application claims any result view', async () => {
+    const app = new AbortController(), reason = Error('abandon'), started = Promise.withResolvers();
+    const cancelled = [];
+    const text = new ReadableStream({ start(c) { c.enqueue('hello'); }, cancel(reason) { cancelled.push(reason); } });
+    const model = speech(async ({ text, abortSignal }) => {
+      const reader = text.getReader();
+      try {
+        await reader.read();
+        started.resolve();
+        await new Promise(resolve => abortSignal.addEventListener('abort', resolve, { once: true }));
+        throw abortSignal.reason;
+      } finally { reader.releaseLock(); }
+    });
+    const result = await SpeechGenerator.asStream({ model }).run({ text, abortSignal: app.signal });
+    await started.promise;
+    app.abort(reason);
+    await nextTurn();
+    assert.equal(text.locked, false);
+    assert.deepEqual(cancelled, [reason]);
+    await assert.rejects(result.usage, error => error === reason);
+    assert.equal(getEventListeners(app.signal, 'abort').length, 0);
+  });
+
+  it('detaches a shared application signal on settlement and keeps simultaneous replies independent', async () => {
+    const app = new AbortController(), signals = [], failure = Error('provider failed');
+    const model = speech(async ({ abortSignal }) => {
+      signals.push(abortSignal);
+      if (signals.length % 3 === 0) throw failure;
+      return events(audio, finish);
+    });
+    const speak = SpeechGenerator.asStream({ model });
+    for (let i = 0; i < 12; i++) {
+      const result = await speak.run({ text: 'hello', abortSignal: app.signal });
+      if (i % 3 === 2) await assert.rejects(result.usage, error => error === failure);
+      else assert.equal((await result.usage).outputTokens, 1);
+      await nextTurn();
+      assert.equal(getEventListeners(app.signal, 'abort').length, 0);
+    }
+    const call = () => speak.run({ text: 'next', abortSignal: app.signal });
+    const [a, b] = await Promise.all([call(), call()]);
+    const reason = Error('stop one reply');
+    await a.fullStream.cancel(reason);
+    await assert.rejects(a.usage, error => error === reason);
+    assert.equal((await b.usage).outputTokens, 1);
+    const before = signals.map(signal => signal.reason);
+    assert.equal(before.at(-2), reason);
+    assert.equal(before.at(-1), undefined);
+    assert.ok(before.slice(0, 12).every((value, i) => value === undefined || (i % 3 === 2 && value === failure)));
+    app.abort();
+    assert.deepEqual(signals.map(signal => signal.reason), before);
+  });
+
+  it('keeps speech cancellable after finish until the selected output drains', async () => {
+    for (const view of ['fullStream', 'audioStream', 'collected']) for (const stop of [true, false]) {
+      const app = new AbortController(), reason = Error('stop during drain'), waiting = Promise.withResolvers();
+      const cancellations = [];
+      let signal, source, reader, pulls = 0;
+      const model = speech(async ({ abortSignal }) => {
+        signal = abortSignal;
+        return { stream: new ReadableStream({
+          pull(c) {
+            source = c;
+            if (++pulls === 1) c.enqueue(audio);
+            else if (pulls === 2) c.enqueue(finish);
+            else waiting.resolve();
+          },
+          cancel(error) { cancellations.push(error); },
+        }, { highWaterMark: 0 }) };
+      });
+      const request = { text: 'hello', abortSignal: app.signal };
+      let pending;
+      if (view === 'collected') pending = SpeechGenerator({ model, outputFormat: pcm }).run(request);
+      else {
+        const result = await SpeechGenerator.asStream({ model }).run(request);
+        reader = result[view].getReader();
+        assert.equal((await reader.read()).done, false);
+        pending = reader.read();
+        assert.equal((await result.usage).outputTokens, 1);
+      }
+      const outcome = pending.then(() => 'success', error => error);
+      try {
+        await waiting.promise;
+        await nextTurn();
+        if (stop) {
+          app.abort(reason);
+          assert.equal(signal.reason, reason);
+          assert.equal(await outcome, reason);
+        } else {
+          source.close();
+          assert.equal(await outcome, 'success');
+          // Cancellation can happen before Node dispatches its stream-finished callback.
+          app.abort(reason);
+          assert.equal(signal.aborted, false);
+        }
+        await nextTurn();
+        assert.deepEqual(cancellations, stop ? [reason] : []);
+        assert.equal(getEventListeners(app.signal, 'abort').length, 0);
+      } finally {
+        if (stop && !signal.aborted) source.close();
+        await outcome;
+        reader?.releaseLock();
+      }
+    }
+  });
+
+  it('relays a pending audio reader cancellation without Transformer.cancel or an application signal', async function () {
+    this.timeout(20_000);
+    await promisify(execFile)(process.execPath, [
+      '--import=tsx/esm', '--conditions=casai-source', '--unhandled-rejections=strict',
+      fileURLToPath(new URL('./fixtures/speech-cancel.mjs', import.meta.url)),
+    ], { cwd: fileURLToPath(new URL('..', import.meta.url)), timeout: 15_000 });
+  });
+
+  it('keeps native output backpressure and cancels the provider once before and after read-ahead', async () => {
+    async function measure(native, ahead, withSignal) {
+      const abortSignal = withSignal ? new AbortController().signal : undefined;
+      let source, pulls = 0, cancels = 0, signal;
+      const model = speech(async ({ abortSignal }) => {
+        signal = abortSignal;
+        source = new ReadableStream({
+          pull(c) { assert.ok(++pulls <= 3, 'provider read past the bounded queue'); c.enqueue(audio); },
+          cancel() { cancels++; },
+        }, { highWaterMark: 0 });
+        return { stream: source };
+      });
+      const request = { text: 'speak', abortSignal };
+      const result = native ? streamSpeech({ model, ...request }) : await SpeechGenerator.asStream({ model }).run(request);
+      const reader = result.audioStream.getReader();
+      assert.deepEqual((await reader.read()).value, audio.audio);
+      const first = pulls;
+      if (ahead) await nextTurn();
+      const beforeCancel = pulls;
+      const reason = Error('stop playback');
+      await reader.cancel(reason);
+      reader.releaseLock();
+      await assert.rejects(result.usage, error => error === reason);
+      await nextTurn();
+      if (ahead) assert.equal(beforeCancel, 3);
+      assert.deepEqual([cancels, source.locked], [1, false]);
+      if (!native && abortSignal) assert.equal(getEventListeners(abortSignal, 'abort').length, 0);
+      assert.equal(signal.reason, reason);
+      return { first, beforeCancel, settled: pulls };
+    }
+    // Node releases schedule Web Streams pulls differently, even during cancel().
+    for (const ahead of [false, true]) for (const withSignal of [false, true]) {
+      const expected = await measure(true, ahead, withSignal);
+      assert.deepEqual(await measure(false, ahead, withSignal), expected);
+    }
   });
 });
 

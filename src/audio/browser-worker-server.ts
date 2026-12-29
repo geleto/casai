@@ -7,7 +7,8 @@ import { AudioResourceRequestError } from './browser-resource.js';
 export type Open = Extract<BrowserRequest, { type: 'open' }>;
 type Chunk = { format: AudioFormat } | Uint8Array;
 type FileResult = { audio: Uint8Array<ArrayBuffer>; format: FileAudioFormat } | undefined;
-export type Pipeline = Generator<Chunk, FileResult> | AsyncGenerator<Chunk, FileResult>;
+export type AsyncPipeline = AsyncGenerator<Chunk, FileResult, unknown>;
+export type Pipeline = Generator<Chunk, FileResult> | AsyncPipeline;
 
 export function serveBrowserAudio(prepare: (request: Open, signal: AbortSignal) => Pipeline) {
 	self.onmessage = ({ data: port }: MessageEvent<MessagePort>) => {

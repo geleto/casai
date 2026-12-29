@@ -309,7 +309,11 @@ describe('Stream retries combined with transforms', () => {
 						{ type: 'text-delta', id: 'text', delta: text }, { type: 'text-end', id: 'text' },
 					];
 					const mock = new MockLanguageModelV3({ doStream: [
-						{ stream: convertArrayToReadableStream([...parts('discarded '), { type: 'error', error: discarded }]) },
+						{
+							// Exercise both SDK retry paths without waiting for the default two-second backoff.
+							response: { headers: { 'retry-after-ms': '1' } },
+							stream: convertArrayToReadableStream([...parts('discarded '), { type: 'error', error: discarded }]),
+						},
 						{ stream: convertArrayToReadableStream([
 							...parts('final '), ...(ending === 'error-with-cause' ? [{ type: 'error' as const, error: terminal }] : []),
 							{ type: 'finish', finishReason: ending === 'success' ? finishReason : { unified: 'error', raw: 'error' }, usage },

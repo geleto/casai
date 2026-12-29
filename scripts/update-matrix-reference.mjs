@@ -57,7 +57,7 @@ Object.assign(aliases, {
   VoiceSessionConfig_result: "import('ai').Experimental_RealtimeSessionConfig",
   VoiceWebRTC_result: "Awaited<ReturnType<NonNullable<import('ai').Experimental_RealtimeModel['doCreateWebRTCSession']>>>",
 });
-const operations = { LLMAgent: 'generateText', LLMAgentStream: 'streamText', Decision: 'experimental_decide', Embedder: 'embed', EmbedderBatch: 'embedMany', Reranker: 'rerank', ImageGenerator: 'generateImage', Transcriber: 'transcribe', TranscriberStream: 'experimental_streamTranscribe', SpeechGenerator: 'generateSpeech', SpeechGeneratorStream: 'experimental_streamSpeech', Translator: 'experimental_streamTranslate', TranslatorStream: 'experimental_streamTranslate' };
+const operations = { LLMAgent: 'generateText', LLMAgentStream: 'streamText', Decision: 'experimental_decide', Embedder: 'embed', EmbedderBatch: 'embedMany', Reranker: 'rerank', ImageGenerator: 'generateImage', Transcriber: 'transcribe', TranscriberStream: 'streamTranscription', SpeechGenerator: 'generateSpeech', SpeechGeneratorStream: 'experimental_streamSpeech', Translator: 'streamSpeechTranslation', TranslatorStream: 'streamSpeechTranslation' };
 for (const [name, operation] of Object.entries(operations)) {
   aliases[`${name}_result`] = `Awaited<ReturnType<typeof import('ai').${operation}>>`;
   aliases[`${name}_native`] = `Parameters<typeof import('ai').${operation}>[0]`;
@@ -143,9 +143,9 @@ const pages = {
   embed: '05-embed', embedMany: '06-embed-many', rerank: '06-rerank',
   generateImage: '10-generate-image', transcribe: '11-transcribe',
   experimental_generateVideo: '13-generate-video',
-  experimental_streamTranscribe: '11-stream-transcribe',
+  streamTranscription: '11-stream-transcription',
   generateSpeech: '12-generate-speech', experimental_streamSpeech: '12-stream-speech',
-  experimental_streamTranslate: '11-stream-translate', experimental_decide: '14-decide',
+  streamSpeechTranslation: '11-stream-speech-translation', experimental_decide: '14-decide',
 };
 const summaries = {}, documentation = {};
 const resultPages = { experimental_decide: 'Decision_result' };

@@ -339,8 +339,8 @@ test('one HTTP 200 delivers Android recorder PCM while its response tail is held
   assert.deepEqual([early, requests, pcmBytes], [true, 1, 452160 * 2]);
 });
 
-for (const mimeType of recorderFormats) {
-  test('live MediaRecorder ' + mimeType + ' reaches the caller before stop and matches the finished recording', { timeout: 30000 }, async t => {
+for (const mimeType of [...recorderFormats, undefined]) {
+  test('live MediaRecorder ' + (mimeType ?? 'default') + ' reaches the caller before stop and matches the finished recording', { timeout: 30000 }, async t => {
     const page = await openPage(t, audioEntry);
     await page.evaluate(mimeType => {
       const button = document.createElement('button');
@@ -353,7 +353,9 @@ for (const mimeType of recorderFormats) {
       async function record() {
         const context = new AudioContext({ sampleRate: 48000 });
         const tone = context.createOscillator(), sink = context.createMediaStreamDestination();
-        const recorder = new MediaRecorder(sink.stream, { mimeType, audioBitsPerSecond: 128000 });
+        const recorder = mimeType ? new MediaRecorder(sink.stream, { mimeType, audioBitsPerSecond: 128000 })
+          : new MediaRecorder(sink.stream);
+        let recordedType;
         const stopped = new Promise(resolve => recorder.addEventListener('stop', resolve, { once: true }));
         const chunks = [], livePcm = [], finishedPcm = [];
         const partial = Promise.withResolvers(), readMore = Promise.withResolvers(), nextChunk = Promise.withResolvers();
@@ -364,6 +366,7 @@ for (const mimeType of recorderFormats) {
         const source = new ReadableStream({ start(controller) { input = controller; } });
         recorder.ondataavailable = ({ data }) => {
           if (!data.size) return;
+          recordedType ||= data.type || recorder.mimeType;
           writes = writes.then(async () => {
             const bytes = new Uint8Array(await data.arrayBuffer());
             chunks.push(bytes);
@@ -408,13 +411,37 @@ for (const mimeType of recorderFormats) {
           // Keep the provider's reader paused through another actual recorder chunk.
           waitingForChunk = true;
           await Promise.race([nextChunk.promise, live, aborted]);
+          // Firefox clears the default MIME on stop. Keep the type observed during capture.
+          recordedType ||= recorder.mimeType;
           recorder.stop();
           await stopped;
           await writes;
           input.close();
           readMore.resolve();
           const liveText = await Promise.race([live, aborted]);
-          const blobText = await Promise.race([transcribe(new Blob(chunks, { type: recorder.mimeType }), finishedPcm, false), aborted]);
+          if (!recordedType) throw Error('Missing recording MIME');
+          const blob = new Blob(chunks, { type: recordedType });
+          const blobText = await Promise.race([transcribe(blob, finishedPcm, false), aborted]);
+
+          // When the receiver accepts this recording, send the original bytes even on a browser with a decoder.
+          const original = new Uint8Array(await blob.arrayBuffer());
+          const saved = new File([blob], 'recording', { type: recordedType });
+          saved.arrayBuffer = () => { throw Error('Unexpected whole File read'); };
+          let forwarded = 0;
+          const direct = consumer.Transcriber({ inputAudioFormat: { type: recordedType }, maxRetries: 0, model: {
+            provider: 'fixture', modelId: 'direct', specificationVersion: 'v4',
+            async doStream({ audio, inputAudioFormat }) {
+              const received = new Uint8Array(await new Response(audio).arrayBuffer());
+              if (inputAudioFormat.type !== recordedType || received.length !== original.length
+                || !received.every((byte, i) => byte === original[i])) throw Error('Recording changed during upload');
+              forwarded++;
+              return { stream: new ReadableStream({ start(controller) {
+                controller.enqueue({ type: 'finish', text: 'heard', segments: [] });
+                controller.close();
+              } }) };
+            },
+          } });
+          await Promise.race([direct(saved), aborted]);
 
           // Replay the same ordered bytes with its last chunk held. A file operation needs EOF.
           const tailRequested = Promise.withResolvers(), releaseTail = Promise.withResolvers();
@@ -439,7 +466,7 @@ for (const mimeType of recorderFormats) {
           const fileText = (await Promise.race([completed, aborted])).text;
           const pcm = new Uint8Array(await new Blob(livePcm).arrayBuffer());
           const finished = new Uint8Array(await new Blob(finishedPcm).arrayBuffer());
-          return { stateAtPartial, moreChunks: chunks.length > countAtPartial, liveText, blobText, fileText, beforeTail, requests,
+          return { stateAtPartial, moreChunks: chunks.length > countAtPartial, liveText, blobText, fileText, forwarded, beforeTail, requests,
             identical: pcm.length > 0 && pcm.length === finished.length && pcm.every((byte, i) => byte === finished[i]) };
         } finally {
           clearTimeout(deadline);
@@ -454,7 +481,7 @@ for (const mimeType of recorderFormats) {
     await page.getByRole('button', { name: 'Record' }).click();
     assert.deepEqual(await page.evaluate(() => window.captureResult), {
       stateAtPartial: 'recording', moreChunks: true, liveText: 'heard', blobText: 'heard', fileText: 'file',
-      beforeTail: 0, requests: 1, identical: true,
+      forwarded: 1, beforeTail: 0, requests: 1, identical: true,
     });
   });
 }
@@ -1024,6 +1051,103 @@ test('a recording upload read failure survives a complete WAV and a successful w
     if (end === 'short' && raw) assert.ok(calls <= 1 && size < 7200, label);
     else assert.deepEqual([calls, size], end === 'clean' ? [1, raw ? 7200 : 0] : [0, 0], label);
   }
+});
+
+test('cancelling pending speech stops the provider and the original text exactly once', { timeout: 15000 }, async t => {
+  const page = await openPage(t, "export { SpeechGenerator } from 'casai';");
+  const observed = await page.evaluate(async () => {
+    const rows = [];
+    for (const view of ['fullStream', 'audioStream']) for (const method of ['reader', 'signal']) {
+      const app = new AbortController(), started = Promise.withResolvers(), reason = Error('stop');
+      let signal, cancelledWith, cancels = 0;
+      const text = new ReadableStream({
+        start(c) { c.enqueue('hello'); }, cancel(error) { cancelledWith = error; cancels++; return new Promise(() => {}); },
+      }, { highWaterMark: 0 });
+      const model = { specificationVersion: 'v4', provider: 'fixture', modelId: 'speech',
+        async doStream({ text, abortSignal }) {
+          signal = abortSignal;
+          const reader = text.getReader();
+          try {
+            await reader.read();
+            const stop = new Promise(resolve => signal.addEventListener('abort', resolve, { once: true }));
+            started.resolve();
+            await stop;
+            throw signal.reason;
+          } finally { reader.releaseLock(); }
+        },
+      };
+      const result = await consumer.SpeechGenerator.asStream({ model }).run({ text, abortSignal: app.signal });
+      const reader = result[view].getReader(), read = reader.read().catch(() => {});
+      const usage = result.usage.then(() => false, error => error === reason);
+      try {
+        await started.promise;
+        if (method === 'reader') await reader.cancel(reason);
+        else app.abort(reason);
+        await read;
+        const rejected = await usage;
+        await new Promise(resolve => setTimeout(resolve, 0));
+        rows.push([signal.reason === reason, cancelledWith === reason, cancels, text.locked, rejected]);
+      } finally { app.abort(reason); reader.releaseLock(); }
+    }
+    return rows;
+  });
+  assert.deepEqual(observed, Array.from({ length: 4 }, () => [true, true, 1, false, true]));
+});
+
+test('speech abort during dispatch releases the original text before the first pull', { timeout: 15000 }, async t => {
+  const page = await openPage(t, "export { SpeechGenerator } from 'casai';");
+  const observed = await page.evaluate(async () => {
+    const app = new AbortController(), reason = Error('stop at dispatch'), cancellations = [];
+    let reads = 0;
+    const text = new ReadableStream({
+      pull() { reads++; }, cancel(value) { cancellations.push(value); },
+    }, { highWaterMark: 0 });
+    const model = { specificationVersion: 'v4', provider: 'fixture', modelId: 'speech',
+      async doStream() {
+        app.abort(reason);
+        return { stream: new ReadableStream() };
+      },
+    };
+    const result = await consumer.SpeechGenerator.asStream({ model }).run({ text, abortSignal: app.signal });
+    const rejected = await result.usage.then(() => false, error => error === reason);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    return [rejected, cancellations.length, cancellations[0] === reason, reads, text.locked];
+  });
+  assert.deepEqual(observed, [true, 1, true, 0, false]);
+});
+
+test('a speech abort after finish still stops the open output', { timeout: 15000 }, async t => {
+  const page = await openPage(t, "export { SpeechGenerator } from 'casai';");
+  const observed = await page.evaluate(async () => {
+    const rows = [];
+    for (const view of ['fullStream', 'audioStream']) {
+      const app = new AbortController(), reason = Error('stop while draining');
+      let signal, cancelledWith, cancels = 0;
+      const model = { specificationVersion: 'v4', provider: 'fixture', modelId: 'speech',
+        async doStream({ abortSignal }) {
+          signal = abortSignal;
+          return { stream: new ReadableStream({
+            start(c) {
+              c.enqueue({ type: 'audio', audio: Uint8Array.of(1, 2), audioFormat: { type: 'audio/pcm', rate: 24000 } });
+              c.enqueue({ type: 'finish', usage: { outputTokens: 1 } });
+            },
+            cancel(error) { cancelledWith = error; cancels++; },
+          }) };
+        },
+      };
+      const result = await consumer.SpeechGenerator.asStream({ model }).run({ text: 'hello', abortSignal: app.signal });
+      const reader = result[view].getReader();
+      await reader.read();
+      const pending = reader.read().then(() => false, error => error === reason);
+      const usage = await result.usage;
+      app.abort(reason);
+      const rejected = await pending;
+      reader.releaseLock();
+      rows.push([usage.outputTokens, rejected, signal.reason === reason, cancelledWith === reason, cancels]);
+    }
+    return rows;
+  });
+  assert.deepEqual(observed, Array.from({ length: 2 }, () => [1, true, true, true, 1]));
 });
 
 test('a pending raw provider read gets the exact local abort or producer error', { timeout: 15000 }, async t => {
@@ -2925,6 +3049,18 @@ for (const [name, frames, gap] of [
   ['review-chrome-aac-recorder-pause.mp4', 63855, [31744, 32127]],
   ['review-firefox-opus.ogg', 64384], ['shortened-firefox', 64144],
 ]) {
+  if (name.endsWith('.mp4')) test(`AAC provider waveforms match independent playback of ${name}`, { skip: !referenceFfmpeg }, async t => {
+    const bytes = await readFile(new URL(name, import.meta.url));
+    const page = await openPage(t, audioEntry);
+    // FFmpeg emits complete AAC access units. Apply the recording's pause and final playback boundary.
+    const { pcm } = inspectAudioFile(bytes, ['-af', 'pan=mono|c0=0.5*c0+0.5*c1,asetpts=N/SR/TB']);
+    const reference = gap ? Buffer.concat([
+      pcm.subarray(0, gap[0] * 2), Buffer.alloc((gap[1] - gap[0]) * 2), pcm.subarray(gap[0] * 2),
+    ]) : pcm;
+    assert.ok(reference.length >= frames * 2);
+    await checkPcmPlayback(page, bytes, reference.subarray(0, frames * 2), undefined, 48000, 16);
+  });
+
   test(`raw translation and multipart mono WAV play the same ${frames} frames from ${name}`, async t => {
     const bytes = await readFile(new URL(name === 'shortened-firefox' ? 'review-firefox-opus.ogg' : name, import.meta.url));
     if (name === 'shortened-firefox') {

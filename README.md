@@ -16,13 +16,15 @@ Agents, templates, scripts and your own functions share a [consistent interface]
 
 Use Node.js 24 or later, ESM imports (`"type": "module"` in `package.json`), and TypeScript 7.0.2 or later with strict checking.
 
-This release requires AI SDK 7.0.183 and Zod 4.6.6 or later in the 4.x series. Install the exact SDK peer, Casai and a model provider. This example uses [OpenAI](https://ai-sdk.dev/providers/ai-sdk-providers/openai). See the [SDK compatibility notes](docs/phase6-implementation.md#fresh-sdk-compatibility).
+This development build requires AI SDK 7.1.21 and Zod 4.6.6 or later in the 4.x series. Install the exact SDK peer, Casai and a model provider. This example uses [OpenAI](https://ai-sdk.dev/providers/ai-sdk-providers/openai). See the [SDK compatibility notes](docs/phase6-implementation.md#stock-sdk-switch).
 
 ```sh
-npm install --save-exact ai@7.0.183
+npm install --save-exact ai@7.1.21
 npm install casai zod@4
 npm install @ai-sdk/openai@4
 ```
+
+If you check dependency declarations, install `@types/node` and `@types/json-schema` as development dependencies and include `"node"` in `compilerOptions.types`. AI SDK 7.1.21 still has [declaration errors with exact optional properties](docs/ai-sdk/12-exact-optional-types/README.md).
 
 For a local example, create `.env` with your provider key.
 

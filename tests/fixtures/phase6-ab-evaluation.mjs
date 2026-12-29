@@ -537,8 +537,10 @@ test('Safari recorder preserves both tones across its multi-packet AAC priming e
 test('Chrome MediaRecorder pause and resume preserves its recorded gap and last playable AAC sample', { skip: !referenceFfmpeg }, async () => {
   const bytes = await readFile(new URL('review-chrome-aac-recorder-pause.mp4', import.meta.url));
   const rawMix = await referencePcm(bytes, '-ac', '1');
-  // The native file encoder mixes to float mono before quantizing to PCM16.
-  const fileMix = await referencePcm(bytes, '-af', 'aformat=sample_fmts=fltp:channel_layouts=mono');
+  // Check the PCM16 downmix independently. A float mono intermediate can
+  // amplify equal channels by sqrt(2) and clip them on conversion to PCM16.
+  const fileMix = await referencePcm(bytes, '-af', 'pan=mono|c0=0.5*c0+0.5*c1');
+  comparePcm(fileMix, rawMix, 2);
   // FFmpeg's packet timestamps put the resumed block at 32,127 and the last block's end at 63,855.
   const join = 31744 * 2;
   function playable(samples) {
@@ -551,11 +553,14 @@ test('Chrome MediaRecorder pause and resume preserves its recorded gap and last 
   const wav = Transcriber.loadsAudio({ model: files.model, fileAudioTarget: { format: 'wav', codec: 'pcm_s16le', rate, channels: 1 } });
   for (const fresh of [() => new Blob([bytes]), () => splitRecording(bytes)]) {
     await transcribe(fresh());
-    comparePcm(raw.requests.pop(), expectedRaw, 2);
+    const rawPcm = raw.requests.pop();
+    comparePcm(rawPcm, expectedRaw, 2);
     await wav(fresh());
     const file = files.uploads.pop();
     assert.equal(file.mime, 'audio/wav');
-    comparePcm(await referencePcm(file.audio), expectedFile, 2);
+    const playback = await referencePcm(file.audio);
+    comparePcm(playback, expectedFile, 2);
+    comparePcm(playback, rawPcm, 2);
   }
 });
 

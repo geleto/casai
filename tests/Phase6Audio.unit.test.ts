@@ -3,7 +3,7 @@ import { Readable } from 'node:stream';
 import { mock } from 'node:test';
 import { Worker } from 'node:worker_threads';
 import { MockTranscriptionModelV4, MockSpeechModelV4, Experimental_MockStreamingSpeechModelV4, Experimental_MockSpeechTranslationModelV4, convertArrayToReadableStream } from 'ai/test';
-import { NoSpeechGeneratedError, experimental_streamTranslate as streamTranslate } from 'ai';
+import { NoSpeechGeneratedError, streamSpeechTranslation } from 'ai';
 import { Config, Transcriber, SpeechGenerator, Translator, ConfigError, ValidationError, z } from '../src/index.js';
 import { concatAudio } from '../src/audio.js';
 import { streamMode, toolMode } from '../src/config/modifiers.js';
@@ -399,7 +399,7 @@ describe('Phase 6 audio delivery', () => {
 			const tool = Translator.asTool({ ...settings, inputSchema: z.object({}) });
 			for (emptyAudioParts of [false, true]) {
 				const text = emptyAudioParts ? '' : 'bonjour';
-				const native = streamTranslate({ ...settings, audio: convertArrayToReadableStream([settings.audio]) });
+				const native = streamSpeechTranslation({ ...settings, audio: convertArrayToReadableStream([settings.audio]) });
 				assert.equal(await native.translationText, text);
 				const result = await Translator(settings)();
 				assert.equal(result.translationText, text);

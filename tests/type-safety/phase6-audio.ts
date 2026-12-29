@@ -101,7 +101,7 @@ Transcriber.asStream({ model, inputAudioFormat: format, includeRawChunks: true }
 void Promise.all([completed, collected, incremental, named, inheritedResult, copiedResult, preparedResult]);
 
 declare const speechModel: Parameters<typeof import('ai').generateSpeech>[0]['model'];
-declare const translationModel: Parameters<typeof import('ai').experimental_streamTranslate>[0]['model'];
+declare const translationModel: Parameters<typeof import('ai').streamSpeechTranslation>[0]['model'];
 const translateRecording = Translator.loadsAudio({ model: translationModel, inputAudioFormat: format, targetLanguage: 'fr' });
 void translateRecording(decodedOrRecorded);
 void translateRecording.run({ audio: decodedOrRecorded });
@@ -295,13 +295,13 @@ const maybeSpeak = SpeechGenerator({ model: speechModel, outputFormat: format, .
 const maybeTranslate = Translator({ model: translationModel, inputAudioFormat: format, targetLanguage: 'fr', ...maybeLive });
 const _maybeTranscript: Promise<TranscriptionResult | StreamTranscriptionResult> = maybeTranscribe(bytes);
 const _maybeSpeech: Promise<import('casai').SpeechResult | import('ai').Experimental_StreamSpeechResult> = maybeSpeak('hello');
-const _maybeTranslation: Promise<import('casai').TranslationResult | import('ai').Experimental_StreamTranslationResult> = maybeTranslate(bytes);
+const _maybeTranslation: Promise<import('casai').TranslationResult | import('ai').StreamSpeechTranslationResult> = maybeTranslate(bytes);
 // @ts-expect-error Optional streaming cannot promise only a streaming result.
 const _onlyStreamTranscript: Promise<StreamTranscriptionResult> = maybeTranscribe(bytes);
 // @ts-expect-error Optional streaming cannot promise only a streaming result.
 const _onlyStreamSpeech: Promise<import('ai').Experimental_StreamSpeechResult> = maybeSpeak('hello');
 // @ts-expect-error Optional streaming cannot promise only a streaming result.
-const _onlyStreamTranslation: Promise<import('ai').Experimental_StreamTranslationResult> = maybeTranslate(bytes);
+const _onlyStreamTranslation: Promise<import('ai').StreamSpeechTranslationResult> = maybeTranslate(bytes);
 const optionalParent = Config({}, Config({ ...maybeLive }));
 const maybeInherited = Transcriber({ model, inputAudioFormat: format }, optionalParent);
 // @ts-expect-error Intermediate Config inheritance must retain delivery uncertainty.

@@ -112,11 +112,11 @@ Use the matching SDK operation to check each component summary. Adapt the summar
 | LLMAgent | `generateText`, `streamText` | Adapted to include structured answers and tools; selected streaming form uses the streaming description. |
 | ImageGenerator | `generateImage` | Adapted to include generation and editing; model-specific limits stay in the full reference. |
 | SpeechGenerator | `generateSpeech`, `experimental_streamSpeech` | Concise text-to-speech summary; selected streaming form keeps its native description. |
-| Transcriber | `transcribe`, `experimental_streamTranscribe` | Concise family summary includes recordings and streams; streaming description verbatim. |
+| Transcriber | `transcribe`, `streamTranscription` | Concise family summary includes recordings and streams; streaming description verbatim. |
 | Reranker | `rerank` | Adapted to explain ranking documents against a query. |
 | Embedder | `embed`, `embedMany` | Small combined description for one or many texts, with a plain explanation of embeddings. |
 | Decision | `experimental_decide` | Adapt the technical map/type wording to simple category, yes/no, score and location examples. |
-| Translator | `experimental_streamTranslate` | Streaming description verbatim. The completed adapter needs local wording for its collected result. |
+| Translator | `streamSpeechTranslation` | Streaming description verbatim. The completed adapter needs local wording for its collected result. |
 | VoiceAgentBackend | Native realtime setup/tool methods | Local summary: it combines several methods and application responsibilities, not one SDK operation. |
 | VoiceAgentClient | Public native realtime session class | Local factory/subscription summary; options, state and controls use pinned SDK types and realtime UI reference prose. No React dependency or hook contract is implied. |
 | VideoGenerator | `experimental_generateVideo` | Native options/results and pinned prompt-field prose; Casai adds common preparation/calls/tools and preserves SDK completion ownership. |

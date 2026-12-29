@@ -18,6 +18,7 @@ const mutations = [
   ['selected track', 'input.streams.find(stream => stream.index === settings.mediaSettings!.track)', 'input.findBestStream(av.AVMEDIA_TYPE_AUDIO)', 'preserves selected tracks'],
   ['compatible audio preservation', '[target, ...target.alternatives ?? []].find(compatible)', '[target].find(() => false)', 'copies compatible samples'],
   ['encoded size bound', 'end > fileLimit', 'false', 'finite provider limits'],
+  ['integer encoder downmix', 'sampleFormat = av.pickSupportedSampleFormat(source.format, codec.sampleFormats);', 'sampleFormat = undefined;', 'mixes floating-point stereo'],
   ['decoded byte budget', 'let remaining = limit;', 'let remaining = Infinity;', 'bounds generated PCM'],
   ['encoder sample width', 'if (!codec) return av.avGetBytesPerSample', 'if (true) return av.avGetBytesPerSample', 'charges the native encoder sample width'],
   ['encoder channel count', 'av.pickSupportedLayout(frame.channelLayout, codec.channelLayouts).nbChannels', 'frame.channelLayout.nbChannels', 'charges the native encoder sample width'],

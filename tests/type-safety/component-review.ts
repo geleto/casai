@@ -1,13 +1,13 @@
 import { sourceModes, type SourceMode } from '../fixtures/source-modes.js';
 import { create, z } from 'casai';
-import type { EmbeddingModel, ImageModel, RerankingModel, TranscriptionModel, SpeechModel, experimental_streamTranslate, Experimental_DecisionModel, Experimental_RealtimeModel } from 'ai';
+import type { EmbeddingModel, ImageModel, RerankingModel, TranscriptionModel, SpeechModel, streamSpeechTranslation, Experimental_DecisionModel, Experimental_RealtimeModel } from 'ai';
 import { expectEqual } from './assert.js';
 
 declare const embedding: EmbeddingModel;
 declare const ranking: RerankingModel;
 declare const transcription: TranscriptionModel;
 declare const speech: SpeechModel;
-declare const translation: Parameters<typeof experimental_streamTranslate>[0]['model'];
+declare const translation: Parameters<typeof streamSpeechTranslation>[0]['model'];
 declare const decision: Experimental_DecisionModel;
 const format = { type: 'audio/pcm', rate: 24000 };
 const audio = () => new ReadableStream<Uint8Array>();

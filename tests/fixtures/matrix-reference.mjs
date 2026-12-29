@@ -374,9 +374,9 @@ createMatrix('compact');
   assert.equal(llm.info.shortDescriptionSource.reuse, 'adapted');
   assert.equal(describe('LLMAgent', ['asStream']).info.shortDescription, sdkDocs.streamText.description);
   assert.equal(describe('SpeechGenerator', ['asStream']).info.shortDescription, sdkDocs.experimental_streamSpeech.description);
-  assert.equal(describe('Transcriber', ['asStream']).info.shortDescription, sdkDocs.experimental_streamTranscribe.description);
-  assert.equal(describe('Translator', ['asStream']).info.shortDescription, sdkDocs.experimental_streamTranslate.description);
-  assert.notEqual(describe('Translator', []).info.shortDescription, sdkDocs.experimental_streamTranslate.description);
+  assert.equal(describe('Transcriber', ['asStream']).info.shortDescription, sdkDocs.streamTranscription.description);
+  assert.equal(describe('Translator', ['asStream']).info.shortDescription, sdkDocs.streamSpeechTranslation.description);
+  assert.notEqual(describe('Translator', []).info.shortDescription, sdkDocs.streamSpeechTranslation.description);
   for (const name of ['LLMAgent', 'Transcriber', 'SpeechGenerator', 'Translator']) {
     const streaming = describe(name, ['asStream']).info;
     assert.notEqual(streaming.description, describe(name).info.description, `${name}: explain the selected streaming form`);
@@ -636,7 +636,7 @@ createMatrix('compact');
   assert(!templateTools.some(item => ['Function', 'Transcriber', 'VoiceAgentBackend', 'Translator'].includes(item.component)));
   assert.deepEqual(fragments.config.alternatives.map(item => item.factory), Object.keys(api.definitions).filter(name => !['TranscriberStream', 'SpeechGeneratorStream', 'TranslatorStream'].includes(name)));
   assert.deepEqual([...fragments.relatedComponents].sort(), Object.keys(api.definitions).filter(name => !['TranscriberStream', 'SpeechGeneratorStream', 'TranslatorStream'].includes(name)).sort());
-  for (const [component, operations] of [['SpeechGenerator', ['generateSpeech', 'experimental_streamSpeech']], ['Transcriber', ['transcribe', 'experimental_streamTranscribe']]]) {
+  for (const [component, operations] of [['SpeechGenerator', ['generateSpeech', 'experimental_streamSpeech']], ['Transcriber', ['transcribe', 'streamTranscription']]]) {
     const alternative = fragments.config.alternatives.find(item => item.component === component);
     const target = describe(alternative.component, alternative.activeOptions);
     assert.deepEqual(target.config.operationAlternatives.map(form => form.operation), operations, 'Config navigation retains every ordinary native operation');

@@ -7,54 +7,8 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const workspace = path.resolve(__dirname, '../..');
 const baselineRef = 'a1791a2ea9a4d9439e8bab57ced7ed76153d9e50';
-const filter = new RegExp(process.argv[2] ?? '');
-const temporary = fs.mkdtempSync(path.join(workspace, '.phase2-production-types-'));
-function run(executable, args, cwd = workspace) {
-  const result = spawnSync(executable, args, { cwd, encoding: 'utf8', timeout: 180000 });
-  assert.equal(result.error, undefined);
-  return result;
-}
-const common = ['--ignoreConfig', '--strict', '--skipLibCheck', '--target', 'ES2022', '--module', 'ESNext',
-  '--moduleResolution', 'bundler', '--customConditions', 'casai-source', '--types', 'node,mocha', '--noEmit'];
-try {
-  const baseline = path.join(temporary, 'baseline');
-  const production = path.join(temporary, 'production');
-  const files = run('git', ['ls-tree', '-r', '--name-only', baselineRef, '--', 'src']).stdout.trim().split(/\r?\n/);
-  for (const file of files) {
-    const result = run('git', ['show', `${baselineRef}:${file}`]);
-    assert.equal(result.status, 0, result.stderr);
-    const destination = path.join(baseline, file);
-    fs.mkdirSync(path.dirname(destination), { recursive: true });
-    fs.writeFileSync(destination, result.stdout);
-  }
-  fs.cpSync(path.join(workspace, 'src'), path.join(production, 'src'), { recursive: true });
-  // Keep the package's private worker and native imports resolvable in the mutated source.
-  fs.copyFileSync(path.join(workspace, 'package.json'), path.join(production, 'package.json'));
-  fs.writeFileSync(path.join(production, 'source-modes.ts'), fs.readFileSync(path.join(workspace, 'tests/fixtures/source-modes.ts'), 'utf8').replace("from 'casai'", "from './src/index.js'"));
-  fs.writeFileSync(path.join(production, 'dist-source-modes.ts'), fs.readFileSync(path.join(workspace, 'tests/fixtures/source-modes.ts'), 'utf8').replace("from 'casai'", "from './dist/index.js'"));
-  const workload = `import { z } from 'zod/v4';\nimport { Function as component } from './src/factories/Function.js';\n`
-    + Array.from({ length: 24 }, (_, index) => `
-const c${index} = component({ inputSchema: z.object({ v${index}: z.number(), factor: z.number() }),
-  context: { factor: 3, db: 'private' }, execute: input => input.v${index} * input.factor });
-c${index}({ v${index}: 2, factor: 4 });
-`).join('');
-  for (const directory of [baseline, production]) fs.writeFileSync(path.join(directory, 'workload.ts'), workload);
-  {
-    const compiler = 'node_modules/@typescript/native/bin/tsc';
-    const results = {};
-    for (const [name, directory] of [['baseline', baseline], ['production', production]]) {
-      const result = run(process.execPath, [path.join(workspace, compiler), ...common, '--extendedDiagnostics', path.join(directory, 'workload.ts')]);
-      assert.equal(result.status, 0, result.stdout + result.stderr);
-      results[name] = {
-        instantiations: Number(result.stdout.match(/Instantiations:\s+(\d+)/)?.[1]),
-        check: result.stdout.match(/Check time:\s+([^\r\n]+)/)?.[1],
-        memory: result.stdout.match(/Memory used:\s+([^\r\n]+)/)?.[1],
-      };
-    }
-    assert.ok(results.baseline.instantiations > 0 && results.production.instantiations > 0);
-    assert.ok(results.production.instantiations <= 2 * results.baseline.instantiations, 'Production exceeded the 2x type-instantiation budget');
-    console.log(`TS7 legacy aggregate (imports + 24 components, not marginal cost): ${JSON.stringify(results)}`);
-  }
+// Use the same source targets in the fast workflow check and in the isolated compiler trials.
+function mutationGroups() {
   const check = `import { LLMAgent } from './src/factories/LLMAgent.js';
 import { Output } from 'ai';
 import { Function as component } from './src/factories/Function.js';
@@ -237,7 +191,6 @@ declare const selectedChoice: (SimpleRegistry & { toolChoice: { type: 'tool'; to
 declare const selectedCallbacks: (SimpleRegistry & { toolApproval: { simple: 'approved'; missing: 'denied' } }) | SimpleRegistry;
 declare const selectedRunTools: SimpleRegistry | { tools: { simple: typeof simple; missing: typeof simple } };
 `;
-  const compiler = path.join(workspace, 'node_modules/@typescript/native/bin/tsc');
   const alternativeMutations = [
     ['branch-only tool selections', 'ToolSelectionErrors<T, PartialConfig extends boolean> = T extends unknown',
       'ToolSelectionErrors<T, PartialConfig extends boolean> = unknown extends unknown', /Unused '@ts-expect-error'/,
@@ -668,7 +621,7 @@ const invented: { config: { context: { missing: true } } } = Config({ context: {
 const lookup = tool({ inputSchema: z.object({ query: z.string() }), execute: ({ query }) => query.length });
 Config({ tools: { lookup }, onEnd: (event: { text: string }) => { const text: string = event.text; } });
 `;
-  const configFactoryResult = fs.readFileSync(path.join(production, 'src/factories/Config.ts'), 'utf8')
+  const configFactoryResult = fs.readFileSync(path.join(workspace, 'src/factories/Config.ts'), 'utf8')
     .match(/\) => NoInfer<configs\.ConfigProvider<[^;]+;/)?.[0];
   assert.ok(configFactoryResult, 'Config return-inference barrier');
   const configFactoryMutations = [
@@ -725,7 +678,11 @@ LLMAgent.asStream({ model })('Answer').then(result => { const value: AsyncIterab
 const inputSchema = z.object({ value: z.string().transform(Number) });
 const toolContextSchema = z.object({ tenant: z.string() });
 LLMAgent.withTemplate.asTool({ model, output, inputSchema, toolContextSchema, prompt: '{{ value }}',
-  onInputAvailable: options => { const value: number = options.input.value; },
+  onInputAvailable: options => {
+    const value: number = options.input.value;
+    // @ts-expect-error The descriptor gets the parsed number, never the raw string.
+    const raw: string = options.input.value;
+  },
   description: options => options.context.tenant,
   toModelOutput: ({ output }) => ({ type: 'text', value: String(output.answer) }) });
 const native = LLMAgent({ model, inputSchema });
@@ -757,7 +714,8 @@ inheritedTool.generate({ prompt: 'Answer' });
     ['LLMAgent retained prompt compatibility', 'CallbackErrors<T, A> | PromptError<T, P, A>', 'CallbackErrors<T, A>', /Unused '@ts-expect-error'/, 'src/factories/LLMAgent.ts'],
     ['LLMAgent parent presence', '...parent: [Parent] extends [never] ? [] : [parent: Parent', '...parent: [] | [parent: Parent', /Unused '@ts-expect-error'/, 'src/factories/LLMAgent.ts'],
     ['LLMAgent parent properties', 'Unknown = Exclude<UnionKeys<T>, keyof AgentFactoryShape<P, A>>', 'Unknown = Exclude<UnionKeys<C>, keyof AgentFactoryShape<P, A>>', /Unused '@ts-expect-error'/, 'src/factories/LLMAgent.ts'],
-    ['LLMAgent parsed descriptor input', 'DescriptorInput<ConfigSchemas<SchemaPresence, Input, never, ToolContext>,', 'DescriptorInput<Record<never, never>,', /unknown|does not exist|implicitly has an 'any'/, 'src/factories/LLMAgent.ts'],
+    ['LLMAgent descriptor context', 'DescriptorInput<ConfigSchemas<SchemaPresence, Input, never, ToolContext>,', 'DescriptorInput<Record<never, never>,', /'options.context' is possibly 'undefined'|Property 'tenant' does not exist/, 'src/factories/LLMAgent.ts'],
+    ['LLMAgent parsed descriptor input', 'DescriptorInput<ConfigSchemas<SchemaPresence, Input, never, ToolContext>,', "DescriptorInput<Omit<ConfigSchemas<SchemaPresence, Input, never, ToolContext>, 'inputSchema'>,", /unknown|does not exist|implicitly has an 'any'|Unused '@ts-expect-error'/, 'src/factories/LLMAgent.ts'],
     ['LLMAgent completed value', 'export type CompletedOutput<O> = O extends OutputInterface ? InferGenerateOutput<O> : string;', 'export type CompletedOutput<O> = unknown;', /unknown/, 'src/types/result.ts'],
     // Output delivery now belongs to native SDK result types; the positive assertions above retain that contract.
     ['LLMAgent native argument validation', 'args: Args & NativeValidation<Args, T, AgentCallParameters<unknown>>', 'args: Args', /Unused '@ts-expect-error'/, 'src/types/agent.ts'],
@@ -852,7 +810,7 @@ const scriptMode: 'async-script-name' = Script({}, Config({}, loadedScript)).con
     .replace("from 'casai'", "from './src/index.js'");
   const unificationMutations = [
 	['Component interface contexts', 'type ContextValue<T> = [ContextObject<T>] extends [never] ? EmptyMap : ContextObject<T>;', 'type ContextValue<T> = T extends Record<string, unknown> ? T : EmptyMap;', /not assignable|Unused '@ts-expect-error'/, 'src/types/input.ts'],
-	['Component supplied context keys', 'CallContextKeys<[First, ...Rest], Keys, ObjectSource>', 'never', /not assignable/, 'src/types/component.ts'],
+	['Component supplied context keys', 'CallContextKeys<Args, Keys, ObjectSource>', 'never', /not assignable/, 'src/types/component.ts'],
 	['Component callback overloads', "([P] extends ['text'] ? unknown : CallSignature<K, P, T, Cases, Allowed, ObjectSource, ComponentInputShape<T>>)", 'unknown', /not assignable/, 'src/types/component.ts'],
     ['Component fixed invocation types', "Main<K> | DefinitionKeys<K, 'fixedSettings'>", 'Main<K>', /Unused '@ts-expect-error'/, 'src/types/component.ts'],
     ['Component configured source tails', 'ContextTail<T, ConfiguredTail, true>', 'ContextTail<T, Tail, true>', /not assignable|No overload matches|Expected/, 'src/types/input.ts'],
@@ -877,7 +835,7 @@ const scriptMode: 'async-script-name' = Script({}, Config({}, loadedScript)).con
     ['Phase5 native alias fragments', '| Parameters<typeof embedMany>[0] | Parameters<typeof rerank>[0]', '', /Expected 1 arguments|not assignable/, 'src/types/callbacks.ts'],
     ['Phase5 final native settings', '[T] extends [InferShape<K, undefined, A, T>]', 'unknown extends unknown', /Unused '@ts-expect-error'/, 'src/factories/component-factory.ts'],
     ['Phase5 replaced native settings', "\tParent extends ConfigProvider<object> = never,", "\tParent extends ConfigProvider<NoInfer<InferShape<K, undefined, A>>> = never,", /not assignable/, 'src/factories/component-factory.ts'],
-    ['Phase5 final agent settings', "[T] extends [Omit<InferShape<P, A>, 'prompt'>]", 'unknown extends unknown', /Unused '@ts-expect-error'/, 'src/factories/LLMAgent.ts'],
+    ['Phase5 final agent settings', "[T] extends [InferSettings<P, A>]", 'unknown extends unknown', /Unused '@ts-expect-error'/, 'src/factories/LLMAgent.ts'],
   ];
   const configModifierContracts = fs.readFileSync(path.join(workspace, 'tests/type-safety/config-modifiers.ts'), 'utf8')
     .replaceAll("from 'casai'", "from './src/index.js'").replace("from './assert.js'", "from '../../tests/type-safety/assert.js'");
@@ -902,8 +860,8 @@ const scriptMode: 'async-script-name' = Script({}, Config({}, loadedScript)).con
     ['Mode renderer alternatives', 'RendererConfigChecks<K extends RendererKind, Config, Final> = Final extends unknown', 'RendererConfigChecks<K extends RendererKind, Config, Final> = true extends true', /not assignable|Unused '@ts-expect-error'/, 'src/factories/component-factory.ts'],
     ['Mode common inputs', '{ [K in keyof T]: (input: T[K]) => void }[keyof T] extends (input: infer Input) => void ? Input : never', 'T[keyof T]', /Unused '@ts-expect-error'/, 'src/types/input.ts'],
     ['Mode positional contracts', "false extends ValidCall<M, Cases[M]['arguments'], First, Rest>", 'false extends true', /Unused '@ts-expect-error'/, 'src/types/component.ts'],
-    ['Mode native object roles', ' | URL | ArrayBuffer | ArrayBufferView | Iterable<unknown> | AsyncIterable<unknown> | ReadableStream<unknown>;', ' | readonly unknown[];', /Unused '@ts-expect-error'/, 'src/types/component.ts'],
-    ['Mode branch contexts', 'ValidateComponentInput<ConfigForMode<T, M, P>, CallContext<[First, ...Rest], ObjectSource>', 'ValidateComponentInput<T, CallContext<[First, ...Rest], ObjectSource>', /not assignable/, 'src/types/component.ts'],
+    ['Mode native object roles', ' | URL | Blob | AudioBuffer | ArrayBuffer | ArrayBufferView | Iterable<unknown> | AsyncIterable<unknown> | ReadableStream<unknown>;', ' | readonly unknown[];', /Unused '@ts-expect-error'/, 'src/types/component.ts'],
+    ['Mode branch contexts', "CheckContext<ConfigForMode<T, M, P>, [First, ...Rest], Keys, M extends 'async-template'", "CheckContext<T, [First, ...Rest], Keys, M extends 'async-template'", /not assignable/, 'src/types/component.ts'],
     ['Mode omitted default', "? Exclude<ConfigValue<T, typeof sourceMode>, undefined> | (undefined extends ConfigValue<T, typeof sourceMode> ? Default : never) : Explicit", "? Exclude<ConfigValue<T, typeof sourceMode>, undefined> extends never ? Default : Exclude<ConfigValue<T, typeof sourceMode>, undefined> : Explicit", /Unused '@ts-expect-error'|Expected 1 arguments/, 'src/types/factory-config.ts'],
     ['Mode final source contracts', '(ConfigChecks<K, P, T, C, A> extends (checks: infer Checks) => void ? Checks : never)', 'ValidateBranch<K, P, T, C, A>', /Unused '@ts-expect-error'|not assignable/, 'src/factories/component-factory.ts'],
     ['Mode final agent contracts', '(ConfigChecks<C, T, P, A> extends (checks: infer Checks) => void ? Checks : never)', 'ValidateBranch<C, T, P, A>', /Unused '@ts-expect-error'/, 'src/factories/LLMAgent.ts'],
@@ -914,16 +872,16 @@ const scriptMode: 'async-script-name' = Script({}, Config({}, loadedScript)).con
   const callContracts = fs.readFileSync(path.join(workspace, 'tests/type-safety/component-calls.ts'), 'utf8')
     .replaceAll("from 'casai'", "from './src/index.js'").replace("from '../fixtures/source-modes.js'", "from './source-modes.js'").replace("from './assert.js'", "from '../../tests/type-safety/assert.js'");
   const callMutations = [
-    ['Call ranked document placeholders', "Call extends [unknown?, ...infer Rest]\n\t\t? Extract<Call[0], unknown[]> | (Exclude<Call[0], unknown[]> extends never ? never : Rest extends [] ? undefined : CallDocuments<Rest>)\n\t\t: undefined", "[Extract<Call[number], unknown[] | undefined>] extends [never] ? undefined : Extract<Call[number], unknown[] | undefined>", /not assignable/, 'src/factories/Reranker.ts'],
-    ['Call ranked alternative roles', 'Exclude<Call[0], unknown[]> extends never ? never : Rest extends [] ? undefined : CallDocuments<Rest>', '[Extract<Call[0], unknown[]>] extends [never] ? Rest extends [] ? undefined : CallDocuments<Rest> : never', /Expected 1 arguments|Unused '@ts-expect-error'/, 'src/factories/Reranker.ts'],
-    ['Call binary context selection', 'NonArrayObject<Exclude<T, URL | ArrayBuffer | ArrayBufferView', 'NonArrayObject<Exclude<T, URL', /not assignable/, 'src/types/input.ts'],
+    ['Call ranked document placeholders', "Call extends [unknown?, ...infer Rest]\n\t\t? Extract<Call[0], readonly unknown[]> | (Exclude<Call[0], readonly unknown[]> extends never ? never : Rest extends [] ? undefined : CallDocuments<Rest>)\n\t\t: undefined", "[Extract<Call[number], readonly unknown[] | undefined>] extends [never] ? undefined : Extract<Call[number], readonly unknown[] | undefined>", /not assignable/, 'src/factories/Reranker.ts'],
+    ['Call ranked alternative roles', 'Exclude<Call[0], readonly unknown[]> extends never ? never : Rest extends [] ? undefined : CallDocuments<Rest>', '[Extract<Call[0], readonly unknown[]>] extends [never] ? Rest extends [] ? undefined : CallDocuments<Rest> : never', /Expected 1 arguments|Unused '@ts-expect-error'/, 'src/factories/Reranker.ts'],
+    ['Call binary context selection', 'NonArrayObject<Exclude<T, URL | Blob | AudioBuffer | ArrayBuffer | ArrayBufferView', 'NonArrayObject<Exclude<T, URL | Blob | AudioBuffer', /not assignable/, 'src/types/input.ts'],
     ['Call binary key capture', 'Partial<Record<Keys, unknown>> | Exclude<SourceArgumentRoles, (...args: never[]) => unknown> | undefined', 'Partial<Record<Keys, unknown>> | undefined', /not assignable/, 'src/types/component.ts'],
     ['Call preparer inference', "& ([P] extends ['function'] ? SourceCalls<K, P, T, Cases, Allowed, ObjectSource> extends (signature: infer Signature) => void ? Signature : never : unknown)", '', /not assignable/, 'src/types/component.ts'],
   ];
   const payloadContracts = fs.readFileSync(path.join(workspace, 'tests/type-safety/claude-review.ts'), 'utf8')
     .replaceAll("from 'casai'", "from './src/index.js'").replace("from '../fixtures/source-modes.js'", "from './source-modes.js'").replace("from './assert.js'", "from '../../tests/type-safety/assert.js'");
   const payloadMutations = [
-    ['Payload call validation', '? ValidateComponentInput<ConfigForMode<T, M, P>, CallContext<[First, ...Rest]>, CallContextKeys<[First, ...Rest], Keys>> : unknown', '? unknown : unknown', /Unused '@ts-expect-error'/, 'src/types/component.ts'],
+    ['Payload call validation', '? CheckContext<ConfigForMode<T, M, P>, [First, ...Rest], Keys> : unknown', '? unknown : unknown', /Unused '@ts-expect-error'/, 'src/types/component.ts'],
     ['Payload parsed result', "true extends ConfigValue<T, typeof toolMode> ? PlainToolInput<K, T> : never", "true extends ConfigValue<T, typeof toolMode> ? ConfiguredOutput<K, 'text', T> : never", /Expected 1 arguments/, 'src/types/component.ts'],
     ['Payload optional tool result', "true extends ConfigValue<T, typeof toolMode> ? PlainToolInput<K, T> : never", "[T] extends [{ [toolMode]: true }] ? PlainToolInput<K, T> : never", /Expected 1 arguments/, 'src/types/component.ts'],
     ['History positional roles', 'ValidateArgumentValue<Args[0], Allowed[0], Roles> & ValidateArgumentValue<Args[1], Allowed[1], Roles>', 'unknown', /Unused '@ts-expect-error'/, 'src/types/input.ts'],
@@ -987,6 +945,8 @@ const template: TemplateConfig<{ value: number }> = { template: '{{ value }}' };
 const script: ScriptConfig<{ value: number }, number> & { script: string } = { script: 'return value' };
 create.Template.withTemplate(template);
 create.Script.withScript(script);
+const clearTemplate: TemplateConfig<{ value: number }> = { ...template, inputSchema: undefined };
+const clearScript: ScriptConfig<{ value: number }, number> = { ...script, inputSchema: undefined };
 create.Template({ template: 'Answer', inputSchema: undefined });
 create.Script({ script: 'return 1', inputSchema: undefined });
 const scriptParent = create.Config({ script: 'return "raw"', schema });
@@ -1002,8 +962,8 @@ agent.run({ prompt: 'Answer', output: undefined });
   const optionalMutations = [
     ['Factory optional Script output', 'schema?: SchemaType<OUTPUT> | undefined;', 'schema?: SchemaType<OUTPUT>;', /not assignable/, 'dist/types/config.d.ts', undefined, true, ['--exactOptionalPropertyTypes']],
     ['Factory optional agent output', 'output?: OUTPUT | undefined;', 'output?: OUTPUT;', /not assignable/, 'dist/types/agent.d.ts', undefined, true, ['--exactOptionalPropertyTypes']],
-    ['Factory optional Template input', 'Template: configs.TemplateSettings<Record<string, any>>;', 'Template: configs.TemplateToolSettings<Record<string, any>>;', /Types of property 'inputSchema' are incompatible/, 'dist/factories/component-factory.d.ts', undefined, true, ['--exactOptionalPropertyTypes']],
-    ['Factory optional Script input', 'Script: configs.ScriptSettings<Record<string, any>, unknown>;', 'Script: configs.ScriptToolSettings<Record<string, any>, unknown>;', /Types of property 'inputSchema' are incompatible/, 'dist/factories/component-factory.d.ts', undefined, true, ['--exactOptionalPropertyTypes']],
+    ['Factory optional Template input', 'template: string;\n    inputSchema?: SchemaType<INPUT> | undefined;', 'template: string;\n    inputSchema?: SchemaType<INPUT>;', /Types of property 'inputSchema' are incompatible/, 'dist/types/config.d.ts', undefined, true, ['--exactOptionalPropertyTypes']],
+    ['Factory optional Script input', 'schema?: SchemaType<OUTPUT> | undefined;\n    inputSchema?: SchemaType<INPUT> | undefined;', 'schema?: SchemaType<OUTPUT> | undefined;\n    inputSchema?: SchemaType<INPUT>;', /Types of property 'inputSchema' are incompatible/, 'dist/types/config.d.ts', undefined, true, ['--exactOptionalPropertyTypes']],
   ];
   const registryContainerContracts = fs.readFileSync(path.join(workspace, 'tests/type-safety/optional-registry-containers.ts'), 'utf8')
     .replaceAll("from 'casai'", "from './src/index.js'").replace("from '../fixtures/source-modes.js'", "from './source-modes.js'").replace("from './assert.js'", "from '../../tests/type-safety/assert.js'");
@@ -1029,12 +989,6 @@ agent.run({ prompt: 'Answer', output: undefined });
     ['Native registry context names', '[NonNullable<TTools[K]>] extends [never] ? never : K', 'Extract<TTools[K], Tool> extends never ? never : K', /Property 'nativeDeferred' does not exist/, 'dist/types/config.d.ts', undefined, true, ['--exactOptionalPropertyTypes']],
     ['Native registry replacements', 'type CompatibleTool<T> = T | (', 'type CompatibleTool<T> = (', /not assignable/, 'dist/types/agent.d.ts', undefined, true, ['--exactOptionalPropertyTypes']],
   ];
-  if ([...optionalMutations, ...clearingMutations, ...nativeRegistryMutations].some(([name]) => filter.test(name))) {
-    const declarations = run(process.execPath, [compiler, ...common.filter(flag => flag !== '--noEmit'), '--declaration', '--emitDeclarationOnly',
-      '--rootDir', path.join(production, 'src'), '--outDir', path.join(production, 'dist'), path.join(production, 'src/index.ts')]);
-    assert.equal(declarations.status, 0, declarations.stdout + declarations.stderr);
-  }
-  const consumer = path.join(production, 'contracts.ts');
   const audioContracts = fs.readFileSync(path.join(workspace, 'tests/type-safety/phase6-audio.ts'), 'utf8')
     .replaceAll("from 'casai'", "from './src/index.js'");
   const audioMutations = [
@@ -1075,9 +1029,75 @@ agent.run({ prompt: 'Answer', output: undefined });
     ['Audio review function context', 'SourceContext = unknown', 'SourceContext = never', /not assignable/, 'src/types/component.ts'],
     ['Audio review final preparer result', "Pick<T, Main<K> & keyof T> extends Partial<Record<Main<K>, Source<K, P, T, A> | undefined>>", 'true extends true', /Unused '@ts-expect-error'/, 'src/factories/component-factory.ts'],
   ];
+  return [[audioReviewContracts, audioReviewMutations], [audioContracts, audioMutations], [configModifierContracts, configModifierMutations], [alternatives, alternativeMutations], [check, mutations], [schemaVersions, schemaMutations], [preprocessors, preprocessorMutations], [projection, projectionMutations], [selectedSchemas, selectedMutations], [helperContracts, helperMutations], [runContexts, runContextMutations], [runDescriptorContexts, runDescriptorMutations], [callerAlternatives, callerMutations], [configuredOmissions, omissionMutations], [contextAlternatives, contextMutations], [configFactoryContracts, configFactoryMutations], [agentContracts, agentMutations], [reviewContracts, reviewMutations], [settingOwnershipContracts, settingOwnershipMutations], [factoryContracts, factoryMutations], [unificationContracts, unificationMutations], [phase5Contracts, phase5Mutations], [modeContracts, modeMutations], [callContracts, callMutations], [payloadContracts, payloadMutations], [annotationContracts, annotationMutations], [loopContracts, loopMutations], [toolModeContracts, toolModeMutations], [clearingContracts, clearingMutations], [optionalContracts, optionalMutations], [registryContainerContracts, registryContainerMutations], [rendererSourceContracts, rendererSourceMutations], [nativeRegistryContracts, nativeRegistryMutations]];
+}
+
+const groups = mutationGroups();
+if (require.main !== module) {
+  // Emitted declarations are built and checked by the full suite.
+  module.exports = groups.flatMap(([, cases]) => cases.filter(([, , , , file]) => file.startsWith('src/'))
+    .map(([name, before, , , file]) => [name, file, before]));
+  return;
+}
+
+const filter = new RegExp(process.argv[2] ?? '');
+const temporary = fs.mkdtempSync(path.join(workspace, '.phase2-production-types-'));
+function run(executable, args, cwd = workspace) {
+  const result = spawnSync(executable, args, { cwd, encoding: 'utf8', timeout: 180000 });
+  assert.equal(result.error, undefined);
+  return result;
+}
+const common = ['--ignoreConfig', '--strict', '--skipLibCheck', '--target', 'ES2022', '--module', 'ESNext',
+  '--moduleResolution', 'bundler', '--customConditions', 'casai-source', '--types', 'node,mocha', '--noEmit'];
+try {
+  const baseline = path.join(temporary, 'baseline');
+  const production = path.join(temporary, 'production');
+  const files = run('git', ['ls-tree', '-r', '--name-only', baselineRef, '--', 'src']).stdout.trim().split(/\r?\n/);
+  for (const file of files) {
+    const result = run('git', ['show', `${baselineRef}:${file}`]);
+    assert.equal(result.status, 0, result.stderr);
+    const destination = path.join(baseline, file);
+    fs.mkdirSync(path.dirname(destination), { recursive: true });
+    fs.writeFileSync(destination, result.stdout);
+  }
+  fs.cpSync(path.join(workspace, 'src'), path.join(production, 'src'), { recursive: true });
+  // Keep the package's private worker and native imports resolvable in the mutated source.
+  fs.copyFileSync(path.join(workspace, 'package.json'), path.join(production, 'package.json'));
+  fs.writeFileSync(path.join(production, 'source-modes.ts'), fs.readFileSync(path.join(workspace, 'tests/fixtures/source-modes.ts'), 'utf8').replace("from 'casai'", "from './src/index.js'"));
+  fs.writeFileSync(path.join(production, 'dist-source-modes.ts'), fs.readFileSync(path.join(workspace, 'tests/fixtures/source-modes.ts'), 'utf8').replace("from 'casai'", "from './dist/index.js'"));
+  const workload = `import { z } from 'zod/v4';\nimport { Function as component } from './src/factories/Function.js';\n`
+    + Array.from({ length: 24 }, (_, index) => `
+const c${index} = component({ inputSchema: z.object({ v${index}: z.number(), factor: z.number() }),
+  context: { factor: 3, db: 'private' }, execute: input => input.v${index} * input.factor });
+c${index}({ v${index}: 2, factor: 4 });
+`).join('');
+  for (const directory of [baseline, production]) fs.writeFileSync(path.join(directory, 'workload.ts'), workload);
+  {
+    const compiler = 'node_modules/@typescript/native/bin/tsc';
+    const results = {};
+    for (const [name, directory] of [['baseline', baseline], ['production', production]]) {
+      const result = run(process.execPath, [path.join(workspace, compiler), ...common, '--extendedDiagnostics', path.join(directory, 'workload.ts')]);
+      assert.equal(result.status, 0, result.stdout + result.stderr);
+      results[name] = {
+        instantiations: Number(result.stdout.match(/Instantiations:\s+(\d+)/)?.[1]),
+        check: result.stdout.match(/Check time:\s+([^\r\n]+)/)?.[1],
+        memory: result.stdout.match(/Memory used:\s+([^\r\n]+)/)?.[1],
+      };
+    }
+    assert.ok(results.baseline.instantiations > 0 && results.production.instantiations > 0);
+    assert.ok(results.production.instantiations <= 2 * results.baseline.instantiations, 'Production exceeded the 2x type-instantiation budget');
+    console.log(`TS7 legacy aggregate (imports + 24 components, not marginal cost): ${JSON.stringify(results)}`);
+  }
+  const compiler = path.join(workspace, 'node_modules/@typescript/native/bin/tsc');
+  if (groups.some(([, cases]) => cases.some(([name, , , , file]) => file.startsWith('dist/') && filter.test(name)))) {
+    const declarations = run(process.execPath, [compiler, ...common.filter(flag => flag !== '--noEmit'), '--declaration', '--emitDeclarationOnly',
+      '--rootDir', path.join(production, 'src'), '--outDir', path.join(production, 'dist'), path.join(production, 'src/index.ts')]);
+    assert.equal(declarations.status, 0, declarations.stdout + declarations.stderr);
+  }
+  const consumer = path.join(production, 'contracts.ts');
   let selectedMutationCount = 0;
   const mutationFailures = [];
-  for (const [contracts, cases] of [[audioReviewContracts, audioReviewMutations], [audioContracts, audioMutations], [configModifierContracts, configModifierMutations], [alternatives, alternativeMutations], [check, mutations], [schemaVersions, schemaMutations], [preprocessors, preprocessorMutations], [projection, projectionMutations], [selectedSchemas, selectedMutations], [helperContracts, helperMutations], [runContexts, runContextMutations], [runDescriptorContexts, runDescriptorMutations], [callerAlternatives, callerMutations], [configuredOmissions, omissionMutations], [contextAlternatives, contextMutations], [configFactoryContracts, configFactoryMutations], [agentContracts, agentMutations], [reviewContracts, reviewMutations], [settingOwnershipContracts, settingOwnershipMutations], [factoryContracts, factoryMutations], [unificationContracts, unificationMutations], [phase5Contracts, phase5Mutations], [modeContracts, modeMutations], [callContracts, callMutations], [payloadContracts, payloadMutations], [annotationContracts, annotationMutations], [loopContracts, loopMutations], [toolModeContracts, toolModeMutations], [clearingContracts, clearingMutations], [optionalContracts, optionalMutations], [registryContainerContracts, registryContainerMutations], [rendererSourceContracts, rendererSourceMutations], [nativeRegistryContracts, nativeRegistryMutations]]) {
+  for (const [contracts, cases] of groups) {
     let checkedContracts;
     for (const [name, before, after, expected, filename, assertion, rejected = true, flags = []] of cases) {
       if (!filter.test(name)) continue;

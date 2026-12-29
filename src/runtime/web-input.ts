@@ -51,7 +51,13 @@ export function readableIterator<T>(stream: ReadableStream<T>): AsyncIterableIte
 	let finished: Promise<void> | undefined;
 	const done = { done: true, value: undefined } as const;
 	function finish(cancel: boolean, reason?: unknown) {
-		return finished ??= (cancel ? reader.cancel(reason) : Promise.resolve()).finally(() => { reader.releaseLock(); });
+		if (!finished) {
+			// cancel() closes pending reads synchronously. A producer's cleanup
+			// promise can stay pending, but it no longer needs the reader lock.
+			finished = cancel ? reader.cancel(reason) : Promise.resolve();
+			reader.releaseLock();
+		}
+		return finished;
 	}
 	return {
 		[Symbol.asyncIterator]() { return this; },

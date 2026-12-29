@@ -10,6 +10,7 @@ const root = fileURLToPath(new URL('../../', import.meta.url));
 const browser = 'browser-media-contracts.test.mjs', decoder = 'mediabunny-recorders.test.mjs';
 const worker = 'scripts/recording-worker.entry.ts', fork = 'node_modules/mediabunny-casai';
 export const recorderMutations = [
+  ['speech reader cancellation', 'src/factories/SpeechGenerator.ts', 'stop.abort(reason);', 'stop.abort();', browser, 'cancelling pending speech'],
   ['raw worker selection', 'src/audio/browser-worker.ts', 'if (!layout && sourceFormat)', 'if (false)', browser, 'a code-split consumer'],
   ['container precedence', 'src/audio/browser-input.ts', 'if (preparedContainer(prefix, mime)) return;', '', browser, 'bounded movie and EBML headers'],
   ['validation errors', worker, 'if (error instanceof InvalidRecordingError)', 'if (false)', browser, 'malformed container headers'],

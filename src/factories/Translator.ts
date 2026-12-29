@@ -1,5 +1,5 @@
-import { experimental_streamTranslate as streamTranslate } from 'ai';
-import type { Experimental_StreamTranslationResult as StreamTranslationResult } from 'ai';
+import { streamSpeechTranslation } from 'ai';
+import type { StreamSpeechTranslationResult } from 'ai';
 import { sourceMode, streamMode } from '../config/modifiers.js';
 import { concatAudio, type AudioCallFormat, type CheckPcmLayout, type PcmInputSettings, type RawAudio } from '../audio.js';
 import { ConfigError, ValidationError } from '../errors.js';
@@ -14,11 +14,11 @@ import type { ConfigForMode } from '../types/factory-config.js';
 import type { CallableComponent, SourceArguments, SourceSettings, BaseRunSettings, Configured, RequiredSetting, AudioFormatArguments, SourceComponentConfig } from '../types/component.js';
 import type { AudioSource, CheckLoadedFormat, LoadedPcmFormat, MediaSettings } from '../audio/preparation.js';
 
-type Settings = Omit<Parameters<typeof streamTranslate>[0], '_internal' | 'audio'> & PcmInputSettings & { audio: RawAudio };
+type Settings = Omit<Parameters<typeof streamSpeechTranslation>[0], '_internal' | 'audio'> & PcmInputSettings & { audio: RawAudio };
 type LoadedSettings = Omit<Settings, 'audio' | 'inputAudioFormat'> & { audio: AudioSource; inputAudioFormat: LoadedPcmFormat; mediaSettings?: MediaSettings; fileAudioTarget?: undefined; download?: undefined };
 type SelectedSettings<T> = ConfigValue<T, typeof sourceMode> extends 'audio-resource' ? LoadedSettings : Settings & { mediaSettings?: undefined; fileAudioTarget?: undefined };
 /** One completed translation, preserving native final values and collected raw audio bytes. */
-export type TranslationResult = { readonly [K in Exclude<keyof StreamTranslationResult, 'fullStream'>]: Awaited<StreamTranslationResult[K]> } & { readonly audio: Uint8Array<ArrayBuffer> };
+export type TranslationResult = { readonly [K in Exclude<keyof StreamSpeechTranslationResult, 'fullStream'>]: Awaited<StreamSpeechTranslationResult[K]> } & { readonly audio: Uint8Array<ArrayBuffer> };
 export type TranslationToolResult = Pick<TranslationResult, 'sourceText' | 'translationText' | 'durationInSeconds'> & { audio: string };
 export const definition = {
 	name: 'Translator', defaultMode: 'text', main: 'audio', modifiers: audioInputModifiers, toolModes: audioInputModes,
@@ -42,8 +42,8 @@ export interface Types<P extends PromptType, T, A extends boolean, Input = unkno
 		? P extends 'audio-resource' ? LoadedSettings : Settings : Omit<P extends 'audio-resource' ? LoadedSettings : Settings, 'includeRawChunks'>>;
 	selectedSettings: [T] extends [{ [streamMode]: true }] ? SelectedSettings<T> : Omit<SelectedSettings<T>, 'includeRawChunks'>;
 	component: CallableComponent<'Translator', P, T, A, { [M in P]: Calls<M, ConfigForMode<T, M, P>> }>;
-	result: [T] extends [{ [streamMode]: true }] ? StreamTranslationResult
-		: true extends ConfigValue<T, typeof streamMode> ? StreamTranslationResult | TranslationResult : TranslationResult;
+	result: [T] extends [{ [streamMode]: true }] ? StreamSpeechTranslationResult
+		: true extends ConfigValue<T, typeof streamMode> ? StreamSpeechTranslationResult | TranslationResult : TranslationResult;
 	toolResult: TranslationToolResult;
 	toolInput: RawAudio;
 	callCheck: CheckPcmLayout<Input, T> & (P extends 'audio-resource' ? CheckLoadedFormat<P, AudioCallFormat<P, T, Call>> : unknown);
@@ -51,7 +51,7 @@ export interface Types<P extends PromptType, T, A extends boolean, Input = unkno
 	runCheck: CheckPcmLayout<import('../types/component.js').RunInput<'Translator', P, T, Call>, import('../types/config-validation.js').ResolvedRunConfig<T, Call>>
 		& (P extends 'audio-resource' ? CheckLoadedFormat<P, ConfigValue<Call, 'inputAudioFormat'>> : unknown);
 }
-async function collect(result: StreamTranslationResult, signal?: AbortSignal, tool?: ToolInvocation): Promise<TranslationResult | TranslationToolResult> {
+async function collect(result: StreamSpeechTranslationResult, signal?: AbortSignal, tool?: ToolInvocation): Promise<TranslationResult | TranslationToolResult> {
 	const chunks: (Uint8Array | string)[] = [];
 	for await (const part of result.fullStream) {
 		if (part.type === 'audio' && part.audio.length > 0) chunks.push(typeof part.audio === 'string' ? part.audio : new Uint8Array(part.audio));
@@ -74,7 +74,7 @@ function create(config: RuntimeComponentConfig) {
 	async function invoke(raw: Fields, tool?: ToolInvocation) {
 		const signal = tool?.context._toolOptions.abortSignal ?? raw.abortSignal as AbortSignal | undefined;
 		return withAudioInput(() => runtime.prepare(raw, tool, validateCall), async (settings, accepted, close) => {
-			const stream = streamTranslate(settings as Parameters<typeof streamTranslate>[0]);
+			const stream = streamSpeechTranslation(settings as Parameters<typeof streamSpeechTranslation>[0]);
 			accepted();
 			if (config[streamMode]) return releaseOnAudioFinish(stream, close);
 			return collect(stream, signal, tool);
@@ -89,5 +89,5 @@ function create(config: RuntimeComponentConfig) {
 	}, ({ output }) => ({ type: 'text', value: (output as TranslationToolResult).translationText }));
 }
 
-/** Speech translation using the SDK's experimental streaming API, collected unless .asStream is selected. */
+/** Speech translation is collected unless .asStream is selected. */
 export const Translator = createComponentFactory(definition, create, validate) as SourceFactory<'Translator'>;

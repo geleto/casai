@@ -28,7 +28,7 @@ export interface PcmInputSettings {
 	/** Original layout of headerless PCM. Omit for WAV or Web Audio AudioBuffer. Numeric sample arrays supply their encoding. */
 	sourceFormat?: PcmSourceFormat;
 }
-export type AudioFormat = NonNullable<Parameters<typeof import('ai').experimental_streamTranscribe>[0]['inputAudioFormat']>;
+export type AudioFormat = NonNullable<Parameters<typeof import('ai').streamTranscription>[0]['inputAudioFormat']>;
 export type AudioCallFormat<P, T, Call> = Call extends unknown[] ? P extends 'text' | 'audio-resource'
 	? true extends ConfigValue<T, typeof toolMode>
 		? Call[0] extends string | URL | Exclude<SuppliedAudio<AudioBuffer>, AudioFilePayload> | AsyncIterable<unknown> | ReadableStream<unknown> | undefined ? Call[2] : Call[1]

@@ -2,6 +2,7 @@ import { ValidationError } from '../errors.js';
 import { readableIterator } from '../runtime/web-input.js';
 import { yieldAudioWork } from './buffer-copy.js';
 import { browserFile } from './browser-file.js';
+import type { AsyncPipeline } from './browser-worker-server.js';
 import type { PcmFormat } from './pcm.js';
 import { pcmFrameSize, resampledFrameCount } from './pcm-format.js';
 import { createPcmFrames } from './pcm-frames.js';
@@ -71,7 +72,7 @@ function pcm16Converter(source: PcmFormat, channels: number, ratio: number) {
 }
 
 /** Decoded recordings, described bytes and worker-owned channel planes share the same sample path. */
-export async function* prepareDecodedAudio(samples: Samples, source: PcmFormat, settings: PrepareAudioSettings, byteLength?: number) {
+export async function* prepareDecodedAudio(samples: Samples, source: PcmFormat, settings: PrepareAudioSettings, byteLength?: number): AsyncPipeline {
 	const stride = pcmFrameSize(source);
 	const sizeIn = samples instanceof Uint8Array ? samples.length : byteLength;
 	const knownFrames = Array.isArray(samples) ? samples[0].byteLength / 4 : sizeIn === undefined ? undefined : sizeIn / stride;

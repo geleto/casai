@@ -3,9 +3,9 @@
 export default {
   "packages": {
     "casai": "0.7.0",
-    "ai": "7.0.183",
-    "@ai-sdk/provider-utils": "5.0.85",
-    "@ai-sdk/provider": "4.0.39",
+    "ai": "7.1.21",
+    "@ai-sdk/provider-utils": "5.0.99",
+    "@ai-sdk/provider": "4.0.43",
     "cascada-engine": "0.7.0"
   },
   "definitions": {
@@ -518,36 +518,36 @@ export default {
       "description-094750903948",
       "tools-d8cac053f1e9",
       "toolsContext-be97e33328f3",
-      "runtimeContext-c62c730fa462",
-      "providerOptions-6db661b2b6a7",
+      "runtimeContext-7a52caf017f8",
+      "providerOptions-d3aeca93b43b",
       "id-7c420ba44547",
       "output-960376aadf77",
-      "maxOutputTokens-3750aae06b78",
-      "temperature-c970b1ef9f50",
-      "topP-8c117ff138cd",
-      "topK-07df4c014c42",
-      "presencePenalty-27e20b4c1aa5",
-      "frequencyPenalty-32bb1198f9f5",
-      "stopSequences-2eefa8740e8d",
-      "seed-c03ecfd73f92",
-      "reasoning-b90f40e6fd96",
-      "maxRetries-0aedd6c52d2f",
-      "headers-b4f0a59701e0",
-      "timeout-439a1a41320c",
-      "instructions-7a09e697e800",
-      "allowSystemInMessages-48822b7d4b46",
+      "maxOutputTokens-53d4ec0e156e",
+      "temperature-cab974fcce98",
+      "topP-2cd6f518c736",
+      "topK-fcd5acd44b7e",
+      "presencePenalty-23fbfe5bbceb",
+      "frequencyPenalty-8844d911c48a",
+      "stopSequences-b289a522052b",
+      "seed-e2d88be1fc69",
+      "reasoning-d9c74cbfc129",
+      "maxRetries-7938437d427d",
+      "headers-410acdbefcb8",
+      "timeout-a709c4a157cf",
+      "instructions-e8775302e727",
+      "allowSystemInMessages-1eb1500544d3",
       "prompt-dbcb70464d4d",
-      "model-13928364de1c",
-      "toolChoice-f6a9fedbe1b4",
-      "telemetry-76723a22b41f",
-      "experimental_sandbox-bd7685f3dca4",
-      "activeTools-7a4674c83084",
-      "toolOrder-e46202be091c",
-      "toolCallConcurrency-769ff7ccf7bf",
-      "experimental_toolCallers-8a752bb63e36",
-      "experimental_toolApprovalSecret-5573519278c4",
-      "include-74de729ed750",
-      "streamRetries-ca6a5025c0f4",
+      "model-4bbc9d3b7024",
+      "toolChoice-f0e94121fba9",
+      "telemetry-d02c55cd2040",
+      "experimental_sandbox-bab48c510ecb",
+      "activeTools-6af60f0e89a4",
+      "toolOrder-3b8436aae603",
+      "toolCallConcurrency-ce44ce028309",
+      "experimental_toolCallers-ccde05be1d4a",
+      "experimental_toolApprovalSecret-406ae5224a7b",
+      "include-99e2c04f3e03",
+      "streamRetries-4e01b6c3fe79",
       "stopWhen-fb42ba28c06a",
       "toolApproval-6a9876dda4cd",
       "experimental_download-339211b44f67",
@@ -571,52 +571,52 @@ export default {
       "prepareStep-b1fc7f13d5d4"
     ],
     "LLMAgent_settings": [
-      "runtimeContext-c62c730fa462",
-      "providerOptions-6db661b2b6a7",
-      "maxOutputTokens-3750aae06b78",
-      "temperature-c970b1ef9f50",
-      "topP-8c117ff138cd",
-      "topK-07df4c014c42",
-      "presencePenalty-27e20b4c1aa5",
-      "frequencyPenalty-32bb1198f9f5",
-      "stopSequences-2eefa8740e8d",
-      "seed-c03ecfd73f92",
-      "reasoning-b90f40e6fd96",
-      "maxRetries-0aedd6c52d2f",
-      "headers-b4f0a59701e0",
-      "timeout-439a1a41320c",
-      "instructions-7a09e697e800",
-      "allowSystemInMessages-48822b7d4b46",
-      "model-13928364de1c",
-      "toolChoice-f6a9fedbe1b4",
-      "stopWhen-a9b64708c252",
-      "telemetry-76723a22b41f",
-      "experimental_sandbox-bd7685f3dca4",
-      "activeTools-7a4674c83084",
-      "toolOrder-e46202be091c",
-      "toolCallConcurrency-769ff7ccf7bf",
-      "toolApproval-665a216dd014",
-      "experimental_toolCallers-8a752bb63e36",
-      "experimental_toolApprovalSecret-5573519278c4",
-      "experimental_download-393316c82a64",
-      "repairToolCall-4ef13c129648",
-      "experimental_refineToolInput-52f1527d50cb",
-      "onStart-42f1d1a13de4",
-      "onStepStart-067e2bce6aa3",
-      "onLanguageModelCallStart-dece0ed4d633",
-      "onLanguageModelCallEnd-411f0968c4d3",
-      "onToolExecutionStart-4db0a212fd81",
-      "onToolExecutionEnd-7870e85a04eb",
-      "onStepEnd-ba0cc25c5ad8",
-      "onStepError-4c8aed2d1926",
-      "onWarning-191f1b180e1d",
-      "onEnd-c8c7c2a69e22",
-      "include-74de729ed750",
-      "experimental_transform-b422736429cc",
-      "onChunk-480ac277c91c",
-      "onError-a7cf8c7fafff",
-      "streamRetries-ca6a5025c0f4",
-      "onAbort-cdaba3ea32c8",
+      "runtimeContext-7a52caf017f8",
+      "providerOptions-d3aeca93b43b",
+      "maxOutputTokens-53d4ec0e156e",
+      "temperature-cab974fcce98",
+      "topP-2cd6f518c736",
+      "topK-fcd5acd44b7e",
+      "presencePenalty-23fbfe5bbceb",
+      "frequencyPenalty-8844d911c48a",
+      "stopSequences-b289a522052b",
+      "seed-e2d88be1fc69",
+      "reasoning-d9c74cbfc129",
+      "maxRetries-7938437d427d",
+      "headers-410acdbefcb8",
+      "timeout-a709c4a157cf",
+      "instructions-e8775302e727",
+      "allowSystemInMessages-1eb1500544d3",
+      "model-4bbc9d3b7024",
+      "toolChoice-f0e94121fba9",
+      "stopWhen-145134f3c704",
+      "telemetry-d02c55cd2040",
+      "experimental_sandbox-bab48c510ecb",
+      "activeTools-6af60f0e89a4",
+      "toolOrder-3b8436aae603",
+      "toolCallConcurrency-ce44ce028309",
+      "toolApproval-7d5976e33a18",
+      "experimental_toolCallers-ccde05be1d4a",
+      "experimental_toolApprovalSecret-406ae5224a7b",
+      "experimental_download-525e516ee536",
+      "repairToolCall-a9209f6cf014",
+      "experimental_refineToolInput-29166dc6592f",
+      "onStart-5eb782d7299c",
+      "onStepStart-43e5e888e833",
+      "onLanguageModelCallStart-000ffe8e3a4d",
+      "onLanguageModelCallEnd-73c7d4a04150",
+      "onToolExecutionStart-c11e0ee4534d",
+      "onToolExecutionEnd-3d11c9a569c9",
+      "onStepEnd-0614cfec6ae0",
+      "onStepError-e0d5d9a1dcbf",
+      "onWarning-fea7aa7d70f2",
+      "onEnd-7597088a197c",
+      "include-99e2c04f3e03",
+      "experimental_transform-662e1739faba",
+      "onChunk-3c49e043af44",
+      "onError-10b2a357e9ef",
+      "streamRetries-4e01b6c3fe79",
+      "onAbort-d83819de7fd6",
       "filters-e21828790709",
       "renderOptions-0b6a6f477332",
       "loader-5d45bab68a1b",
@@ -636,18 +636,18 @@ export default {
       "prepared-3c21b736ebb0"
     ],
     "Decision_config": [
-      "runtimeContext-8a3992767dfe",
-      "providerOptions-29e64ad26a6f",
-      "maxOutputTokens-498165f4e1a0",
-      "reasoning-27d347c98943",
-      "maxRetries-3fefe762577b",
-      "headers-a3d764ab0c98",
-      "model-b7ad5611d42d",
-      "telemetry-4c63aa57ec78",
-      "experimental_download-f84372d2c444",
-      "onStart-6da1bb86471a",
-      "onEnd-0f1f14485409",
-      "questions-d277213afc57",
+      "runtimeContext-781087639fb6",
+      "providerOptions-2d16db7426c3",
+      "maxOutputTokens-4b361df78022",
+      "reasoning-cb1845db8571",
+      "maxRetries-29536e662600",
+      "headers-53df263d88c5",
+      "model-4291eb0cadce",
+      "telemetry-f33aa7f74a1d",
+      "experimental_download-d875cad0f4b5",
+      "onStart-50bbc4a76f10",
+      "onEnd-9a8a00d83003",
+      "questions-bd193bcabfdd",
       "state-c4ae0af1c70d",
       "filters-e21828790709",
       "renderOptions-0b6a6f477332",
@@ -661,19 +661,19 @@ export default {
       "toolsContext-a026c14e3010"
     ],
     "Decision_settings": [
-      "runtimeContext-8a3992767dfe",
-      "providerOptions-29e64ad26a6f",
-      "maxOutputTokens-498165f4e1a0",
-      "reasoning-27d347c98943",
-      "maxRetries-3fefe762577b",
-      "abortSignal-3a1691fafbe4",
-      "headers-a3d764ab0c98",
-      "model-63f39539b350",
-      "telemetry-4c63aa57ec78",
-      "experimental_download-f84372d2c444",
-      "onStart-6da1bb86471a",
-      "onEnd-0f1f14485409",
-      "questions-d277213afc57",
+      "runtimeContext-781087639fb6",
+      "providerOptions-2d16db7426c3",
+      "maxOutputTokens-4b361df78022",
+      "reasoning-cb1845db8571",
+      "maxRetries-29536e662600",
+      "abortSignal-2cd2b742b92d",
+      "headers-53df263d88c5",
+      "model-6877050ce8b2",
+      "telemetry-f33aa7f74a1d",
+      "experimental_download-d875cad0f4b5",
+      "onStart-50bbc4a76f10",
+      "onEnd-9a8a00d83003",
+      "questions-bd193bcabfdd",
       "state-bfcea6440ecc"
     ],
     "Decision_inputs": [
@@ -682,19 +682,19 @@ export default {
       "prepared-258afc619895"
     ],
     "Embedder_config": [
-      "runtimeContext-d4297944fc22",
-      "providerOptions-0bb12806283e",
-      "maxRetries-1be77b6e9667",
-      "headers-f9a6d9652a0a",
-      "model-6ce7e7fa24a7",
-      "telemetry-782f21ecc894",
-      "experimental_telemetry-6118399298d7",
-      "onStart-59e1fe0d9bb3",
-      "experimental_onStart-409901f14373",
-      "onEnd-8a2f9fb05c9a",
-      "dimensions-a7263b5ea914",
-      "maxParallelCalls-63a7ab93a66d",
-      "experimental_onEnd-6a0e5dc8aa36",
+      "runtimeContext-4753da0a35ed",
+      "providerOptions-3bcaee8699d5",
+      "maxRetries-c4c29d9ff715",
+      "headers-738a883c8686",
+      "model-7e5c834a21ef",
+      "telemetry-1ac8048037fe",
+      "experimental_telemetry-6f3d7f04175d",
+      "onStart-7a8f614c88a9",
+      "experimental_onStart-7f5ee90e13cd",
+      "onEnd-9715dfa915cb",
+      "dimensions-36d49174804b",
+      "maxParallelCalls-0e49d3ae5ac5",
+      "experimental_onEnd-c22751a13840",
       "input-c07766aea5e2",
       "filters-e21828790709",
       "renderOptions-0b6a6f477332",
@@ -708,20 +708,20 @@ export default {
       "toolsContext-a026c14e3010"
     ],
     "Embedder_settings": [
-      "runtimeContext-d4297944fc22",
-      "providerOptions-0bb12806283e",
-      "maxRetries-1be77b6e9667",
-      "abortSignal-6f1530bb4f0a",
-      "headers-f9a6d9652a0a",
-      "model-2ee72b6f6776",
-      "telemetry-782f21ecc894",
-      "experimental_telemetry-6118399298d7",
-      "onStart-59e1fe0d9bb3",
-      "experimental_onStart-409901f14373",
-      "onEnd-8a2f9fb05c9a",
-      "dimensions-a7263b5ea914",
-      "maxParallelCalls-63a7ab93a66d",
-      "experimental_onEnd-6a0e5dc8aa36",
+      "runtimeContext-4753da0a35ed",
+      "providerOptions-3bcaee8699d5",
+      "maxRetries-c4c29d9ff715",
+      "abortSignal-8e6399320f2f",
+      "headers-738a883c8686",
+      "model-11d7abbbc0de",
+      "telemetry-1ac8048037fe",
+      "experimental_telemetry-6f3d7f04175d",
+      "onStart-7a8f614c88a9",
+      "experimental_onStart-7f5ee90e13cd",
+      "onEnd-9715dfa915cb",
+      "dimensions-36d49174804b",
+      "maxParallelCalls-0e49d3ae5ac5",
+      "experimental_onEnd-c22751a13840",
       "input-e64b1f0d0d21"
     ],
     "Embedder_inputs": [
@@ -730,19 +730,19 @@ export default {
       "prepared-fb2c4e6a5f03"
     ],
     "Reranker_config": [
-      "runtimeContext-fbc34eb108be",
-      "providerOptions-bacef9bb6be2",
-      "maxRetries-1030d178c8ef",
-      "headers-5dcd71a1709f",
-      "model-c3cf2da0831a",
-      "telemetry-9d80befce824",
-      "experimental_telemetry-e56a04459ef3",
-      "onStart-8f853f83ded6",
-      "experimental_onStart-cbc7a2641424",
-      "onEnd-87a30dcfc57c",
-      "experimental_onEnd-3c1307881f56",
+      "runtimeContext-9e5b9e7e8453",
+      "providerOptions-40b48f409805",
+      "maxRetries-3b571ce46812",
+      "headers-ff841b8e8ac1",
+      "model-5ded89f28a62",
+      "telemetry-daec4c8205c2",
+      "experimental_telemetry-729c9eb96185",
+      "onStart-dfac964798ed",
+      "experimental_onStart-d46e2581112c",
+      "onEnd-7502bf6ecc64",
+      "experimental_onEnd-8bc5e45636b9",
       "documents-980ba76c52c7",
-      "topN-b63f89c590b9",
+      "topN-51852fb8f41d",
       "query-bf57c694fea9",
       "filters-e21828790709",
       "renderOptions-0b6a6f477332",
@@ -756,20 +756,20 @@ export default {
       "toolsContext-a026c14e3010"
     ],
     "Reranker_settings": [
-      "runtimeContext-fbc34eb108be",
-      "providerOptions-bacef9bb6be2",
-      "maxRetries-1030d178c8ef",
-      "abortSignal-73bfcea75c49",
-      "headers-5dcd71a1709f",
-      "model-b9a9ad1e277f",
-      "telemetry-9d80befce824",
-      "experimental_telemetry-e56a04459ef3",
-      "onStart-8f853f83ded6",
-      "experimental_onStart-cbc7a2641424",
-      "onEnd-87a30dcfc57c",
-      "experimental_onEnd-3c1307881f56",
-      "query-71c9c0183347",
-      "topN-b63f89c590b9",
+      "runtimeContext-9e5b9e7e8453",
+      "providerOptions-40b48f409805",
+      "maxRetries-3b571ce46812",
+      "abortSignal-30ba52375a1b",
+      "headers-ff841b8e8ac1",
+      "model-2101bf67e1ac",
+      "telemetry-daec4c8205c2",
+      "experimental_telemetry-729c9eb96185",
+      "onStart-dfac964798ed",
+      "experimental_onStart-d46e2581112c",
+      "onEnd-7502bf6ecc64",
+      "experimental_onEnd-8bc5e45636b9",
+      "query-107b499da517",
+      "topN-51852fb8f41d",
       "documents-78507446282c"
     ],
     "Reranker_inputs": [
@@ -778,15 +778,15 @@ export default {
       "prepared-443e2e85b058"
     ],
     "ImageGenerator_config": [
-      "providerOptions-5fcc54204c7d",
-      "seed-f61917bfc1e4",
-      "maxRetries-c66620af033c",
-      "headers-1770c8ac0413",
-      "model-bc27ce67cf0a",
-      "n-71f8e80752c9",
-      "maxImagesPerCall-07ad01192bf4",
-      "size-a1ddd9b66299",
-      "aspectRatio-0e953591963c",
+      "providerOptions-dc1461104121",
+      "seed-c1fe69b3791d",
+      "maxRetries-3d1ba977710e",
+      "headers-1c7b04d48670",
+      "model-3e5799a3311e",
+      "n-8adc0041e0cf",
+      "maxImagesPerCall-b928dc7e4a56",
+      "size-cecdaefc2656",
+      "aspectRatio-25424b0223f1",
       "images-d496ebc1147a",
       "mask-e5dbc58f8f2f",
       "prompt-893455dc302b",
@@ -802,16 +802,16 @@ export default {
       "toolsContext-a026c14e3010"
     ],
     "ImageGenerator_settings": [
-      "providerOptions-5fcc54204c7d",
-      "seed-f61917bfc1e4",
-      "maxRetries-c66620af033c",
-      "abortSignal-af0f2d8911dc",
-      "headers-1770c8ac0413",
-      "model-3c08b406693e",
-      "n-71f8e80752c9",
-      "maxImagesPerCall-07ad01192bf4",
-      "size-a1ddd9b66299",
-      "aspectRatio-0e953591963c",
+      "providerOptions-dc1461104121",
+      "seed-c1fe69b3791d",
+      "maxRetries-3d1ba977710e",
+      "abortSignal-f4c302e646a3",
+      "headers-1c7b04d48670",
+      "model-56eb143810fc",
+      "n-8adc0041e0cf",
+      "maxImagesPerCall-b928dc7e4a56",
+      "size-cecdaefc2656",
+      "aspectRatio-25424b0223f1",
       "prompt-0f455966bbf9",
       "images-d496ebc1147a",
       "mask-e5dbc58f8f2f"
@@ -822,15 +822,15 @@ export default {
       "prepared-0e2fad155abf"
     ],
     "Transcriber_config": [
-      "providerOptions-f1407026e059",
-      "maxRetries-517add5497ce",
-      "headers-7886326ddcda",
-      "model-331c2d5419c7",
-      "telemetry-e6a01e9dfd10",
+      "providerOptions-461d4e7290b3",
+      "maxRetries-c4ecfc4948b3",
+      "headers-4c8a046aa49c",
+      "model-22fcb06a9056",
+      "telemetry-7cd5be0df1cf",
       "maxPreparedAudioBytes-595959558a15",
       "sourceFormat-160cb13602cb",
-      "timestampGranularities-f8ab98382618",
-      "download-7fc28372c55f",
+      "timestampGranularities-1110ac503d8c",
+      "download-41ba1d0866c1",
       "audio-780963a6f848",
       "filters-e21828790709",
       "renderOptions-0b6a6f477332",
@@ -844,14 +844,14 @@ export default {
       "toolsContext-a026c14e3010"
     ],
     "Transcriber_settings": [
-      "providerOptions-f1407026e059",
-      "maxRetries-517add5497ce",
-      "abortSignal-8b753a971039",
-      "headers-7886326ddcda",
-      "model-ab2d60d092c3",
-      "telemetry-e6a01e9dfd10",
-      "timestampGranularities-f8ab98382618",
-      "download-7fc28372c55f",
+      "providerOptions-461d4e7290b3",
+      "maxRetries-c4ecfc4948b3",
+      "abortSignal-00d7e8cd2ceb",
+      "headers-4c8a046aa49c",
+      "model-ebecca682af8",
+      "telemetry-7cd5be0df1cf",
+      "timestampGranularities-1110ac503d8c",
+      "download-41ba1d0866c1",
       "maxPreparedAudioBytes-595959558a15",
       "sourceFormat-160cb13602cb",
       "audio-85d865798339"
@@ -861,16 +861,16 @@ export default {
       "prepared-c9fde1ece4d6"
     ],
     "SpeechGenerator_config": [
-      "providerOptions-0391eeeaef21",
-      "language-80fcf25fd716",
-      "maxRetries-49b0652defa9",
-      "headers-06589cfe4fcf",
-      "instructions-3d37a40068de",
-      "model-abbda6b55254",
-      "telemetry-0bd86804edb7",
-      "voice-077d0f0f81a8",
-      "outputFormat-69479cff1acd",
-      "speed-d74265e616d8",
+      "language-5606982ec6e9",
+      "providerOptions-eb92529511bb",
+      "maxRetries-42903a116835",
+      "headers-ec00317e4646",
+      "instructions-4d24d369a4ca",
+      "model-ea125c2c345e",
+      "telemetry-31b0c1cc1267",
+      "voice-fd1197d85018",
+      "outputFormat-bff3834dc2ee",
+      "speed-a27090d6ffb6",
       "text-9952b743697d",
       "filters-e21828790709",
       "renderOptions-0b6a6f477332",
@@ -884,18 +884,18 @@ export default {
       "toolsContext-a026c14e3010"
     ],
     "SpeechGenerator_settings": [
-      "text-3e3b88fecf0f",
-      "providerOptions-0391eeeaef21",
-      "language-80fcf25fd716",
-      "maxRetries-49b0652defa9",
-      "abortSignal-2a56d4719602",
-      "headers-06589cfe4fcf",
-      "instructions-3d37a40068de",
-      "model-1dce7990aa0b",
-      "telemetry-0bd86804edb7",
-      "voice-077d0f0f81a8",
-      "outputFormat-69479cff1acd",
-      "speed-d74265e616d8"
+      "text-4b30fb2ef30d",
+      "language-5606982ec6e9",
+      "providerOptions-eb92529511bb",
+      "maxRetries-42903a116835",
+      "abortSignal-eee39b8790f1",
+      "headers-ec00317e4646",
+      "instructions-4d24d369a4ca",
+      "model-4e4a531b7251",
+      "telemetry-31b0c1cc1267",
+      "voice-fd1197d85018",
+      "outputFormat-bff3834dc2ee",
+      "speed-a27090d6ffb6"
     ],
     "SpeechGenerator_inputs": [
       "direct-5306f56796f6",
@@ -903,15 +903,15 @@ export default {
       "template-7349d7682caf"
     ],
     "Translator_config": [
-      "providerOptions-90a5d6a9f1ee",
-      "headers-7d47ca76d094",
-      "model-4789518cab57",
-      "inputAudioFormat-d8322f89357f",
-      "targetLanguage-8f57c47fbc72",
-      "outputAudioFormat-d539c234392c",
+      "providerOptions-5c2c967ab19a",
+      "headers-63b563e6a060",
+      "model-adf56767fa48",
+      "inputAudioFormat-6f05e442b109",
+      "targetLanguage-79d17ea00c8b",
+      "outputAudioFormat-4333041f8d2c",
       "maxPreparedAudioBytes-595959558a15",
       "sourceFormat-160cb13602cb",
-      "sourceLanguage-ebb4e1b916d2",
+      "sourceLanguage-62b3b5869ab8",
       "audio-c563898406e8",
       "filters-e21828790709",
       "renderOptions-0b6a6f477332",
@@ -925,33 +925,33 @@ export default {
       "toolsContext-a026c14e3010"
     ],
     "Translator_settings": [
-      "providerOptions-90a5d6a9f1ee",
-      "abortSignal-c0f42bc55266",
-      "headers-7d47ca76d094",
-      "model-246db9799f69",
+      "providerOptions-5c2c967ab19a",
+      "abortSignal-00ccfdce7ac0",
+      "headers-63b563e6a060",
+      "model-b97a5992e4ef",
       "audio-87d9e2ee44af",
-      "inputAudioFormat-afb9527b3706",
-      "targetLanguage-f0a3ad97c84b",
-      "outputAudioFormat-d539c234392c",
+      "inputAudioFormat-53d00fc83b08",
+      "targetLanguage-739d3576902d",
+      "outputAudioFormat-4333041f8d2c",
       "maxPreparedAudioBytes-595959558a15",
       "sourceFormat-160cb13602cb",
-      "sourceLanguage-ebb4e1b916d2"
+      "sourceLanguage-62b3b5869ab8"
     ],
     "Translator_inputs": [
       "direct-1d822026b786",
       "prepared-8ec1b7b87830"
     ],
     "VoiceAgentBackend_config": [
-      "providerOptions-207d34914c15",
+      "providerOptions-3081d6f7d9bb",
       "model-c2646b18c643",
-      "inputAudioFormat-9303f715c7b4",
-      "voice-a1f8a990e4c3",
-      "outputModalities-c669f792f5d9",
-      "inputAudioTranscription-b199469fe309",
-      "outputAudioTranscription-3df77a6d2390",
-      "outputAudioFormat-40273b9f1c57",
-      "turnDetection-a9c515125296",
-      "expiresAfterSeconds-7125d4863dda",
+      "inputAudioFormat-2d80182f3512",
+      "voice-9543d49e32a2",
+      "outputModalities-52cf533ff0dd",
+      "inputAudioTranscription-55ebed9cdd29",
+      "outputAudioTranscription-215e573f3c5d",
+      "outputAudioFormat-75ad1c3a89cc",
+      "turnDetection-88c2465d244b",
+      "expiresAfterSeconds-aba3bba0b06f",
       "instructions-cda74c669be0",
       "filters-e21828790709",
       "renderOptions-0b6a6f477332",
@@ -965,16 +965,16 @@ export default {
       "toolsContext-a026c14e3010"
     ],
     "VoiceAgentBackend_settings": [
-      "providerOptions-207d34914c15",
-      "instructions-0c459c58ac82",
-      "inputAudioFormat-9303f715c7b4",
-      "voice-a1f8a990e4c3",
-      "outputModalities-c669f792f5d9",
-      "inputAudioTranscription-b199469fe309",
-      "outputAudioTranscription-3df77a6d2390",
-      "outputAudioFormat-40273b9f1c57",
-      "turnDetection-a9c515125296",
-      "expiresAfterSeconds-7125d4863dda",
+      "providerOptions-3081d6f7d9bb",
+      "instructions-d13c7f6407d0",
+      "inputAudioFormat-2d80182f3512",
+      "voice-9543d49e32a2",
+      "outputModalities-52cf533ff0dd",
+      "inputAudioTranscription-55ebed9cdd29",
+      "outputAudioTranscription-215e573f3c5d",
+      "outputAudioFormat-75ad1c3a89cc",
+      "turnDetection-88c2465d244b",
+      "expiresAfterSeconds-aba3bba0b06f",
       "model-c2646b18c643"
     ],
     "VoiceAgentBackend_inputs": [
@@ -984,50 +984,50 @@ export default {
     ],
     "Tool": [
       "toolContextSchema-d7c206b57ff4",
-      "onInputAvailable-2fcbe53a40cf",
-      "onInputStart-6db43b699e4e",
-      "onInputDelta-dc6151fa688a",
-      "needsApproval-1e0f61adeb0d",
-      "title-a1c2f6247831",
-      "deferLoading-fec45f07f745",
-      "providerOptions-618cf384fe38",
-      "metadata-c2317f76c82b",
-      "toModelOutput-2b05fcc61141",
-      "strict-4241d63003b7",
-      "inputExamples-e42b4f96dfae",
+      "onInputAvailable-73376ae3e275",
+      "onInputStart-0cc83235457b",
+      "onInputDelta-b52a1d81ddca",
+      "needsApproval-0a76d3695955",
+      "title-779a38345b92",
+      "deferLoading-30dfdd18dfbe",
+      "providerOptions-74f5da45f854",
+      "metadata-3db0d6f11cee",
+      "toModelOutput-7bbd313ca4be",
+      "strict-1cb09fa55850",
+      "inputExamples-0c2671661486",
       "description-e0df7f9e2319",
       "inputSchema-47ed76ea66b3"
     ],
     "AgentRun": [
       "debug-cdff8d93c93d",
       "description-094750903948",
-      "runtimeContext-c62c730fa462",
-      "providerOptions-6db661b2b6a7",
-      "maxOutputTokens-3750aae06b78",
-      "temperature-c970b1ef9f50",
-      "topP-8c117ff138cd",
-      "topK-07df4c014c42",
-      "presencePenalty-27e20b4c1aa5",
-      "frequencyPenalty-32bb1198f9f5",
-      "stopSequences-2eefa8740e8d",
-      "seed-c03ecfd73f92",
-      "reasoning-b90f40e6fd96",
-      "maxRetries-0aedd6c52d2f",
-      "headers-b4f0a59701e0",
-      "timeout-0e724f13b50a",
-      "instructions-7a09e697e800",
-      "allowSystemInMessages-48822b7d4b46",
-      "toolChoice-58cffc8c1041",
-      "telemetry-5d1adc753c55",
-      "experimental_sandbox-bd7685f3dca4",
-      "activeTools-06cfc51a0db3",
-      "toolOrder-2a0e343c93b1",
-      "toolCallConcurrency-769ff7ccf7bf",
-      "experimental_toolCallers-fd1a321c4fd1",
-      "experimental_toolApprovalSecret-5573519278c4",
-      "include-74de729ed750",
-      "streamRetries-ca6a5025c0f4",
-      "experimental_steering-a70a6a3f26bf",
+      "runtimeContext-7a52caf017f8",
+      "providerOptions-d3aeca93b43b",
+      "maxOutputTokens-53d4ec0e156e",
+      "temperature-cab974fcce98",
+      "topP-2cd6f518c736",
+      "topK-fcd5acd44b7e",
+      "presencePenalty-23fbfe5bbceb",
+      "frequencyPenalty-8844d911c48a",
+      "stopSequences-b289a522052b",
+      "seed-e2d88be1fc69",
+      "reasoning-d9c74cbfc129",
+      "maxRetries-7938437d427d",
+      "headers-410acdbefcb8",
+      "timeout-5eb88ea34521",
+      "instructions-e8775302e727",
+      "allowSystemInMessages-1eb1500544d3",
+      "toolChoice-157e0bfca499",
+      "telemetry-78d857ea2879",
+      "experimental_sandbox-bab48c510ecb",
+      "activeTools-a2a004966161",
+      "toolOrder-a7d694b01e43",
+      "toolCallConcurrency-ce44ce028309",
+      "experimental_toolCallers-315403932a49",
+      "experimental_toolApprovalSecret-406ae5224a7b",
+      "include-99e2c04f3e03",
+      "streamRetries-4e01b6c3fe79",
+      "experimental_steering-589a3c8317fb",
       "prompt-04819735feed",
       "messageHistory-28b5863cf918",
       "stopWhen-ff0af44bb75f",
@@ -1055,177 +1055,177 @@ export default {
       "model-9cc84a88e236"
     ],
     "NativeGenerate": [
-      "options-8fa395032d9b",
-      "prompt-8d7ea27bd026",
-      "messages-ed6c2b4b81e2",
-      "abortSignal-8472d497301f",
-      "timeout-3d7a5c777cdf",
-      "onStart-8ab79d0f0fb2",
-      "experimental_onStart-bdf9f9b7d2a9",
-      "onStepStart-8051895eff4f",
-      "experimental_onStepStart-e7ff155c4cc6",
-      "onToolExecutionStart-0efd83b85d7c",
-      "experimental_onToolCallStart-f78192135695",
-      "onToolExecutionEnd-b14c42f13960",
-      "experimental_onToolCallFinish-fbaaccdc74be",
-      "onStepEnd-5ba9136cedb9",
-      "onStepFinish-108a1b0e5530",
-      "onEnd-5adcd5ed4951",
-      "onFinish-64c97cab1f90",
-      "experimental_sandbox-ca9e32143b76"
+      "options-755f38b50733",
+      "prompt-1d5337a74a22",
+      "messages-8fb94f293be7",
+      "abortSignal-5b719f0f074b",
+      "timeout-0439747b4a24",
+      "onStart-d88161f62459",
+      "experimental_onStart-847b3f32fe68",
+      "onStepStart-bf2f25fa4d97",
+      "experimental_onStepStart-f389de8839e1",
+      "onToolExecutionStart-91efcd5bd01f",
+      "experimental_onToolCallStart-a71a158f7dcb",
+      "onToolExecutionEnd-b12d70ab7458",
+      "experimental_onToolCallFinish-3352d22a3e0e",
+      "onStepEnd-f12cf6f1fae0",
+      "onStepFinish-ac9938e9af52",
+      "onEnd-096b73ce3d32",
+      "onFinish-d1328443f52c",
+      "experimental_sandbox-225c80628966"
     ],
     "NativeStream": [
-      "options-8fa395032d9b",
-      "prompt-8d7ea27bd026",
-      "messages-ed6c2b4b81e2",
-      "abortSignal-8472d497301f",
-      "timeout-ba7665ff386c",
-      "onStart-38c32622c842",
-      "experimental_onStart-d03a46de5ea8",
-      "onStepStart-61964b5201ef",
-      "experimental_onStepStart-b6023181e588",
-      "onToolExecutionStart-b0f5666b9163",
-      "experimental_onToolCallStart-c0d4f80bf7e9",
-      "onToolExecutionEnd-d0cb63f0a4eb",
-      "experimental_onToolCallFinish-6975a1e4c99c",
-      "onStepEnd-e2a3cff813fa",
-      "onStepFinish-ea5fa4554781",
-      "onEnd-974d471b67c6",
-      "onFinish-512100d5c453",
-      "experimental_sandbox-ca9e32143b76",
-      "experimental_transform-7db3258bd060"
+      "options-755f38b50733",
+      "prompt-1d5337a74a22",
+      "messages-8fb94f293be7",
+      "abortSignal-5b719f0f074b",
+      "timeout-2c35e5661da3",
+      "onStart-1ec80b2bf61e",
+      "experimental_onStart-64f234afcf17",
+      "onStepStart-03964ede2a1d",
+      "experimental_onStepStart-5e6f4487b880",
+      "onToolExecutionStart-9d987f27632e",
+      "experimental_onToolCallStart-39c78a574311",
+      "onToolExecutionEnd-3cd9c9b03bb0",
+      "experimental_onToolCallFinish-b977676aeee0",
+      "onStepEnd-45c237cb2c49",
+      "onStepFinish-d5f17c3c7fc7",
+      "onEnd-ef74a5656ed4",
+      "onFinish-779d7be49e06",
+      "experimental_sandbox-225c80628966",
+      "experimental_transform-04d3903cfba1"
     ],
     "GenerateSettings": [
-      "maxOutputTokens-3750aae06b78",
-      "temperature-c970b1ef9f50",
-      "topP-8c117ff138cd",
-      "topK-07df4c014c42",
-      "presencePenalty-27e20b4c1aa5",
-      "frequencyPenalty-32bb1198f9f5",
-      "stopSequences-2eefa8740e8d",
-      "seed-c03ecfd73f92",
-      "reasoning-b90f40e6fd96",
-      "maxRetries-0aedd6c52d2f",
-      "abortSignal-332106eb39a3",
-      "headers-b4f0a59701e0",
-      "timeout-439a1a41320c",
-      "instructions-7a09e697e800",
-      "system-77b926aa15b3",
-      "allowSystemInMessages-48822b7d4b46",
-      "prompt-9441b69dcea1",
-      "messages-43bee1c696a9",
-      "tools-5efdda627cc8",
-      "model-09a947404281",
-      "toolChoice-427c5a9308b0",
-      "stopWhen-5eaba03d41fc",
-      "telemetry-83a18a73674f",
-      "experimental_telemetry-308f34bd840d",
-      "providerOptions-bd08c56812f2",
-      "experimental_sandbox-37021c1de022",
-      "experimental_steering-460ceb38c418",
-      "runtimeContext-afa54abaf1a9",
-      "activeTools-f03d9ff9a732",
-      "toolOrder-2d0fea3811dd",
-      "toolCallConcurrency-bc88af60dd58",
-      "output-0c868bea346c",
-      "toolApproval-d051fbd5a943",
-      "experimental_toolCallers-2a0384aa9261",
-      "experimental_toolApprovalSecret-396b6f71c894",
-      "experimental_download-598dda901e60",
-      "prepareStep-aafaa9f826d3",
-      "repairToolCall-6d6832910cc0",
-      "experimental_repairToolCall-d304098a1b19",
-      "experimental_refineToolInput-b39b71a0bddd",
-      "onStart-89fac7e39631",
-      "experimental_onStart-5921bc4f853e",
-      "onStepStart-220427497ee7",
-      "experimental_onStepStart-0a99f50815e7",
-      "onLanguageModelCallStart-81f4947eef8c",
-      "experimental_onLanguageModelCallStart-efe693c1dc1b",
-      "onLanguageModelCallEnd-fa88d24172ce",
-      "experimental_onLanguageModelCallEnd-48f9fd5c2d62",
-      "onToolExecutionStart-a060181acc9b",
-      "experimental_onToolCallStart-6fe11ac760e4",
-      "onToolExecutionEnd-478ae59f9ea8",
-      "experimental_onToolCallFinish-2ef361bbbc6c",
-      "onStepEnd-2aaf83f6abe4",
-      "onStepError-63d00bbd0ad0",
-      "onWarning-b25f03d5708f",
-      "onStepFinish-c3f5f84cadd0",
-      "onEnd-f5cf86d09704",
-      "onFinish-addf70b8ab33",
-      "include-f5921751b4c7",
-      "experimental_include-66b1c9615325",
-      "_internal-4f7a05af8f2b"
+      "maxOutputTokens-53d4ec0e156e",
+      "temperature-cab974fcce98",
+      "topP-2cd6f518c736",
+      "topK-fcd5acd44b7e",
+      "presencePenalty-23fbfe5bbceb",
+      "frequencyPenalty-8844d911c48a",
+      "stopSequences-b289a522052b",
+      "seed-e2d88be1fc69",
+      "reasoning-d9c74cbfc129",
+      "maxRetries-7938437d427d",
+      "abortSignal-bcc57a2cb6ea",
+      "headers-410acdbefcb8",
+      "timeout-a709c4a157cf",
+      "instructions-e8775302e727",
+      "system-19bd8784db3f",
+      "allowSystemInMessages-1eb1500544d3",
+      "prompt-97992f0dd83f",
+      "messages-2f3d2fb7b96d",
+      "tools-b1910c91768b",
+      "model-19dd05750929",
+      "toolChoice-9acb16fbdb8c",
+      "stopWhen-b47c5dcd59b0",
+      "telemetry-57dac0c7b386",
+      "experimental_telemetry-7eb8762e7a64",
+      "providerOptions-28cd7b34df51",
+      "experimental_sandbox-57295f57835e",
+      "experimental_steering-99bceaf4bb46",
+      "runtimeContext-92d7f8d5e0e7",
+      "activeTools-aad61ff7294b",
+      "toolOrder-81d5110aaa77",
+      "toolCallConcurrency-646122a7cfd4",
+      "output-5389e3ace85a",
+      "toolApproval-508ff65c24ad",
+      "experimental_toolCallers-8d63f8e28fbb",
+      "experimental_toolApprovalSecret-7778947238ec",
+      "experimental_download-33b176b2a66e",
+      "prepareStep-d2f383447493",
+      "repairToolCall-c7da8f2adcdc",
+      "experimental_repairToolCall-2785752e988a",
+      "experimental_refineToolInput-3a90affa3b48",
+      "onStart-d84f0e5834d4",
+      "experimental_onStart-1360ad1c853f",
+      "onStepStart-48178024c289",
+      "experimental_onStepStart-e72c1719749d",
+      "onLanguageModelCallStart-afa76988d7cf",
+      "experimental_onLanguageModelCallStart-f9fad2349e66",
+      "onLanguageModelCallEnd-bb67d10eec05",
+      "experimental_onLanguageModelCallEnd-19f30ea44705",
+      "onToolExecutionStart-47f7cf0fd92e",
+      "experimental_onToolCallStart-e45c79ffd25f",
+      "onToolExecutionEnd-ac0fa98d4954",
+      "experimental_onToolCallFinish-b078a2254683",
+      "onStepEnd-66916cb0ebbf",
+      "onStepError-41b4eb5b63d9",
+      "onWarning-3d94b17604b9",
+      "onStepFinish-6f2808810daa",
+      "onEnd-a2296e02e6d1",
+      "onFinish-f927f6b16b73",
+      "include-ccaa391ad404",
+      "experimental_include-b2c36e346efa",
+      "_internal-1ec9a655625e"
     ],
     "StreamSettings": [
-      "maxOutputTokens-3750aae06b78",
-      "temperature-c970b1ef9f50",
-      "topP-8c117ff138cd",
-      "topK-07df4c014c42",
-      "presencePenalty-27e20b4c1aa5",
-      "frequencyPenalty-32bb1198f9f5",
-      "stopSequences-2eefa8740e8d",
-      "seed-c03ecfd73f92",
-      "reasoning-b90f40e6fd96",
-      "maxRetries-0aedd6c52d2f",
-      "abortSignal-332106eb39a3",
-      "headers-b4f0a59701e0",
-      "timeout-439a1a41320c",
-      "instructions-7a09e697e800",
-      "system-77b926aa15b3",
-      "allowSystemInMessages-48822b7d4b46",
-      "prompt-9441b69dcea1",
-      "messages-43bee1c696a9",
-      "tools-5efdda627cc8",
-      "model-13928364de1c",
-      "toolChoice-f6a9fedbe1b4",
-      "stopWhen-1269c94bf274",
-      "telemetry-7f5176f31df4",
-      "experimental_telemetry-4f7675b48d9c",
-      "providerOptions-6db661b2b6a7",
-      "experimental_sandbox-bd7685f3dca4",
-      "experimental_steering-a70a6a3f26bf",
-      "runtimeContext-6fe9258c1451",
-      "activeTools-7a4674c83084",
-      "toolOrder-e46202be091c",
-      "toolCallConcurrency-769ff7ccf7bf",
-      "output-56ac795cb09d",
-      "toolApproval-e6f9c22d9b3c",
-      "experimental_toolCallers-8a752bb63e36",
-      "experimental_toolApprovalSecret-5573519278c4",
-      "prepareStep-d9f1f942f148",
-      "repairToolCall-4ef13c129648",
-      "experimental_repairToolCall-2aa1d06c3008",
-      "experimental_refineToolInput-52f1527d50cb",
-      "experimental_transform-b422736429cc",
-      "experimental_download-393316c82a64",
-      "includeRawChunks-eb80fd3d4f31",
-      "onChunk-480ac277c91c",
-      "onError-a7cf8c7fafff",
-      "streamRetries-ca6a5025c0f4",
-      "onEnd-fe63bb2f27cd",
-      "onFinish-c4bddcf07443",
-      "onAbort-a9107997a88b",
-      "onStepEnd-195f794ee38b",
-      "onStepError-4d72b82e99ae",
-      "onWarning-191f1b180e1d",
-      "onStepFinish-58089e235735",
-      "onStart-0ec99fbf5859",
-      "experimental_onStart-0d26a8d8a29b",
-      "onStepStart-d30a78139419",
-      "experimental_onStepStart-9068893fd70f",
-      "onLanguageModelCallStart-dece0ed4d633",
-      "experimental_onLanguageModelCallStart-39509eb3527f",
-      "onLanguageModelCallEnd-411f0968c4d3",
-      "experimental_onLanguageModelCallEnd-1343c276d17a",
-      "onToolExecutionStart-4db0a212fd81",
-      "experimental_onToolCallStart-c8484c1add9d",
-      "onToolExecutionEnd-7870e85a04eb",
-      "experimental_onToolCallFinish-988da25c5643",
-      "include-74de729ed750",
-      "experimental_include-6f60b3b599e8",
-      "_internal-aaa986384177"
+      "maxOutputTokens-53d4ec0e156e",
+      "temperature-cab974fcce98",
+      "topP-2cd6f518c736",
+      "topK-fcd5acd44b7e",
+      "presencePenalty-23fbfe5bbceb",
+      "frequencyPenalty-8844d911c48a",
+      "stopSequences-b289a522052b",
+      "seed-e2d88be1fc69",
+      "reasoning-d9c74cbfc129",
+      "maxRetries-7938437d427d",
+      "abortSignal-bcc57a2cb6ea",
+      "headers-410acdbefcb8",
+      "timeout-a709c4a157cf",
+      "instructions-e8775302e727",
+      "system-19bd8784db3f",
+      "allowSystemInMessages-1eb1500544d3",
+      "prompt-97992f0dd83f",
+      "messages-2f3d2fb7b96d",
+      "tools-b1910c91768b",
+      "model-4bbc9d3b7024",
+      "toolChoice-f0e94121fba9",
+      "stopWhen-6f5c80354455",
+      "telemetry-9c2151423948",
+      "experimental_telemetry-703496e83852",
+      "providerOptions-722cb6b58faa",
+      "experimental_sandbox-bab48c510ecb",
+      "experimental_steering-589a3c8317fb",
+      "runtimeContext-8cffdc62f102",
+      "activeTools-6af60f0e89a4",
+      "toolOrder-3b8436aae603",
+      "toolCallConcurrency-ce44ce028309",
+      "output-4d3a5ce11548",
+      "toolApproval-8d9b312f45cf",
+      "experimental_toolCallers-ccde05be1d4a",
+      "experimental_toolApprovalSecret-406ae5224a7b",
+      "prepareStep-56735df9106b",
+      "repairToolCall-a9209f6cf014",
+      "experimental_repairToolCall-1b536fb26327",
+      "experimental_refineToolInput-29166dc6592f",
+      "experimental_transform-662e1739faba",
+      "experimental_download-525e516ee536",
+      "includeRawChunks-4c4d69d7f1ad",
+      "onChunk-3c49e043af44",
+      "onError-10b2a357e9ef",
+      "streamRetries-4e01b6c3fe79",
+      "onEnd-2453f4c19392",
+      "onFinish-f77ee2ff6140",
+      "onAbort-41bffad52b65",
+      "onStepEnd-51ecbf7ef365",
+      "onStepError-5e59ac8df9fd",
+      "onWarning-fea7aa7d70f2",
+      "onStepFinish-2a361d7cc682",
+      "onStart-c612b31ef979",
+      "experimental_onStart-4196a276a7ef",
+      "onStepStart-14968716ae45",
+      "experimental_onStepStart-9157238719eb",
+      "onLanguageModelCallStart-000ffe8e3a4d",
+      "experimental_onLanguageModelCallStart-62bfce589948",
+      "onLanguageModelCallEnd-73c7d4a04150",
+      "experimental_onLanguageModelCallEnd-b9e90bac8a6f",
+      "onToolExecutionStart-c11e0ee4534d",
+      "experimental_onToolCallStart-9232a64ddb3f",
+      "onToolExecutionEnd-3d11c9a569c9",
+      "experimental_onToolCallFinish-f2de35ab96a9",
+      "include-99e2c04f3e03",
+      "experimental_include-bd4d2df9d726",
+      "_internal-ca4a19e9e000"
     ],
     "RenderOptions": [
       "replayAsyncIterables-1922b83c46d7",
@@ -1241,455 +1241,455 @@ export default {
       "tags-b567e55e7b4a"
     ],
     "ExecutionOptions": [
-      "abortSignal-c02e8d90cdb1",
-      "experimental_sandbox-2c067d8f8a99",
-      "toolCallId-2f21e5d47936",
-      "messages-09b7b90bc227"
+      "abortSignal-663556ebd2dd",
+      "experimental_sandbox-645b9e18d145",
+      "toolCallId-7ddd1950f956",
+      "messages-b0cbbea1300a"
     ],
     "Output": [
-      "array-8ef7a1a38be3",
-      "choice-40a88fdac013",
-      "json-7cf712295f6b",
-      "object-297d79bfd094",
-      "text-5150d90812b9"
+      "array-1fb9157c76ad",
+      "choice-01ba6e652050",
+      "json-b4801c0b556f",
+      "object-11130156cf72",
+      "text-326c7f565442"
     ],
     "SessionConfig": [
-      "instructions-0c459c58ac82",
-      "voice-a1f8a990e4c3",
-      "outputModalities-c669f792f5d9",
-      "inputAudioFormat-9303f715c7b4",
-      "inputAudioTranscription-b199469fe309",
-      "outputAudioTranscription-3df77a6d2390",
-      "outputAudioFormat-40273b9f1c57",
-      "turnDetection-a9c515125296",
-      "tools-5b3941793a8a",
-      "providerOptions-207d34914c15"
+      "instructions-d13c7f6407d0",
+      "voice-9543d49e32a2",
+      "outputModalities-52cf533ff0dd",
+      "inputAudioFormat-2d80182f3512",
+      "inputAudioTranscription-55ebed9cdd29",
+      "outputAudioTranscription-215e573f3c5d",
+      "outputAudioFormat-75ad1c3a89cc",
+      "turnDetection-88c2465d244b",
+      "tools-939dba1dfc13",
+      "providerOptions-3081d6f7d9bb"
     ],
     "VoiceSessionConfig_result": [
-      "instructions-0c459c58ac82",
-      "voice-a1f8a990e4c3",
-      "outputModalities-c669f792f5d9",
-      "inputAudioFormat-9303f715c7b4",
-      "inputAudioTranscription-b199469fe309",
-      "outputAudioTranscription-3df77a6d2390",
-      "outputAudioFormat-40273b9f1c57",
-      "turnDetection-a9c515125296",
-      "tools-5b3941793a8a",
-      "providerOptions-207d34914c15"
+      "instructions-d13c7f6407d0",
+      "voice-9543d49e32a2",
+      "outputModalities-52cf533ff0dd",
+      "inputAudioFormat-2d80182f3512",
+      "inputAudioTranscription-55ebed9cdd29",
+      "outputAudioTranscription-215e573f3c5d",
+      "outputAudioFormat-75ad1c3a89cc",
+      "turnDetection-88c2465d244b",
+      "tools-939dba1dfc13",
+      "providerOptions-3081d6f7d9bb"
     ],
     "VoiceWebRTC_result": [
-      "sessionId-b6fc27964320",
-      "sdp-fcadac34b4d5"
+      "sessionId-856ec667107b",
+      "sdp-055221d91233"
     ],
     "LLMAgent_result": [
-      "content-422e8740c5ce",
-      "text-0571a906f1c8",
-      "reasoning-5c68a3f61406",
-      "reasoningText-680764399433",
-      "files-f05da7bef5bd",
-      "sources-0a2f6b60c182",
-      "toolCalls-069ebdd0ca5a",
-      "staticToolCalls-882a07a64732",
-      "dynamicToolCalls-3b90509703b5",
-      "toolResults-c5f99b80b2d0",
-      "staticToolResults-627995dc28d7",
-      "dynamicToolResults-5a02069c1994",
-      "finishReason-5565b4913800",
-      "rawFinishReason-afbf2b9573a4",
-      "stoppedBy-d38eb1c0a082",
-      "usage-082e2510cd29",
-      "totalUsage-ed2630036869",
-      "warnings-f58b24a208a7",
-      "request-c3b04b1c5cd8",
-      "response-38f289615619",
-      "responseMessages-7bccbd62b234",
-      "providerMetadata-0788c47db8e0",
-      "steps-2cb49aa694a9",
-      "finalStep-8efda235ab02",
-      "output-c06c5091c887"
+      "content-bee6026ca2bb",
+      "text-e72c87e902fd",
+      "reasoning-62d2f766c1e3",
+      "reasoningText-9ad06c519e47",
+      "files-4ae93277af16",
+      "sources-9ea8b72aeec2",
+      "toolCalls-7cad9c27fe09",
+      "staticToolCalls-c1576bf13ad6",
+      "dynamicToolCalls-a73a35bb7205",
+      "toolResults-bced448cda0c",
+      "staticToolResults-9134380cf0e4",
+      "dynamicToolResults-1fd1b925da42",
+      "finishReason-01a528005db8",
+      "rawFinishReason-556371466a00",
+      "stoppedBy-5160610ab219",
+      "usage-14356cb690d4",
+      "totalUsage-17454f6021cd",
+      "warnings-8c84ea03342c",
+      "request-c4d78b84d7ca",
+      "response-c059cf3bb6fb",
+      "responseMessages-fbb4e32b458f",
+      "providerMetadata-a54fc7a635e5",
+      "steps-0065c41b03a9",
+      "finalStep-50ef7c364a28",
+      "output-bbf113d44412"
     ],
     "LLMAgent_native": [
-      "maxOutputTokens-3750aae06b78",
-      "temperature-c970b1ef9f50",
-      "topP-8c117ff138cd",
-      "topK-07df4c014c42",
-      "presencePenalty-27e20b4c1aa5",
-      "frequencyPenalty-32bb1198f9f5",
-      "stopSequences-2eefa8740e8d",
-      "seed-c03ecfd73f92",
-      "reasoning-b90f40e6fd96",
-      "maxRetries-0aedd6c52d2f",
-      "abortSignal-332106eb39a3",
-      "headers-b4f0a59701e0",
-      "timeout-439a1a41320c",
-      "instructions-7a09e697e800",
-      "system-77b926aa15b3",
-      "allowSystemInMessages-48822b7d4b46",
-      "prompt-9441b69dcea1",
-      "messages-43bee1c696a9",
-      "tools-5efdda627cc8",
-      "model-09a947404281",
-      "toolChoice-427c5a9308b0",
-      "stopWhen-5eaba03d41fc",
-      "telemetry-83a18a73674f",
-      "experimental_telemetry-308f34bd840d",
-      "providerOptions-bd08c56812f2",
-      "experimental_sandbox-37021c1de022",
-      "experimental_steering-460ceb38c418",
-      "runtimeContext-afa54abaf1a9",
-      "activeTools-f03d9ff9a732",
-      "toolOrder-2d0fea3811dd",
-      "toolCallConcurrency-bc88af60dd58",
-      "output-0c868bea346c",
-      "toolApproval-d051fbd5a943",
-      "experimental_toolCallers-2a0384aa9261",
-      "experimental_toolApprovalSecret-396b6f71c894",
-      "experimental_download-598dda901e60",
-      "prepareStep-aafaa9f826d3",
-      "repairToolCall-6d6832910cc0",
-      "experimental_repairToolCall-d304098a1b19",
-      "experimental_refineToolInput-b39b71a0bddd",
-      "onStart-89fac7e39631",
-      "experimental_onStart-5921bc4f853e",
-      "onStepStart-220427497ee7",
-      "experimental_onStepStart-0a99f50815e7",
-      "onLanguageModelCallStart-81f4947eef8c",
-      "experimental_onLanguageModelCallStart-efe693c1dc1b",
-      "onLanguageModelCallEnd-fa88d24172ce",
-      "experimental_onLanguageModelCallEnd-48f9fd5c2d62",
-      "onToolExecutionStart-a060181acc9b",
-      "experimental_onToolCallStart-6fe11ac760e4",
-      "onToolExecutionEnd-478ae59f9ea8",
-      "experimental_onToolCallFinish-2ef361bbbc6c",
-      "onStepEnd-2aaf83f6abe4",
-      "onStepError-63d00bbd0ad0",
-      "onWarning-b25f03d5708f",
-      "onStepFinish-c3f5f84cadd0",
-      "onEnd-f5cf86d09704",
-      "onFinish-addf70b8ab33",
-      "include-f5921751b4c7",
-      "experimental_include-66b1c9615325",
-      "_internal-4f7a05af8f2b"
+      "maxOutputTokens-53d4ec0e156e",
+      "temperature-cab974fcce98",
+      "topP-2cd6f518c736",
+      "topK-fcd5acd44b7e",
+      "presencePenalty-23fbfe5bbceb",
+      "frequencyPenalty-8844d911c48a",
+      "stopSequences-b289a522052b",
+      "seed-e2d88be1fc69",
+      "reasoning-d9c74cbfc129",
+      "maxRetries-7938437d427d",
+      "abortSignal-bcc57a2cb6ea",
+      "headers-410acdbefcb8",
+      "timeout-a709c4a157cf",
+      "instructions-e8775302e727",
+      "system-19bd8784db3f",
+      "allowSystemInMessages-1eb1500544d3",
+      "prompt-97992f0dd83f",
+      "messages-2f3d2fb7b96d",
+      "tools-b1910c91768b",
+      "model-19dd05750929",
+      "toolChoice-9acb16fbdb8c",
+      "stopWhen-b47c5dcd59b0",
+      "telemetry-57dac0c7b386",
+      "experimental_telemetry-7eb8762e7a64",
+      "providerOptions-28cd7b34df51",
+      "experimental_sandbox-57295f57835e",
+      "experimental_steering-99bceaf4bb46",
+      "runtimeContext-92d7f8d5e0e7",
+      "activeTools-aad61ff7294b",
+      "toolOrder-81d5110aaa77",
+      "toolCallConcurrency-646122a7cfd4",
+      "output-5389e3ace85a",
+      "toolApproval-508ff65c24ad",
+      "experimental_toolCallers-8d63f8e28fbb",
+      "experimental_toolApprovalSecret-7778947238ec",
+      "experimental_download-33b176b2a66e",
+      "prepareStep-d2f383447493",
+      "repairToolCall-c7da8f2adcdc",
+      "experimental_repairToolCall-2785752e988a",
+      "experimental_refineToolInput-3a90affa3b48",
+      "onStart-d84f0e5834d4",
+      "experimental_onStart-1360ad1c853f",
+      "onStepStart-48178024c289",
+      "experimental_onStepStart-e72c1719749d",
+      "onLanguageModelCallStart-afa76988d7cf",
+      "experimental_onLanguageModelCallStart-f9fad2349e66",
+      "onLanguageModelCallEnd-bb67d10eec05",
+      "experimental_onLanguageModelCallEnd-19f30ea44705",
+      "onToolExecutionStart-47f7cf0fd92e",
+      "experimental_onToolCallStart-e45c79ffd25f",
+      "onToolExecutionEnd-ac0fa98d4954",
+      "experimental_onToolCallFinish-b078a2254683",
+      "onStepEnd-66916cb0ebbf",
+      "onStepError-41b4eb5b63d9",
+      "onWarning-3d94b17604b9",
+      "onStepFinish-6f2808810daa",
+      "onEnd-a2296e02e6d1",
+      "onFinish-f927f6b16b73",
+      "include-ccaa391ad404",
+      "experimental_include-b2c36e346efa",
+      "_internal-1ec9a655625e"
     ],
     "LLMAgentStream_result": [
-      "content-3bb18539321d",
-      "text-f837ea5e2d60",
-      "reasoning-d05298f5ca7a",
-      "reasoningText-d8433e7073da",
-      "files-b82909e8d764",
-      "sources-625a7cf84149",
-      "toolCalls-36a4ce1b7f06",
-      "staticToolCalls-28c3437fab0e",
-      "dynamicToolCalls-9bb558f55dc2",
-      "staticToolResults-2b18447d33df",
-      "dynamicToolResults-6a83f67e3ee0",
-      "toolResults-d4aa36739dbf",
-      "finishReason-190b97cf2d40",
-      "rawFinishReason-9cee1c499f44",
-      "stoppedBy-620114570de0",
-      "usage-262b991a348f",
-      "totalUsage-ad85e58240c3",
-      "warnings-fb6f20b742d6",
-      "steps-d38bb78314bb",
-      "finalStep-51d42e47f875",
-      "request-1fff5b788637",
-      "response-51d80af81228",
-      "responseMessages-b2afdbcdc003",
-      "providerMetadata-facc55bb2227",
-      "textStream-de96764d739a",
-      "stream-cc0b8d1f2662",
-      "fullStream-86f6451b42a0",
-      "experimental_partialOutputStream-21f12f5a7a2a",
-      "partialOutputStream-0da8c7a6719d",
-      "elementStream-62d00c30607b",
-      "output-7d43e76672f8",
-      "consumeStream-c5445bbfbd84",
-      "toUIMessageStream-3fb623239137",
-      "pipeUIMessageStreamToResponse-927c75d19e66",
-      "pipeTextStreamToResponse-eb28c26f6dae",
-      "toUIMessageStreamResponse-b7491de6db9c",
-      "toTextStreamResponse-9609adab2f14"
+      "content-a0e60aeb5d61",
+      "text-de58679eaff0",
+      "reasoning-30093162de72",
+      "reasoningText-42bcdeacf847",
+      "files-2ec5691d23df",
+      "sources-c943af4c6dcf",
+      "toolCalls-a90c78fcd968",
+      "staticToolCalls-db3e2257a8ba",
+      "dynamicToolCalls-2cfc03215529",
+      "staticToolResults-98bc6c913f51",
+      "dynamicToolResults-84f0dc2c785c",
+      "toolResults-96d05a0ce078",
+      "finishReason-f29b2a91811e",
+      "rawFinishReason-00e90d3474a0",
+      "stoppedBy-ab661b18f24a",
+      "usage-6597b31d7f6b",
+      "totalUsage-8d1762ac921f",
+      "warnings-696a6d449284",
+      "steps-43f414b95b4a",
+      "finalStep-8fb4104a437d",
+      "request-003d3ab67e05",
+      "response-e64021fba9a6",
+      "responseMessages-41b5fb74af07",
+      "providerMetadata-7b20320224b9",
+      "textStream-921d7095c766",
+      "stream-788b319c72bc",
+      "fullStream-e2768af1e34d",
+      "experimental_partialOutputStream-4c020c31511e",
+      "partialOutputStream-35deb0fb840b",
+      "elementStream-73886fdb612e",
+      "output-4c5aa717ec6a",
+      "consumeStream-ab9a54556f8b",
+      "toUIMessageStream-ce3452e94721",
+      "pipeUIMessageStreamToResponse-b84b9775348d",
+      "pipeTextStreamToResponse-597ecc65a63d",
+      "toUIMessageStreamResponse-ffb5355131fb",
+      "toTextStreamResponse-b91e8a2063f1"
     ],
     "LLMAgentStream_native": [
-      "maxOutputTokens-3750aae06b78",
-      "temperature-c970b1ef9f50",
-      "topP-8c117ff138cd",
-      "topK-07df4c014c42",
-      "presencePenalty-27e20b4c1aa5",
-      "frequencyPenalty-32bb1198f9f5",
-      "stopSequences-2eefa8740e8d",
-      "seed-c03ecfd73f92",
-      "reasoning-b90f40e6fd96",
-      "maxRetries-0aedd6c52d2f",
-      "abortSignal-332106eb39a3",
-      "headers-b4f0a59701e0",
-      "timeout-439a1a41320c",
-      "instructions-7a09e697e800",
-      "system-77b926aa15b3",
-      "allowSystemInMessages-48822b7d4b46",
-      "prompt-9441b69dcea1",
-      "messages-43bee1c696a9",
-      "tools-5efdda627cc8",
-      "model-13928364de1c",
-      "toolChoice-f6a9fedbe1b4",
-      "stopWhen-1269c94bf274",
-      "telemetry-7f5176f31df4",
-      "experimental_telemetry-4f7675b48d9c",
-      "providerOptions-6db661b2b6a7",
-      "experimental_sandbox-bd7685f3dca4",
-      "experimental_steering-a70a6a3f26bf",
-      "runtimeContext-6fe9258c1451",
-      "activeTools-7a4674c83084",
-      "toolOrder-e46202be091c",
-      "toolCallConcurrency-769ff7ccf7bf",
-      "output-56ac795cb09d",
-      "toolApproval-e6f9c22d9b3c",
-      "experimental_toolCallers-8a752bb63e36",
-      "experimental_toolApprovalSecret-5573519278c4",
-      "prepareStep-d9f1f942f148",
-      "repairToolCall-4ef13c129648",
-      "experimental_repairToolCall-2aa1d06c3008",
-      "experimental_refineToolInput-52f1527d50cb",
-      "experimental_transform-b422736429cc",
-      "experimental_download-393316c82a64",
-      "includeRawChunks-eb80fd3d4f31",
-      "onChunk-480ac277c91c",
-      "onError-a7cf8c7fafff",
-      "streamRetries-ca6a5025c0f4",
-      "onEnd-fe63bb2f27cd",
-      "onFinish-c4bddcf07443",
-      "onAbort-a9107997a88b",
-      "onStepEnd-195f794ee38b",
-      "onStepError-4d72b82e99ae",
-      "onWarning-191f1b180e1d",
-      "onStepFinish-58089e235735",
-      "onStart-0ec99fbf5859",
-      "experimental_onStart-0d26a8d8a29b",
-      "onStepStart-d30a78139419",
-      "experimental_onStepStart-9068893fd70f",
-      "onLanguageModelCallStart-dece0ed4d633",
-      "experimental_onLanguageModelCallStart-39509eb3527f",
-      "onLanguageModelCallEnd-411f0968c4d3",
-      "experimental_onLanguageModelCallEnd-1343c276d17a",
-      "onToolExecutionStart-4db0a212fd81",
-      "experimental_onToolCallStart-c8484c1add9d",
-      "onToolExecutionEnd-7870e85a04eb",
-      "experimental_onToolCallFinish-988da25c5643",
-      "include-74de729ed750",
-      "experimental_include-6f60b3b599e8",
-      "_internal-aaa986384177"
+      "maxOutputTokens-53d4ec0e156e",
+      "temperature-cab974fcce98",
+      "topP-2cd6f518c736",
+      "topK-fcd5acd44b7e",
+      "presencePenalty-23fbfe5bbceb",
+      "frequencyPenalty-8844d911c48a",
+      "stopSequences-b289a522052b",
+      "seed-e2d88be1fc69",
+      "reasoning-d9c74cbfc129",
+      "maxRetries-7938437d427d",
+      "abortSignal-bcc57a2cb6ea",
+      "headers-410acdbefcb8",
+      "timeout-a709c4a157cf",
+      "instructions-e8775302e727",
+      "system-19bd8784db3f",
+      "allowSystemInMessages-1eb1500544d3",
+      "prompt-97992f0dd83f",
+      "messages-2f3d2fb7b96d",
+      "tools-b1910c91768b",
+      "model-4bbc9d3b7024",
+      "toolChoice-f0e94121fba9",
+      "stopWhen-6f5c80354455",
+      "telemetry-9c2151423948",
+      "experimental_telemetry-703496e83852",
+      "providerOptions-722cb6b58faa",
+      "experimental_sandbox-bab48c510ecb",
+      "experimental_steering-589a3c8317fb",
+      "runtimeContext-8cffdc62f102",
+      "activeTools-6af60f0e89a4",
+      "toolOrder-3b8436aae603",
+      "toolCallConcurrency-ce44ce028309",
+      "output-4d3a5ce11548",
+      "toolApproval-8d9b312f45cf",
+      "experimental_toolCallers-ccde05be1d4a",
+      "experimental_toolApprovalSecret-406ae5224a7b",
+      "prepareStep-56735df9106b",
+      "repairToolCall-a9209f6cf014",
+      "experimental_repairToolCall-1b536fb26327",
+      "experimental_refineToolInput-29166dc6592f",
+      "experimental_transform-662e1739faba",
+      "experimental_download-525e516ee536",
+      "includeRawChunks-4c4d69d7f1ad",
+      "onChunk-3c49e043af44",
+      "onError-10b2a357e9ef",
+      "streamRetries-4e01b6c3fe79",
+      "onEnd-2453f4c19392",
+      "onFinish-f77ee2ff6140",
+      "onAbort-41bffad52b65",
+      "onStepEnd-51ecbf7ef365",
+      "onStepError-5e59ac8df9fd",
+      "onWarning-fea7aa7d70f2",
+      "onStepFinish-2a361d7cc682",
+      "onStart-c612b31ef979",
+      "experimental_onStart-4196a276a7ef",
+      "onStepStart-14968716ae45",
+      "experimental_onStepStart-9157238719eb",
+      "onLanguageModelCallStart-000ffe8e3a4d",
+      "experimental_onLanguageModelCallStart-62bfce589948",
+      "onLanguageModelCallEnd-73c7d4a04150",
+      "experimental_onLanguageModelCallEnd-b9e90bac8a6f",
+      "onToolExecutionStart-c11e0ee4534d",
+      "experimental_onToolCallStart-9232a64ddb3f",
+      "onToolExecutionEnd-3d11c9a569c9",
+      "experimental_onToolCallFinish-f2de35ab96a9",
+      "include-99e2c04f3e03",
+      "experimental_include-bd4d2df9d726",
+      "_internal-ca4a19e9e000"
     ],
     "Decision_result": [
-      "answers-5d2c27d79165",
-      "usage-36fee081ac33",
-      "warnings-31275a50bb91",
-      "rounding-39b85d47b535",
-      "providerMetadata-060f40b90631",
-      "response-de27d2902b72"
+      "answers-88a12a881c6d",
+      "usage-3a61d616fab6",
+      "warnings-4e52170abe9c",
+      "rounding-4f54cb481389",
+      "providerMetadata-72b03eafb75a",
+      "response-129520c6a6d4"
     ],
     "Decision_native": [
-      "model-63f39539b350",
-      "state-39541375053d",
-      "questions-d277213afc57",
-      "maxOutputTokens-498165f4e1a0",
-      "reasoning-27d347c98943",
-      "maxRetries-3fefe762577b",
-      "abortSignal-3a1691fafbe4",
-      "experimental_download-f84372d2c444",
-      "headers-a3d764ab0c98",
-      "providerOptions-29e64ad26a6f",
-      "telemetry-9291651c3fe8",
-      "runtimeContext-7cc2d639bf30",
-      "onStart-cceb4f677102",
-      "onEnd-5893d60da45f",
-      "_internal-520e614a2e41"
+      "model-6877050ce8b2",
+      "state-d92fc1fce1cf",
+      "questions-bd193bcabfdd",
+      "maxOutputTokens-4b361df78022",
+      "reasoning-cb1845db8571",
+      "maxRetries-29536e662600",
+      "abortSignal-2cd2b742b92d",
+      "experimental_download-d875cad0f4b5",
+      "headers-53df263d88c5",
+      "providerOptions-7b3cd8d853e8",
+      "telemetry-4421bb61e27b",
+      "runtimeContext-57431282e77e",
+      "onStart-9efbfe032b61",
+      "onEnd-08d7e3916cd3",
+      "_internal-a76461a09328"
     ],
     "Embedder_result": [
-      "value-267137ec08d3",
-      "embedding-65d263a57072",
-      "usage-283ce5bbc803",
-      "warnings-9def7fc64c29",
-      "providerMetadata-af0af49d95db",
-      "response-9d0349a46e5a"
+      "value-0952f7df62c1",
+      "embedding-c75330877b28",
+      "usage-5be1aed82863",
+      "warnings-a72a11403f55",
+      "providerMetadata-b91cedab2797",
+      "response-489c8e845a70"
     ],
     "Embedder_native": [
-      "model-76b4cbf21b98",
-      "value-22aa5692a8af",
-      "dimensions-e514b862730a",
-      "maxRetries-d23ecfad0a44",
-      "abortSignal-e088cfdd3cdf",
-      "headers-a20e795c7853",
-      "providerOptions-39824388b056",
-      "telemetry-10826561b3e1",
-      "experimental_telemetry-e74ee2b9fcdc",
-      "runtimeContext-61b600fdf2c8",
-      "onStart-6d612661bf33",
-      "experimental_onStart-2cbc389016a9",
-      "onEnd-38c1e8e2a05b",
-      "experimental_onEnd-543602355965",
-      "_internal-e9119d745ea6"
+      "model-6f5bf7758116",
+      "value-59bad6d69c7d",
+      "dimensions-9850ff05315e",
+      "maxRetries-1108b3657991",
+      "abortSignal-4029748bdbfd",
+      "headers-960394a8a709",
+      "providerOptions-cd22e84838de",
+      "telemetry-f56a78769c13",
+      "experimental_telemetry-b9060b89dcf1",
+      "runtimeContext-c2b694231203",
+      "onStart-0eee26cb837c",
+      "experimental_onStart-e2738680525a",
+      "onEnd-4f013ef3d5b1",
+      "experimental_onEnd-2212e0a3965d",
+      "_internal-2724b093c4b8"
     ],
     "EmbedderBatch_result": [
-      "values-c70ebde5be4d",
-      "embeddings-299f182a53eb",
-      "usage-5ca1bbf243a6",
-      "warnings-2c64605cff39",
-      "providerMetadata-c43f9e32e19f",
-      "responses-5610a35af93c"
+      "values-23a50cb60aea",
+      "embeddings-8772c81b4dd2",
+      "usage-9d831ab59c04",
+      "warnings-dd2ab6decaf6",
+      "providerMetadata-661b52b16a3b",
+      "responses-9e8eba381253"
     ],
     "EmbedderBatch_native": [
-      "model-2ee72b6f6776",
-      "values-c00b4b75a6e0",
-      "dimensions-a7263b5ea914",
-      "maxRetries-1be77b6e9667",
-      "abortSignal-6f1530bb4f0a",
-      "headers-f9a6d9652a0a",
-      "telemetry-f87efb2ebd64",
-      "experimental_telemetry-5f7fa89c66df",
-      "runtimeContext-39ec8adb999c",
-      "providerOptions-0bb12806283e",
-      "maxParallelCalls-63a7ab93a66d",
-      "onStart-73681b15b77d",
-      "experimental_onStart-306575194bd2",
-      "onEnd-e8cf2834155b",
-      "experimental_onEnd-44bb7f891cee",
-      "_internal-eb195a17669b"
+      "model-11d7abbbc0de",
+      "values-9c7ce9e778c1",
+      "dimensions-36d49174804b",
+      "maxRetries-c4c29d9ff715",
+      "abortSignal-8e6399320f2f",
+      "headers-738a883c8686",
+      "telemetry-d3b85af6fb42",
+      "experimental_telemetry-e18d14fa4930",
+      "runtimeContext-e7f3b369e75b",
+      "providerOptions-fcb04bfd434c",
+      "maxParallelCalls-0e49d3ae5ac5",
+      "onStart-304d68b0fff3",
+      "experimental_onStart-4cfa21dba246",
+      "onEnd-2d9934eeac0f",
+      "experimental_onEnd-4f2bb5766895",
+      "_internal-a6eb6273d29b"
     ],
     "Reranker_result": [
-      "originalDocuments-9f043fe9ca5c",
-      "rerankedDocuments-fdbdaca0e2c3",
-      "ranking-7ea16195ac0f",
-      "providerMetadata-95aa0960db07",
-      "response-91617290e4bb"
+      "originalDocuments-7305b24c315d",
+      "rerankedDocuments-7cc948acc7b5",
+      "ranking-f62f73f35d07",
+      "providerMetadata-e1c6ca8cc81d",
+      "response-97af3a64cb55"
     ],
     "Reranker_native": [
-      "model-b9a9ad1e277f",
-      "documents-a7b7ca1305a3",
-      "query-71c9c0183347",
-      "topN-b63f89c590b9",
-      "maxRetries-1030d178c8ef",
-      "abortSignal-73bfcea75c49",
-      "headers-5dcd71a1709f",
-      "telemetry-ee49554ed0e5",
-      "experimental_telemetry-b33dd8e2e035",
-      "runtimeContext-0f19f2ea43f6",
-      "providerOptions-bacef9bb6be2",
-      "onStart-5eefc83bf86c",
-      "experimental_onStart-bd28ea61bcd4",
-      "onEnd-7c56a1017c9e",
-      "experimental_onEnd-db0ab05e7ebc",
-      "_internal-c375e9af425c"
+      "model-2101bf67e1ac",
+      "documents-b9bc95f7d274",
+      "query-107b499da517",
+      "topN-51852fb8f41d",
+      "maxRetries-3b571ce46812",
+      "abortSignal-30ba52375a1b",
+      "headers-ff841b8e8ac1",
+      "telemetry-6c01564aecff",
+      "experimental_telemetry-7e6babf107e8",
+      "runtimeContext-78f845276495",
+      "providerOptions-12b6804c2c8c",
+      "onStart-771b573d8e31",
+      "experimental_onStart-b776716c6a01",
+      "onEnd-dabd484c2e23",
+      "experimental_onEnd-1b95cee13d16",
+      "_internal-37fc6cdabad5"
     ],
     "ImageGenerator_result": [
-      "image-da0e2f95650e",
-      "images-c7aed60b2aae",
-      "calls-79f7c98ae7f3",
-      "warnings-9451ed79941f",
-      "responses-77f321677647",
-      "providerMetadata-a5b6c27f2597",
-      "usage-91f93992ca10"
+      "image-c40be2fce0c1",
+      "images-9a120db53847",
+      "calls-90ffb27e7434",
+      "warnings-05e8b63205a9",
+      "responses-b89d335fe018",
+      "providerMetadata-6d61b2330f77",
+      "usage-8c103e127158"
     ],
     "ImageGenerator_native": [
-      "model-3c08b406693e",
-      "prompt-cd1596b0bae6",
-      "n-71f8e80752c9",
-      "maxImagesPerCall-07ad01192bf4",
-      "size-a1ddd9b66299",
-      "aspectRatio-0e953591963c",
-      "seed-f61917bfc1e4",
-      "providerOptions-5fcc54204c7d",
-      "maxRetries-c66620af033c",
-      "abortSignal-af0f2d8911dc",
-      "headers-1770c8ac0413"
+      "model-56eb143810fc",
+      "prompt-1459b7ed35b7",
+      "n-8adc0041e0cf",
+      "maxImagesPerCall-b928dc7e4a56",
+      "size-cecdaefc2656",
+      "aspectRatio-25424b0223f1",
+      "seed-c1fe69b3791d",
+      "providerOptions-dc1461104121",
+      "maxRetries-3d1ba977710e",
+      "abortSignal-f4c302e646a3",
+      "headers-1c7b04d48670"
     ],
     "Transcriber_result": [
-      "text-318f1f081df8",
-      "segments-d6de43be1331",
-      "words-b968f7b0610c",
-      "language-bd16149257f1",
-      "durationInSeconds-5a79b1d0d6c4",
-      "warnings-afea3598daa0",
-      "responses-531227d69d28",
-      "providerMetadata-84dee28b573d"
+      "text-461a2f25082c",
+      "segments-db866b57b953",
+      "words-4d6ea1aa51cc",
+      "language-910a3812629c",
+      "durationInSeconds-888e3d1df0c8",
+      "warnings-50352cb14c5b",
+      "responses-a0fe8831e7df",
+      "providerMetadata-749e2c939fa7"
     ],
     "Transcriber_native": [
-      "model-ab2d60d092c3",
-      "audio-0fdfebac387f",
-      "providerOptions-f1407026e059",
-      "timestampGranularities-f8ab98382618",
-      "maxRetries-517add5497ce",
-      "abortSignal-8b753a971039",
-      "headers-7886326ddcda",
-      "telemetry-e6a01e9dfd10",
-      "download-7fc28372c55f",
-      "_internal-194d66d6d32a"
+      "model-ebecca682af8",
+      "audio-f6a4b22aa46d",
+      "providerOptions-461d4e7290b3",
+      "timestampGranularities-1110ac503d8c",
+      "maxRetries-c4ecfc4948b3",
+      "abortSignal-00d7e8cd2ceb",
+      "headers-4c8a046aa49c",
+      "telemetry-7cd5be0df1cf",
+      "download-41ba1d0866c1",
+      "_internal-7ee89febbd4a"
     ],
     "TranscriberStream_result": [
-      "text-1bc039232e18",
-      "segments-979b8df5fb67",
-      "language-97beb2cda6dd",
-      "durationInSeconds-2f843fd46f4c",
-      "warnings-66e7596b6f06",
-      "responses-7987ad6e2cf4",
-      "providerMetadata-0b276ba673b5",
-      "fullStream-a67f32488d3c"
+      "text-f397735eff56",
+      "segments-974ba7efe516",
+      "language-827380286295",
+      "durationInSeconds-6703fe474154",
+      "warnings-946b17d354ba",
+      "responses-4a7920bc0cc7",
+      "providerMetadata-6cb125feaecb",
+      "fullStream-cae0eae19f70"
     ],
     "TranscriberStream_native": [
-      "model-bbb32b07b213",
-      "audio-1bdfa22ed156",
-      "inputAudioFormat-19cad07cd365",
-      "providerOptions-9043462897ad",
-      "abortSignal-a3d4d3abbebf",
-      "headers-1a57a9e1d4c6",
-      "includeRawChunks-13081a3282bf",
-      "telemetry-d00e1797bb15",
-      "_internal-35f66ec5d264"
+      "model-058545551a45",
+      "audio-ace60505c43a",
+      "inputAudioFormat-cd72c74cbd2f",
+      "providerOptions-7a0459c68360",
+      "abortSignal-a0ac9af8e6f1",
+      "headers-119756a57c60",
+      "includeRawChunks-5568d5b6035a",
+      "telemetry-1c769980ac88",
+      "_internal-9abc5e93e778"
     ],
     "SpeechGenerator_result": [
       "audioFormat-0fe6713e23a4",
       "usage-bf7204927792",
-      "audio-7ce2a3fad473",
-      "warnings-944bb856819d",
-      "responses-7c8eab2136aa",
-      "providerMetadata-c33d96fb37e7"
+      "audio-7dc6fd88c5cd",
+      "warnings-db4db90945d5",
+      "responses-eddeb29a2d8d",
+      "providerMetadata-2d49ffcf4394"
     ],
     "SpeechGenerator_native": [
-      "model-1dce7990aa0b",
-      "text-3e3b88fecf0f",
-      "voice-077d0f0f81a8",
-      "outputFormat-69479cff1acd",
-      "instructions-3d37a40068de",
-      "speed-d74265e616d8",
-      "language-80fcf25fd716",
-      "providerOptions-0391eeeaef21",
-      "maxRetries-49b0652defa9",
-      "abortSignal-2a56d4719602",
-      "headers-06589cfe4fcf",
-      "telemetry-0bd86804edb7",
-      "_internal-3d141dbfafc1"
+      "model-4e4a531b7251",
+      "text-4b30fb2ef30d",
+      "voice-fd1197d85018",
+      "outputFormat-bff3834dc2ee",
+      "instructions-4d24d369a4ca",
+      "speed-a27090d6ffb6",
+      "language-5606982ec6e9",
+      "providerOptions-eb92529511bb",
+      "maxRetries-42903a116835",
+      "abortSignal-eee39b8790f1",
+      "headers-ec00317e4646",
+      "telemetry-31b0c1cc1267",
+      "_internal-e34d8606435d"
     ],
     "SpeechGeneratorStream_result": [
-      "usage-3c3d8394afcf",
-      "warnings-d62aba44d83a",
-      "responses-a9e279aac120",
-      "providerMetadata-8f92fa4e2f43",
-      "audioStream-279e0dafa704",
-      "fullStream-901aea0f7971"
+      "usage-3e50b0ddcda9",
+      "warnings-fefbacb6cb7c",
+      "responses-1a0aaa97b563",
+      "providerMetadata-1f1b5fd62ef5",
+      "audioStream-828d095f0c30",
+      "fullStream-298a54b98946"
     ],
     "SpeechGeneratorStream_native": [
-      "model-e6d4a0cfc90e",
-      "text-8ed8613d6668",
-      "voice-f499169ed7e6",
-      "outputFormat-2ecdbf569d98",
-      "instructions-66bc5d503547",
-      "speed-e728ceb3fd45",
-      "language-522bbc56a6db",
-      "providerOptions-e3f548cd88dc",
-      "abortSignal-cb0726a306ce",
-      "headers-9e46900dfea7",
-      "includeRawChunks-b6af0ee1e0ce",
-      "onError-f4612e490bdd",
-      "_internal-316c49cdb97e"
+      "model-001a77add8d8",
+      "text-41d239644cb6",
+      "voice-65679e310d1e",
+      "outputFormat-287509c1d597",
+      "instructions-edf23b4c7cca",
+      "speed-21b6954e1404",
+      "language-49a885f16668",
+      "providerOptions-33f43e196066",
+      "abortSignal-694d53eac0be",
+      "headers-ac8651fd17b6",
+      "includeRawChunks-7f3f3e2ae6fe",
+      "onError-6d0c47a742c0",
+      "_internal-b7e1805bb88f"
     ],
     "Translator_result": [
       "providerMetadata-a1890558f6d7",
@@ -1702,53 +1702,53 @@ export default {
       "audio-e6a2faccc8b9"
     ],
     "Translator_native": [
-      "model-246db9799f69",
-      "audio-5b5e7f868414",
-      "inputAudioFormat-afb9527b3706",
-      "targetLanguage-f0a3ad97c84b",
-      "sourceLanguage-ebb4e1b916d2",
-      "outputAudioFormat-d539c234392c",
-      "providerOptions-90a5d6a9f1ee",
-      "abortSignal-c0f42bc55266",
-      "headers-7d47ca76d094",
-      "includeRawChunks-ad5b6d5c09d6",
-      "_internal-5e396fa59f87"
+      "model-b97a5992e4ef",
+      "audio-38e635c6d293",
+      "inputAudioFormat-53d00fc83b08",
+      "targetLanguage-739d3576902d",
+      "sourceLanguage-62b3b5869ab8",
+      "outputAudioFormat-4333041f8d2c",
+      "providerOptions-5c2c967ab19a",
+      "abortSignal-00ccfdce7ac0",
+      "headers-63b563e6a060",
+      "includeRawChunks-0ffc187e2d91",
+      "_internal-fa3e5ae28f54"
     ],
     "TranslatorStream_result": [
-      "sourceText-25121e0dd1ec",
-      "translationText-1bfe97fa77bb",
-      "durationInSeconds-1e32aeb17c6a",
-      "usage-aac6602e6c0b",
-      "warnings-a57e15823f1c",
-      "response-659653107089",
-      "providerMetadata-0e82bcbf8ee1",
-      "fullStream-f5a7dc341b54"
+      "sourceText-fde7ccba1ec0",
+      "translationText-c13ca6117486",
+      "durationInSeconds-c4c240b36f60",
+      "usage-92800b428761",
+      "warnings-4fd75e243419",
+      "response-ff7ca277035b",
+      "providerMetadata-f76638a6820f",
+      "fullStream-761dbc9be147"
     ],
     "TranslatorStream_native": [
-      "model-246db9799f69",
-      "audio-5b5e7f868414",
-      "inputAudioFormat-afb9527b3706",
-      "targetLanguage-f0a3ad97c84b",
-      "sourceLanguage-ebb4e1b916d2",
-      "outputAudioFormat-d539c234392c",
-      "providerOptions-90a5d6a9f1ee",
-      "abortSignal-c0f42bc55266",
-      "headers-7d47ca76d094",
-      "includeRawChunks-ad5b6d5c09d6",
-      "_internal-5e396fa59f87"
+      "model-b97a5992e4ef",
+      "audio-38e635c6d293",
+      "inputAudioFormat-53d00fc83b08",
+      "targetLanguage-739d3576902d",
+      "sourceLanguage-62b3b5869ab8",
+      "outputAudioFormat-4333041f8d2c",
+      "providerOptions-5c2c967ab19a",
+      "abortSignal-00ccfdce7ac0",
+      "headers-63b563e6a060",
+      "includeRawChunks-0ffc187e2d91",
+      "_internal-fa3e5ae28f54"
     ],
     "VoiceAgentBackend_result": [
-      "token-e6b1ecaa2a1c",
-      "url-458a55b0cd01",
-      "expiresAt-42284c9a4224",
+      "token-5e28ca05fc07",
+      "url-799914ef169c",
+      "expiresAt-3510227965a8",
       "tools-77941a98285d"
     ],
     "TranscriberStream_config": [
-      "providerOptions-9043462897ad",
-      "headers-1a57a9e1d4c6",
-      "model-14cf8ce98262",
-      "telemetry-d00e1797bb15",
-      "includeRawChunks-13081a3282bf",
+      "providerOptions-7a0459c68360",
+      "headers-119756a57c60",
+      "model-ac07f6b3c3fa",
+      "telemetry-1c769980ac88",
+      "includeRawChunks-5568d5b6035a",
       "inputAudioFormat-6a9bbf3af99e",
       "maxPreparedAudioBytes-595959558a15",
       "sourceFormat-ad4f648f02b7",
@@ -1765,12 +1765,12 @@ export default {
       "toolsContext-a026c14e3010"
     ],
     "TranscriberStream_settings": [
-      "providerOptions-9043462897ad",
-      "abortSignal-a3d4d3abbebf",
-      "headers-1a57a9e1d4c6",
-      "model-bbb32b07b213",
-      "telemetry-d00e1797bb15",
-      "includeRawChunks-13081a3282bf",
+      "providerOptions-7a0459c68360",
+      "abortSignal-a0ac9af8e6f1",
+      "headers-119756a57c60",
+      "model-058545551a45",
+      "telemetry-1c769980ac88",
+      "includeRawChunks-5568d5b6035a",
       "inputAudioFormat-6a9bbf3af99e",
       "maxPreparedAudioBytes-595959558a15",
       "sourceFormat-160cb13602cb",
@@ -1781,16 +1781,16 @@ export default {
       "prepared-1f4fc3099ee2"
     ],
     "SpeechGeneratorStream_config": [
-      "providerOptions-e3f548cd88dc",
-      "language-522bbc56a6db",
-      "headers-9e46900dfea7",
-      "instructions-66bc5d503547",
-      "model-b07c96a69452",
-      "includeRawChunks-b6af0ee1e0ce",
-      "onError-f4612e490bdd",
-      "voice-f499169ed7e6",
-      "outputFormat-2ecdbf569d98",
-      "speed-e728ceb3fd45",
+      "language-49a885f16668",
+      "providerOptions-33f43e196066",
+      "headers-ac8651fd17b6",
+      "instructions-edf23b4c7cca",
+      "model-087714e682b3",
+      "includeRawChunks-7f3f3e2ae6fe",
+      "onError-6d0c47a742c0",
+      "voice-65679e310d1e",
+      "outputFormat-287509c1d597",
+      "speed-21b6954e1404",
       "text-85a9dc177766",
       "filters-e21828790709",
       "renderOptions-0b6a6f477332",
@@ -1804,18 +1804,18 @@ export default {
       "toolsContext-a026c14e3010"
     ],
     "SpeechGeneratorStream_settings": [
-      "text-8ed8613d6668",
-      "providerOptions-e3f548cd88dc",
-      "language-522bbc56a6db",
-      "abortSignal-cb0726a306ce",
-      "headers-9e46900dfea7",
-      "instructions-66bc5d503547",
-      "model-e6d4a0cfc90e",
-      "includeRawChunks-b6af0ee1e0ce",
-      "onError-f4612e490bdd",
-      "voice-f499169ed7e6",
-      "outputFormat-2ecdbf569d98",
-      "speed-e728ceb3fd45"
+      "text-41d239644cb6",
+      "language-49a885f16668",
+      "providerOptions-33f43e196066",
+      "abortSignal-694d53eac0be",
+      "headers-ac8651fd17b6",
+      "instructions-edf23b4c7cca",
+      "model-001a77add8d8",
+      "includeRawChunks-7f3f3e2ae6fe",
+      "onError-6d0c47a742c0",
+      "voice-65679e310d1e",
+      "outputFormat-287509c1d597",
+      "speed-21b6954e1404"
     ],
     "SpeechGeneratorStream_inputs": [
       "direct-5306f56796f6",
@@ -1823,16 +1823,16 @@ export default {
       "template-7349d7682caf"
     ],
     "TranslatorStream_config": [
-      "providerOptions-90a5d6a9f1ee",
-      "headers-7d47ca76d094",
-      "model-4789518cab57",
-      "includeRawChunks-ad5b6d5c09d6",
-      "inputAudioFormat-d8322f89357f",
-      "targetLanguage-8f57c47fbc72",
-      "outputAudioFormat-d539c234392c",
+      "providerOptions-5c2c967ab19a",
+      "headers-63b563e6a060",
+      "model-adf56767fa48",
+      "includeRawChunks-0ffc187e2d91",
+      "inputAudioFormat-6f05e442b109",
+      "targetLanguage-79d17ea00c8b",
+      "outputAudioFormat-4333041f8d2c",
       "maxPreparedAudioBytes-595959558a15",
       "sourceFormat-160cb13602cb",
-      "sourceLanguage-ebb4e1b916d2",
+      "sourceLanguage-62b3b5869ab8",
       "audio-c563898406e8",
       "filters-e21828790709",
       "renderOptions-0b6a6f477332",
@@ -1846,15 +1846,15 @@ export default {
       "toolsContext-a026c14e3010"
     ],
     "TranslatorStream_settings": [
-      "providerOptions-90a5d6a9f1ee",
-      "abortSignal-c0f42bc55266",
-      "headers-7d47ca76d094",
-      "model-246db9799f69",
-      "includeRawChunks-ad5b6d5c09d6",
-      "inputAudioFormat-afb9527b3706",
-      "targetLanguage-f0a3ad97c84b",
-      "outputAudioFormat-d539c234392c",
-      "sourceLanguage-ebb4e1b916d2",
+      "providerOptions-5c2c967ab19a",
+      "abortSignal-00ccfdce7ac0",
+      "headers-63b563e6a060",
+      "model-b97a5992e4ef",
+      "includeRawChunks-0ffc187e2d91",
+      "inputAudioFormat-53d00fc83b08",
+      "targetLanguage-739d3576902d",
+      "outputAudioFormat-4333041f8d2c",
+      "sourceLanguage-62b3b5869ab8",
       "maxPreparedAudioBytes-595959558a15",
       "sourceFormat-160cb13602cb",
       "audio-87d9e2ee44af"
@@ -1864,46 +1864,46 @@ export default {
       "prepared-8ec1b7b87830"
     ],
     "TranscriberLive_native": [
-      "model-bbb32b07b213",
-      "audio-1bdfa22ed156",
-      "inputAudioFormat-19cad07cd365",
-      "providerOptions-9043462897ad",
-      "abortSignal-a3d4d3abbebf",
-      "headers-1a57a9e1d4c6",
-      "includeRawChunks-13081a3282bf",
-      "telemetry-d00e1797bb15",
-      "_internal-35f66ec5d264"
+      "model-058545551a45",
+      "audio-ace60505c43a",
+      "inputAudioFormat-cd72c74cbd2f",
+      "providerOptions-7a0459c68360",
+      "abortSignal-a0ac9af8e6f1",
+      "headers-119756a57c60",
+      "includeRawChunks-5568d5b6035a",
+      "telemetry-1c769980ac88",
+      "_internal-9abc5e93e778"
     ],
     "TranscriberFile_settings": [
-      "providerOptions-f1407026e059",
-      "maxRetries-517add5497ce",
-      "abortSignal-8b753a971039",
-      "headers-7886326ddcda",
-      "model-ab2d60d092c3",
-      "telemetry-e6a01e9dfd10",
-      "timestampGranularities-f8ab98382618",
-      "download-7fc28372c55f",
+      "providerOptions-461d4e7290b3",
+      "maxRetries-c4ecfc4948b3",
+      "abortSignal-00d7e8cd2ceb",
+      "headers-4c8a046aa49c",
+      "model-ebecca682af8",
+      "telemetry-7cd5be0df1cf",
+      "timestampGranularities-1110ac503d8c",
+      "download-41ba1d0866c1",
       "maxPreparedAudioBytes-595959558a15",
       "sourceFormat-160cb13602cb",
       "audio-85d865798339"
     ],
     "TranscriberRaw_settings": [
-      "providerOptions-9043462897ad",
-      "abortSignal-a3d4d3abbebf",
-      "headers-1a57a9e1d4c6",
-      "model-bbb32b07b213",
-      "telemetry-d00e1797bb15",
+      "providerOptions-7a0459c68360",
+      "abortSignal-a0ac9af8e6f1",
+      "headers-119756a57c60",
+      "model-058545551a45",
+      "telemetry-1c769980ac88",
       "audio-68daa1e68956",
-      "inputAudioFormat-19cad07cd365",
+      "inputAudioFormat-cd72c74cbd2f",
       "maxPreparedAudioBytes-595959558a15",
       "sourceFormat-160cb13602cb"
     ],
     "TranscriberRaw_config": [
-      "providerOptions-9043462897ad",
-      "headers-1a57a9e1d4c6",
-      "model-14cf8ce98262",
-      "telemetry-d00e1797bb15",
-      "inputAudioFormat-19cad07cd365",
+      "providerOptions-7a0459c68360",
+      "headers-119756a57c60",
+      "model-ac07f6b3c3fa",
+      "telemetry-1c769980ac88",
+      "inputAudioFormat-cd72c74cbd2f",
       "maxPreparedAudioBytes-595959558a15",
       "sourceFormat-160cb13602cb",
       "audio-c563898406e8",
@@ -1919,42 +1919,42 @@ export default {
       "toolsContext-a026c14e3010"
     ],
     "SpeechGeneratorComplete_settings": [
-      "text-3e3b88fecf0f",
-      "providerOptions-0391eeeaef21",
-      "language-80fcf25fd716",
-      "maxRetries-49b0652defa9",
-      "abortSignal-2a56d4719602",
-      "headers-06589cfe4fcf",
-      "instructions-3d37a40068de",
-      "model-1dce7990aa0b",
-      "telemetry-0bd86804edb7",
-      "voice-077d0f0f81a8",
-      "outputFormat-69479cff1acd",
-      "speed-d74265e616d8"
+      "text-4b30fb2ef30d",
+      "language-5606982ec6e9",
+      "providerOptions-eb92529511bb",
+      "maxRetries-42903a116835",
+      "abortSignal-eee39b8790f1",
+      "headers-ec00317e4646",
+      "instructions-4d24d369a4ca",
+      "model-4e4a531b7251",
+      "telemetry-31b0c1cc1267",
+      "voice-fd1197d85018",
+      "outputFormat-bff3834dc2ee",
+      "speed-a27090d6ffb6"
     ],
     "SpeechGeneratorCollected_settings": [
-      "text-8ed8613d6668",
-      "providerOptions-e3f548cd88dc",
-      "language-522bbc56a6db",
-      "abortSignal-cb0726a306ce",
-      "headers-9e46900dfea7",
-      "instructions-66bc5d503547",
-      "model-e6d4a0cfc90e",
-      "onError-f4612e490bdd",
-      "voice-f499169ed7e6",
-      "outputFormat-2ecdbf569d98",
-      "speed-e728ceb3fd45"
+      "text-41d239644cb6",
+      "language-49a885f16668",
+      "providerOptions-33f43e196066",
+      "abortSignal-694d53eac0be",
+      "headers-ac8651fd17b6",
+      "instructions-edf23b4c7cca",
+      "model-001a77add8d8",
+      "onError-6d0c47a742c0",
+      "voice-65679e310d1e",
+      "outputFormat-287509c1d597",
+      "speed-21b6954e1404"
     ],
     "SpeechGeneratorCollected_config": [
-      "providerOptions-e3f548cd88dc",
-      "language-522bbc56a6db",
-      "headers-9e46900dfea7",
-      "instructions-66bc5d503547",
-      "model-b07c96a69452",
-      "onError-f4612e490bdd",
-      "voice-f499169ed7e6",
+      "language-49a885f16668",
+      "providerOptions-33f43e196066",
+      "headers-ac8651fd17b6",
+      "instructions-edf23b4c7cca",
+      "model-087714e682b3",
+      "onError-6d0c47a742c0",
+      "voice-65679e310d1e",
       "outputFormat-27a92d87c4ab",
-      "speed-e728ceb3fd45",
+      "speed-21b6954e1404",
       "text-85a9dc177766",
       "filters-e21828790709",
       "renderOptions-0b6a6f477332",
@@ -1968,7 +1968,7 @@ export default {
       "toolsContext-a026c14e3010"
     ],
     "SpeechGeneratorFormat_properties": [
-      "outputFormat-7fda4f42871a"
+      "outputFormat-9943949af5af"
     ],
     "AudioPreparation_config": [
       "inputAudioFormat-9d5855cee1c6",
@@ -1980,113 +1980,113 @@ export default {
       "mediaSettings-9a4327368f34"
     ],
     "VoiceAgentClient_config": [
-      "model-3cede7036f63",
-      "api-004ee8b5cab2",
-      "sessionConfig-804ef3dffb30",
-      "sampleRate-06aa2a8f8a8a",
-      "maxEvents-a020baa464f5",
-      "startupTimeoutMs-5cf4778f802f",
-      "closeTimeoutMs-dbae777eaefe",
-      "rtcDisconnectTimeoutMs-5b12df24e922",
-      "maxPlaybackBufferSeconds-8afa607e6747",
-      "onToolCall-d762db2d3ad5",
-      "onEvent-d3f764d51701",
-      "onError-9823c2477456"
+      "model-e983daa6612e",
+      "api-dc40adb3fdf0",
+      "sessionConfig-540979dcb18b",
+      "sampleRate-159a362e1d61",
+      "maxEvents-86c60dae243e",
+      "startupTimeoutMs-776a9a5f0cad",
+      "closeTimeoutMs-cd7ae8c3e00b",
+      "rtcDisconnectTimeoutMs-bff230676184",
+      "maxPlaybackBufferSeconds-427da1b01c6d",
+      "onToolCall-7d57ef993c9d",
+      "onEvent-a066b1d7f493",
+      "onError-8f0f46439728"
     ],
     "VoiceAgentClient_settings": [
-      "model-3cede7036f63",
-      "api-004ee8b5cab2",
-      "sessionConfig-804ef3dffb30",
-      "sampleRate-06aa2a8f8a8a",
-      "maxEvents-a020baa464f5",
-      "startupTimeoutMs-5cf4778f802f",
-      "closeTimeoutMs-dbae777eaefe",
-      "rtcDisconnectTimeoutMs-5b12df24e922",
-      "maxPlaybackBufferSeconds-8afa607e6747",
-      "onToolCall-d762db2d3ad5",
-      "onEvent-d3f764d51701",
-      "onError-9823c2477456"
+      "model-e983daa6612e",
+      "api-dc40adb3fdf0",
+      "sessionConfig-540979dcb18b",
+      "sampleRate-159a362e1d61",
+      "maxEvents-86c60dae243e",
+      "startupTimeoutMs-776a9a5f0cad",
+      "closeTimeoutMs-cd7ae8c3e00b",
+      "rtcDisconnectTimeoutMs-bff230676184",
+      "maxPlaybackBufferSeconds-427da1b01c6d",
+      "onToolCall-7d57ef993c9d",
+      "onEvent-a066b1d7f493",
+      "onError-8f0f46439728"
     ],
     "VoiceAgentClient_native": [
-      "model-3cede7036f63",
-      "api-004ee8b5cab2",
-      "sessionConfig-804ef3dffb30",
-      "sampleRate-06aa2a8f8a8a",
-      "maxEvents-a020baa464f5",
-      "startupTimeoutMs-5cf4778f802f",
-      "closeTimeoutMs-dbae777eaefe",
-      "rtcDisconnectTimeoutMs-5b12df24e922",
-      "maxPlaybackBufferSeconds-8afa607e6747",
-      "onToolCall-d762db2d3ad5",
-      "onEvent-d3f764d51701",
-      "onError-9823c2477456"
+      "model-e983daa6612e",
+      "api-dc40adb3fdf0",
+      "sessionConfig-540979dcb18b",
+      "sampleRate-159a362e1d61",
+      "maxEvents-86c60dae243e",
+      "startupTimeoutMs-776a9a5f0cad",
+      "closeTimeoutMs-cd7ae8c3e00b",
+      "rtcDisconnectTimeoutMs-bff230676184",
+      "maxPlaybackBufferSeconds-427da1b01c6d",
+      "onToolCall-7d57ef993c9d",
+      "onEvent-a066b1d7f493",
+      "onError-8f0f46439728"
     ],
     "VoiceAgentClient_inputs": [],
     "VoiceAgentClient_result": [
-      "onError-83ded9ab73dc",
-      "onToolCall-59c4a4fdd7d4",
-      "onEvent-2722b9792dd9",
-      "connect-2e34b6dfb576",
-      "disconnect-8faaa298371c",
-      "close-8098641beab2",
-      "sendEvent-d7ab1dd558cb",
-      "sendTextMessage-7a502c92f929",
-      "sendAudio-484a8c1d0aea",
-      "commitAudio-c2343307b0b1",
-      "clearAudioBuffer-86dceda18774",
-      "requestResponse-c5bb6481365f",
-      "cancelResponse-30f3c048c45e",
-      "addToolOutput-0ecdc6214901",
-      "startAudioCapture-53bd14e6dc4d",
-      "resumeAudioCapture-21fe42d0a4dc",
-      "stopAudioCapture-911c0523c2a8",
-      "stopPlayback-74887f5363db",
-      "resumePlayback-9d2aac23aa6c",
-      "dispose-9930092e1c54",
+      "onError-06564eae6100",
+      "onToolCall-6e35acd3b040",
+      "onEvent-33807b954744",
+      "connect-3df845fa1677",
+      "disconnect-2e0e09ffeddf",
+      "close-cecccf7c62f7",
+      "sendEvent-90cd8869a329",
+      "sendTextMessage-b294f6a5cdf0",
+      "sendAudio-01ba00408ef4",
+      "commitAudio-799d9f66d7c2",
+      "clearAudioBuffer-18183a8347b2",
+      "requestResponse-66edf4bd97ee",
+      "cancelResponse-daa86a63365d",
+      "addToolOutput-f19c935426d7",
+      "startAudioCapture-76639f577e81",
+      "resumeAudioCapture-a844cd4160b4",
+      "stopAudioCapture-397f727196e8",
+      "stopPlayback-64a898402e80",
+      "resumePlayback-699862e76030",
+      "dispose-b0f24e822847",
       "getSnapshot-b4938edff73b",
       "subscribe-d65210706930"
     ],
     "VideoGenerator_settings": [
-      "model-1644b8d10c7b",
-      "prompt-e17accdd497c",
-      "n-0e1734c45c1b",
-      "maxVideosPerCall-37fbd8bcda34",
-      "aspectRatio-948f9ae032db",
-      "resolution-33812f50a8dc",
-      "duration-d1bf4adf1e2f",
-      "fps-13af020e6f72",
-      "seed-f298ceb2dae3",
-      "frameImages-d0dc09d1f531",
-      "inputReferences-52c60c20d4bd",
-      "generateAudio-b8009fcb76f2",
-      "providerOptions-7adf4abd4a86",
-      "maxRetries-b1d66fe01336",
-      "abortSignal-f9406684db67",
-      "headers-373272238360",
-      "download-c3f8ee06633e",
-      "poll-54be9abbdfff",
-      "webhook-e748ef3211c8"
+      "model-5a1814817315",
+      "prompt-809cfafd836b",
+      "n-a9f28d459b30",
+      "maxVideosPerCall-04fe41ce18fc",
+      "aspectRatio-105f2e98a745",
+      "resolution-b21d5389f3bf",
+      "duration-bac1cd97e9f4",
+      "fps-47e011e52f76",
+      "seed-1ac4ff20e250",
+      "frameImages-f88dd870597f",
+      "inputReferences-0757cbcb873a",
+      "generateAudio-d6853e39f184",
+      "providerOptions-813a46c499da",
+      "maxRetries-75840f378cd7",
+      "abortSignal-0b884d7aa21c",
+      "headers-fe8f6935bda0",
+      "download-fe4026b3f973",
+      "poll-ab91633dd168",
+      "webhook-7e7178139cd8"
     ],
     "VideoGenerator_native": [
-      "model-1644b8d10c7b",
-      "prompt-e17accdd497c",
-      "n-0e1734c45c1b",
-      "maxVideosPerCall-37fbd8bcda34",
-      "aspectRatio-948f9ae032db",
-      "resolution-33812f50a8dc",
-      "duration-d1bf4adf1e2f",
-      "fps-13af020e6f72",
-      "seed-f298ceb2dae3",
-      "frameImages-d0dc09d1f531",
-      "inputReferences-52c60c20d4bd",
-      "generateAudio-b8009fcb76f2",
-      "providerOptions-7adf4abd4a86",
-      "maxRetries-b1d66fe01336",
-      "abortSignal-f9406684db67",
-      "headers-373272238360",
-      "download-c3f8ee06633e",
-      "poll-54be9abbdfff",
-      "webhook-e748ef3211c8"
+      "model-5a1814817315",
+      "prompt-809cfafd836b",
+      "n-a9f28d459b30",
+      "maxVideosPerCall-04fe41ce18fc",
+      "aspectRatio-105f2e98a745",
+      "resolution-b21d5389f3bf",
+      "duration-bac1cd97e9f4",
+      "fps-47e011e52f76",
+      "seed-1ac4ff20e250",
+      "frameImages-f88dd870597f",
+      "inputReferences-0757cbcb873a",
+      "generateAudio-d6853e39f184",
+      "providerOptions-813a46c499da",
+      "maxRetries-75840f378cd7",
+      "abortSignal-0b884d7aa21c",
+      "headers-fe8f6935bda0",
+      "download-fe4026b3f973",
+      "poll-ab91633dd168",
+      "webhook-7e7178139cd8"
     ],
     "VideoGenerator_config": [
       "inputSchema-e1f157741580",
@@ -2099,24 +2099,24 @@ export default {
       "tools-f8808df35909",
       "toolsContext-a026c14e3010",
       "toolContextSchema-d7c206b57ff4",
-      "providerOptions-7adf4abd4a86",
-      "seed-f298ceb2dae3",
-      "maxRetries-b1d66fe01336",
-      "headers-373272238360",
-      "prompt-8b4b5c5d39e6",
-      "model-305ceb93ef2e",
-      "n-0e1734c45c1b",
-      "aspectRatio-948f9ae032db",
-      "download-c3f8ee06633e",
-      "maxVideosPerCall-37fbd8bcda34",
-      "resolution-33812f50a8dc",
-      "duration-d1bf4adf1e2f",
-      "fps-13af020e6f72",
-      "frameImages-d0dc09d1f531",
-      "inputReferences-52c60c20d4bd",
-      "generateAudio-b8009fcb76f2",
-      "poll-54be9abbdfff",
-      "webhook-e748ef3211c8"
+      "providerOptions-813a46c499da",
+      "seed-1ac4ff20e250",
+      "maxRetries-75840f378cd7",
+      "headers-fe8f6935bda0",
+      "prompt-7d8a1b6db807",
+      "model-6c2a94fd7e98",
+      "n-a9f28d459b30",
+      "aspectRatio-105f2e98a745",
+      "download-fe4026b3f973",
+      "maxVideosPerCall-04fe41ce18fc",
+      "resolution-b21d5389f3bf",
+      "duration-bac1cd97e9f4",
+      "fps-47e011e52f76",
+      "frameImages-f88dd870597f",
+      "inputReferences-0757cbcb873a",
+      "generateAudio-d6853e39f184",
+      "poll-ab91633dd168",
+      "webhook-7e7178139cd8"
     ],
     "VideoGenerator_inputs": [
       "direct-4ea07477228e",
@@ -2124,133 +2124,139 @@ export default {
       "template-698edd69db01"
     ],
     "VideoGenerator_result": [
-      "video-c15f2929aaf4",
-      "videos-47e9b9273a30",
-      "uploadedVideos-ebe75695ab76",
-      "warnings-634e28fe31f2",
-      "responses-e3f1546b4f67",
-      "providerMetadata-8dbafc46c0ef"
+      "video-4f46029f81d7",
+      "videos-338dfcb70cf6",
+      "uploadedVideos-fe7ce09603ee",
+      "warnings-bd9276ece305",
+      "responses-da971cadec7a",
+      "providerMetadata-d4abc849aa08"
     ],
     "Telemetry:0": [
-      "isEnabled-4303a363fa95",
-      "recordInputs-0a82b3d21ba3",
-      "recordOutputs-5f49a76c4a9f",
-      "functionId-a4b8d24d4f63",
-      "includeRuntimeContext-5fea5b0822f3",
-      "includeToolsContext-c4636a1e46ee",
-      "integrations-d89adf68950c"
+      "isEnabled-405acbdf1a9a",
+      "recordInputs-8775d93bcf18",
+      "recordOutputs-8564c147771a",
+      "functionId-bc8acb98d03e",
+      "includeRuntimeContext-6654add1ae29",
+      "includeToolsContext-37ba709bffa1",
+      "integrations-a1536c6ae63b"
     ],
     "Timeout:0": [],
     "Timeout:1": [
-      "totalMs-c758378cc4ae",
-      "stepMs-b5087914c082",
-      "firstChunkMs-d0c3163365d4",
-      "chunkMs-444ae491f56e",
-      "toolMs-c3b651c82a34",
-      "tools-969e8dc7d0ef"
+      "totalMs-57bd0c6a167f",
+      "stepMs-a8aa61ee0eed",
+      "firstChunkMs-4b84e4ffe8d4",
+      "chunkMs-5acccf83b4c8",
+      "toolMs-5a6ef7b07d8d",
+      "tools-44ecf77b1548"
     ],
     "StreamInclude:0": [
-      "requestBody-169af9ec369a",
-      "requestMessages-50596f598ef0",
-      "rawChunks-b65de217e6f5"
+      "requestBody-869fbe8e0264",
+      "requestMessages-5101387b8ef6",
+      "rawChunks-d0d5a5100057"
     ],
     "AudioFormat:0": [
-      "type-520be97089d4",
-      "rate-48f2f297bd7c"
+      "type-b0c398741b79",
+      "rate-a6e6b11b9f0a"
     ],
     "SessionTranscription:0": [
-      "model-2ef98e561f36",
-      "language-18a70eefc7b3",
-      "prompt-e49009ec511f"
+      "model-5518afe77c39",
+      "language-218928214c32",
+      "prompt-da52d8ba3750"
     ],
     "TurnDetection:0": [],
     "TurnDetection:1": [
-      "type-594fa7028e72",
-      "threshold-ad4f6014a792",
-      "silenceDurationMs-8d1a937380ac",
-      "prefixPaddingMs-4c2039317d05"
+      "type-c6048f4bce82",
+      "threshold-00821b6c14b4",
+      "silenceDurationMs-fe0c443d9b65",
+      "prefixPaddingMs-24e48b6a6009"
     ],
     "DecisionQuestion:0": [
-      "type-d9cc1b1b4cea",
-      "instructions-b85d3fcd5c41",
-      "criteria-dd60dbfe042f"
+      "type-c59a0f8bb722",
+      "instructions-39d83af675b4",
+      "criteria-6a8fa1f52a12"
     ],
     "DecisionQuestion:1": [
-      "type-37d3b7e0b6c6",
-      "instructions-0204b262592e",
-      "criteria-9cbb40284e16"
+      "type-a09f18127cbc",
+      "instructions-c659f4a95c3a",
+      "criteria-cde20a9073d8"
     ],
     "DecisionQuestion:2": [
-      "type-7764ff728a6b",
-      "instructions-7b8cd13ccfae"
+      "type-f4a99f4acf8b",
+      "instructions-faefcf739ed2"
     ],
     "DecisionQuestion:3": [
-      "type-eab546a1fe04",
-      "instructions-c32a70cdf6d3",
-      "criteria-a8b5f9bd5ab6"
+      "type-c656a99ead30",
+      "instructions-f7c7b0bcd4c6",
+      "criteria-f6864df5e94b"
     ],
     "ModelMessage:0": [
-      "role-e8ac0434d928",
-      "content-a89592356ea7",
-      "providerOptions-35d879148cd3"
+      "role-bae6ee56871b",
+      "content-f9355512e4be",
+      "providerOptions-6162de6b5e8b",
+      "summary-233ba1b92f0f"
     ],
     "ModelMessage:1": [
-      "role-5892097e9456",
-      "content-cde6417447fa",
-      "providerOptions-a36c5ad2658a"
+      "role-27b87489064a",
+      "content-9347dae189b1",
+      "providerOptions-e62e5f0625b4",
+      "summary-13d74b95edc8"
     ],
     "ModelMessage:2": [
-      "role-cf6cb44e4f5c",
-      "content-8dd1c49edc02",
-      "providerOptions-9f578ecc5664"
+      "role-9beb81851848",
+      "content-5d2041996069",
+      "providerOptions-7dceee8fbc05",
+      "summary-cc1595508532"
     ],
     "ModelMessage:3": [
-      "role-89ef2f80a629",
-      "content-3a3ba09e66af",
-      "providerOptions-138a787c7cd4"
+      "role-282f1c59ee05",
+      "content-faed31548596",
+      "providerOptions-d39d92494d0d",
+      "summary-3bebe1d0c1fe"
     ],
     "ImagePrompt:0": [
-      "images-52c5df12a02a",
-      "text-c84fbf89238b",
-      "mask-fb29f1c10bf2"
+      "images-83349664fcf9",
+      "text-b8d8f995a497",
+      "mask-98bc1f03d276"
     ],
     "GeneratedFile:0": [
-      "base64-26c8c3a9f599",
-      "uint8Array-c4b76402b232",
-      "mediaType-78e64d225ca0",
-      "providerMetadata-3fe90f6dfdf1"
+      "base64-e03ad07770df",
+      "uint8Array-7b126d5c294f",
+      "text-c96f35b71e9a",
+      "mediaType-9151a86ceb74",
+      "providerMetadata-22e1bc406fbf"
     ],
     "GeneratedAudioFile:0": [
-      "format-139984da674d",
-      "base64-26c8c3a9f599",
-      "uint8Array-c4b76402b232",
-      "mediaType-78e64d225ca0",
-      "providerMetadata-3fe90f6dfdf1"
+      "format-4e861efbb5d0",
+      "base64-e03ad07770df",
+      "uint8Array-7b126d5c294f",
+      "text-c96f35b71e9a",
+      "mediaType-9151a86ceb74",
+      "providerMetadata-22e1bc406fbf"
     ],
     "RealtimeToolDefinition:0": [
-      "type-344ec4cbdca5",
-      "name-89aa96fc9795",
-      "description-5bb69e58655c",
-      "parameters-b0610345bc98"
+      "type-b0c6ce23f7a7",
+      "name-1ef670d2aedd",
+      "description-792d988c1eda",
+      "parameters-9fb8e949ab39"
     ],
     "OutputObject:0": [
-      "name-35787766c1d5",
-      "description-4a79d6adae24"
+      "name-cc7f0c9853b3",
+      "description-36e340f28d0d"
     ],
     "OutputArray:0": [
-      "minItems-5beefdc5780d",
-      "maxItems-c1b7134bf00b",
-      "name-4272e3098922",
-      "description-60944453acb2"
+      "minItems-064b82dd0df7",
+      "maxItems-ab0b7ec1a986",
+      "name-73a75cc6995a",
+      "description-bdab9139b177"
     ],
     "OutputChoice:0": [
-      "options-5bffe0fac6e0",
-      "name-c03509a2880a",
-      "description-f355a51a2c75"
+      "options-97659bf6f8a7",
+      "name-a29bf0f743e8",
+      "description-652d67b902a9"
     ],
     "OutputJSON:0": [
-      "name-aa1bf6fcd790",
-      "description-2016aef5a551"
+      "name-9de9f035f088",
+      "description-92d643953ff5"
     ],
     "RenderTags:0": [
       "blockStart-2d9e8e293c8e",
@@ -2292,64 +2298,64 @@ export default {
       "sampleFormat-44a58aaa5de6"
     ],
     "SpeechAudioFormat:0": [
-      "type-520be97089d4",
-      "rate-48f2f297bd7c"
+      "type-b0c398741b79",
+      "rate-a6e6b11b9f0a"
     ],
     "SpeechTextPart:0": [
-      "type-17b1a9c6f9c0",
-      "text-35313fd999c0",
-      "voice-ea3881c36735",
-      "providerOptions-d997f62f10fd"
+      "type-b01065b85b3f",
+      "text-5bdaefdff998",
+      "voice-9fa09d57c333",
+      "providerOptions-b2b0c85be5f9"
     ],
     "VoiceClientApi:0": [
-      "token-ff44ef0e9f93"
+      "token-6801bb93d67f"
     ],
     "VoiceClientApi:1": [
-      "session-c137b9a57c19"
+      "session-aedb2b5c101b"
     ],
     "VoiceClientApi:2": [
-      "provider-e4bb1895a7a5"
+      "provider-b7a4a3ac0c3d"
     ],
     "VoiceClientApi:3": [
-      "websocket-83ad98a2fc71",
-      "protocols-f227a70717dd"
+      "websocket-8e7e2325b581",
+      "protocols-ee42b0596fed"
     ],
     "VoiceClientSnapshot:0": [
-      "status-289bf725948e",
-      "messages-dcfe426366ef",
-      "events-ee664420eb67",
-      "isCapturing-b1ff0fcb936c",
-      "isPlaying-02b364321726",
-      "session-6b48c13d0e88"
+      "status-6503e7aea652",
+      "messages-3306fd98bb97",
+      "events-fbbb50152047",
+      "isCapturing-404bf13ee869",
+      "isPlaying-d49e12934984",
+      "session-b81bf0bafd26"
     ],
     "VoiceClientSessionConfig:0": [
-      "instructions-0c459c58ac82",
-      "voice-a1f8a990e4c3",
-      "outputModalities-c669f792f5d9",
-      "inputAudioFormat-9303f715c7b4",
-      "inputAudioTranscription-b199469fe309",
-      "outputAudioTranscription-3df77a6d2390",
-      "outputAudioFormat-40273b9f1c57",
-      "turnDetection-a9c515125296",
-      "tools-5b3941793a8a",
-      "providerOptions-207d34914c15"
+      "instructions-d13c7f6407d0",
+      "voice-9543d49e32a2",
+      "outputModalities-52cf533ff0dd",
+      "inputAudioFormat-2d80182f3512",
+      "inputAudioTranscription-55ebed9cdd29",
+      "outputAudioTranscription-215e573f3c5d",
+      "outputAudioFormat-75ad1c3a89cc",
+      "turnDetection-88c2465d244b",
+      "tools-939dba1dfc13",
+      "providerOptions-3081d6f7d9bb"
     ],
     "VideoPrompt:0": [
-      "image-2854a78b2db2",
-      "text-64465629c511"
+      "image-40caf39c7b6d",
+      "text-6f9ede334a11"
     ],
     "VideoPoll:0": [
-      "intervalMs-7a1241a53a7d",
-      "timeoutMs-f98c899096c4",
-      "delay-e8a6d15cb5e2"
+      "intervalMs-022e326625e7",
+      "timeoutMs-61cafed1d316",
+      "delay-ce52ba4f1de8"
     ],
     "VideoFrame:0": [
-      "image-bd169cdf0d49",
-      "frameType-cc8ada441ee4"
+      "image-29a0d5b75a04",
+      "frameType-366b7aee79b2"
     ],
     "VideoReference:0": [
-      "data-e9ce5d90d43e",
-      "mediaType-75156914873a"
+      "data-d62b4c2b3461",
+      "mediaType-60c06d69aa09"
     ]
   },
   "properties": {
@@ -2602,32 +2608,32 @@ export default {
         "path": "src/types/agent.ts"
       }
     },
-    "runtimeContext-c62c730fa462": {
+    "runtimeContext-7a52caf017f8": {
       "name": "runtimeContext",
       "type": "Record<string, unknown> | undefined",
       "optional": true,
       "description": "Runtime context. Treat runtime context as immutable.\nIf you need to mutate runtime context, update it in `prepareStep`.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4395,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4243,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4395"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4243"
       }
     },
-    "providerOptions-6db661b2b6a7": {
+    "providerOptions-d3aeca93b43b": {
       "name": "providerOptions",
-      "type": "SharedV4ProviderOptions | undefined",
+      "type": "LanguageModelProviderOptionsInput<LanguageModel, never> | undefined",
       "optional": true,
       "description": "Additional provider-specific options. They are passed through\nto the provider from the AI SDK and enable provider-specific\nfunctionality that can be fully encapsulated in the provider.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4380,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4228,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4380"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4228"
       }
     },
     "id-7c420ba44547": {
@@ -2650,133 +2656,133 @@ export default {
         "path": "src/types/agent.ts"
       }
     },
-    "maxOutputTokens-3750aae06b78": {
+    "maxOutputTokens-53d4ec0e156e": {
       "name": "maxOutputTokens",
       "type": "number | undefined",
       "optional": true,
       "description": "Maximum number of tokens to generate.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 916,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 836,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L916"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L836"
       }
     },
-    "temperature-c970b1ef9f50": {
+    "temperature-cab974fcce98": {
       "name": "temperature",
       "type": "number | undefined",
       "optional": true,
       "description": "Temperature setting. The range depends on the provider and model.\n\nIt is recommended to set either `temperature` or `topP`, but not both.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 922,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 842,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L922"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L842"
       }
     },
-    "topP-8c117ff138cd": {
+    "topP-2cd6f518c736": {
       "name": "topP",
       "type": "number | undefined",
       "optional": true,
       "description": "Nucleus sampling. This is a number between 0 and 1.\n\nE.g. 0.1 would mean that only tokens with the top 10% probability mass\nare considered.\n\nIt is recommended to set either `temperature` or `topP`, but not both.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 931,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 851,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L931"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L851"
       }
     },
-    "topK-07df4c014c42": {
+    "topK-fcd5acd44b7e": {
       "name": "topK",
       "type": "number | undefined",
       "optional": true,
       "description": "Only sample from the top K options for each subsequent token.\n\nUsed to remove \"long tail\" low probability responses.\nRecommended for advanced use cases only. You usually only need to use temperature.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 938,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 858,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L938"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L858"
       }
     },
-    "presencePenalty-27e20b4c1aa5": {
+    "presencePenalty-23fbfe5bbceb": {
       "name": "presencePenalty",
       "type": "number | undefined",
       "optional": true,
       "description": "Presence penalty setting. It affects the likelihood of the model to\nrepeat information that is already in the prompt.\n\nThe presence penalty is a number between -1 (increase repetition)\nand 1 (maximum penalty, decrease repetition). 0 means no penalty.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 946,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 866,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L946"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L866"
       }
     },
-    "frequencyPenalty-32bb1198f9f5": {
+    "frequencyPenalty-8844d911c48a": {
       "name": "frequencyPenalty",
       "type": "number | undefined",
       "optional": true,
       "description": "Frequency penalty setting. It affects the likelihood of the model\nto repeatedly use the same words or phrases.\n\nThe frequency penalty is a number between -1 (increase repetition)\nand 1 (maximum penalty, decrease repetition). 0 means no penalty.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 954,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 874,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L954"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L874"
       }
     },
-    "stopSequences-2eefa8740e8d": {
+    "stopSequences-b289a522052b": {
       "name": "stopSequences",
       "type": "string[] | undefined",
       "optional": true,
       "description": "Stop sequences.\nIf set, the model will stop generating text when one of the stop sequences is generated.\nProviders may have limits on the number of stop sequences.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 960,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 880,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L960"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L880"
       }
     },
-    "seed-c03ecfd73f92": {
+    "seed-e2d88be1fc69": {
       "name": "seed",
       "type": "number | undefined",
       "optional": true,
       "description": "The seed (integer) to use for random sampling. If set and supported\nby the model, calls will generate deterministic results.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 965,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 885,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L965"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L885"
       }
     },
-    "reasoning-b90f40e6fd96": {
+    "reasoning-d9c74cbfc129": {
       "name": "reasoning",
       "type": "\"provider-default\" | \"none\" | \"minimal\" | \"low\" | \"medium\" | \"high\" | \"xhigh\" | \"max\" | undefined",
       "optional": true,
       "description": "Reasoning effort level for the model. Controls how much reasoning\nthe model performs before generating a response.\n\nUse `'provider-default'` to use the provider's default reasoning level.\nUse `'none'` to disable reasoning (if supported by the provider).",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 973,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 893,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L973"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L893"
       }
     },
-    "maxRetries-0aedd6c52d2f": {
+    "maxRetries-7938437d427d": {
       "name": "maxRetries",
       "type": "number | undefined",
       "optional": true,
@@ -2788,56 +2794,56 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 1036,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 954,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L1036"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L954"
       }
     },
-    "headers-b4f0a59701e0": {
+    "headers-410acdbefcb8": {
       "name": "headers",
       "type": "Record<string, string | undefined> | undefined",
       "optional": true,
       "description": "Additional HTTP headers to be sent with the request.\nOnly applicable for HTTP-based providers.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 1045,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 963,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L1045"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L963"
       }
     },
-    "timeout-439a1a41320c": {
+    "timeout-a709c4a157cf": {
       "name": "timeout",
       "type": "TimeoutConfiguration<ToolSet> | undefined",
       "optional": true,
       "description": "Timeout configuration for the request.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 1049,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 967,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L1049"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L967"
       }
     },
-    "instructions-7a09e697e800": {
+    "instructions-e8775302e727": {
       "name": "instructions",
       "type": "Instructions | undefined",
       "optional": true,
       "description": "Instructions to include in the prompt. Can be used with `prompt` or `messages`.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 1072,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 986,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L1072"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L986"
       }
     },
-    "allowSystemInMessages-48822b7d4b46": {
+    "allowSystemInMessages-1eb1500544d3": {
       "name": "allowSystemInMessages",
       "type": "boolean | undefined",
       "optional": true,
@@ -2849,11 +2855,11 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 1087,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 1001,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L1087"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L1001"
       }
     },
     "prompt-dbcb70464d4d": {
@@ -2866,147 +2872,147 @@ export default {
         "path": "src/types/agent.ts"
       }
     },
-    "model-13928364de1c": {
+    "model-4bbc9d3b7024": {
       "name": "model",
       "type": "LanguageModel",
       "optional": false,
       "description": "The language model to use.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4353,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4201,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4353"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4201"
       }
     },
-    "toolChoice-f6a9fedbe1b4": {
+    "toolChoice-f0e94121fba9": {
       "name": "toolChoice",
       "type": "ToolChoice<ToolSet> | undefined",
       "optional": true,
       "description": "The tool choice strategy. Default: 'auto'.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4357,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4205,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4357"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4205"
       }
     },
-    "telemetry-76723a22b41f": {
+    "telemetry-d02c55cd2040": {
       "name": "telemetry",
       "type": "TelemetryOptions<Record<string, unknown>, NoInfer<ToolSet>> | undefined",
       "optional": true,
       "description": "Optional telemetry configuration.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4368,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4216,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4368"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4216"
       }
     },
-    "experimental_sandbox-bd7685f3dca4": {
+    "experimental_sandbox-bab48c510ecb": {
       "name": "experimental_sandbox",
       "type": "SandboxSession | undefined",
       "optional": true,
       "description": "The sandbox environment that is passed through to tool execution.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4384,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4232,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4384"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4232"
       }
     },
-    "activeTools-7a4674c83084": {
+    "activeTools-6af60f0e89a4": {
       "name": "activeTools",
       "type": "ActiveTools<NoInfer<ToolSet>>",
       "optional": true,
       "description": "Limits the tools that are available for the model to call without\nchanging the tool call and result types in the result.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4400,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4248,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4400"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4248"
       }
     },
-    "toolOrder-e46202be091c": {
+    "toolOrder-3b8436aae603": {
       "name": "toolOrder",
       "type": "ToolOrder<NoInfer<ToolSet>>",
       "optional": true,
       "description": "Controls the order in which tools are sent to the provider.\n\nThe list can be partial. Tools not listed in `toolOrder` are sent after\nthe listed tools, sorted alphabetically. This can improve provider-side\ncaching by keeping tool definitions in a stable order.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4408,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4256,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4408"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4256"
       }
     },
-    "toolCallConcurrency-769ff7ccf7bf": {
+    "toolCallConcurrency-ce44ce028309": {
       "name": "toolCallConcurrency",
       "type": "number | undefined",
       "optional": true,
       "description": "Maximum number of tool calls that may execute concurrently within a step.\n\nSet to `1` to execute tool calls sequentially in the order they were\ngenerated. By default, all tool calls execute concurrently.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4415,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4263,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4415"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4263"
       }
     },
-    "experimental_toolCallers-8a752bb63e36": {
+    "experimental_toolCallers-ccde05be1d4a": {
       "name": "experimental_toolCallers",
       "type": "Experimental_ToolCallers<NoInfer<ToolSet>> | undefined",
       "optional": true,
       "description": "Configures which caller tools may invoke each tool.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4429,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4277,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4429"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4277"
       }
     },
-    "experimental_toolApprovalSecret-5573519278c4": {
+    "experimental_toolApprovalSecret-406ae5224a7b": {
       "name": "experimental_toolApprovalSecret",
       "type": "string | Uint8Array<ArrayBufferLike> | undefined",
       "optional": true,
       "description": "Secret for HMAC-signing tool approval requests. When set, the server\nsigns approval requests at issuance and verifies the signature when\nthe approval is replayed, preventing client-forged approvals.\nApproval requests for automatically denied tool calls are not signed.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4436,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4284,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4436"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4284"
       }
     },
-    "include-74de729ed750": {
+    "include-99e2c04f3e03": {
       "name": "include",
       "type": "StreamTextInclude | undefined",
       "optional": true,
       "description": "Settings for controlling what data is included in step results.\nDisabling inclusion can help reduce memory usage when processing\nlarge payloads like images.\n\nBy default, request bodies and request messages are excluded.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4634,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4482,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4634"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4482"
       }
     },
-    "streamRetries-ca6a5025c0f4": {
+    "streamRetries-4e01b6c3fe79": {
       "name": "streamRetries",
       "type": "number | undefined",
       "optional": true,
@@ -3018,11 +3024,11 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4522,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4370,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4522"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4370"
       }
     },
     "stopWhen-fb42ba28c06a": {
@@ -3178,7 +3184,7 @@ export default {
         "path": "src/types/agent.ts"
       }
     },
-    "stopWhen-a9b64708c252": {
+    "stopWhen-145134f3c704": {
       "name": "stopWhen",
       "type": "Arrayable<StopCondition<NoInfer<ToolSet>, Record<string, unknown>>>",
       "optional": true,
@@ -3190,263 +3196,263 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4364,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4212,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4364"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4212"
       }
     },
-    "toolApproval-665a216dd014": {
+    "toolApproval-7d5976e33a18": {
       "name": "toolApproval",
       "type": "ToolApprovalConfiguration<ToolSet, Record<string, unknown>> | undefined",
       "optional": true,
       "description": "Optional tool approval configuration.\n\nThis configuration takes precedence over tool-defined approval settings.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4425,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4273,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4425"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4273"
       }
     },
-    "experimental_download-393316c82a64": {
+    "experimental_download-525e516ee536": {
       "name": "experimental_download",
       "type": "DownloadFunction | undefined",
       "optional": true,
       "description": "Custom download function to use for URLs in the prompt and for\ngenerated file URLs returned by the model.\n\nBy default, prompt files are downloaded if the model does not support\nthe URL for the given media type. Generated file URLs are always\ndownloaded; returning `null` for them is an error.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4480,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4328,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4480"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4328"
       }
     },
-    "repairToolCall-4ef13c129648": {
+    "repairToolCall-a9209f6cf014": {
       "name": "repairToolCall",
       "type": "ToolCallRepairFunction<ToolSet> | undefined",
       "optional": true,
       "description": "A function that attempts to repair a tool call that failed to parse.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4452,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4300,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4452"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4300"
       }
     },
-    "experimental_refineToolInput-52f1527d50cb": {
+    "experimental_refineToolInput-29166dc6592f": {
       "name": "experimental_refineToolInput",
       "type": "ToolInputRefinement<NoInfer<ToolSet>> | undefined",
       "optional": true,
       "description": "Optional mapping of tool names to functions that refine parsed tool inputs.\n\nThe refined input must have the same type shape as the tool input. Refined\ninputs are used for tool execution, stream parts, callbacks, and telemetry.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4465,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4313,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4465"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4313"
       }
     },
-    "onStart-42f1d1a13de4": {
+    "onStart-5eb782d7299c": {
       "name": "onStart",
       "type": "GenerateTextOnStartCallback<NoInfer<ToolSet>, NoInfer<Record<string, unknown>>, NoInfer<AIOutput>> | undefined",
       "optional": true,
       "description": "Callback that is called when the streamText operation begins,\nbefore any LLM calls are made.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4565,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4413,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4565"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4413"
       }
     },
-    "onStepStart-067e2bce6aa3": {
+    "onStepStart-43e5e888e833": {
       "name": "onStepStart",
       "type": "GenerateTextOnStepStartCallback<NoInfer<ToolSet>, NoInfer<Record<string, unknown>>, NoInfer<AIOutput>> | undefined",
       "optional": true,
       "description": "Callback that is called when a step (LLM call) begins,\nbefore the provider is called.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4577,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4425,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4577"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4425"
       }
     },
-    "onLanguageModelCallStart-dece0ed4d633": {
+    "onLanguageModelCallStart-000ffe8e3a4d": {
       "name": "onLanguageModelCallStart",
       "type": "OnLanguageModelCallStartCallback | undefined",
       "optional": true,
       "description": "Callback that is called immediately before the provider model call begins.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4588,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4436,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4588"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4436"
       }
     },
-    "onLanguageModelCallEnd-411f0968c4d3": {
+    "onLanguageModelCallEnd-73c7d4a04150": {
       "name": "onLanguageModelCallEnd",
       "type": "OnLanguageModelCallEndCallback<NoInfer<ToolSet>> | undefined",
       "optional": true,
       "description": "Callback that is called after the model response has been normalized and parsed,\nbut before any client-side tool execution begins.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4599,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4447,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4599"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4447"
       }
     },
-    "onToolExecutionStart-4db0a212fd81": {
+    "onToolExecutionStart-c11e0ee4534d": {
       "name": "onToolExecutionStart",
       "type": "OnToolExecutionStartCallback<NoInfer<ToolSet>> | undefined",
       "optional": true,
       "description": "Callback that is called right before a tool's execute function runs.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4610,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4458,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4610"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4458"
       }
     },
-    "onToolExecutionEnd-7870e85a04eb": {
+    "onToolExecutionEnd-3d11c9a569c9": {
       "name": "onToolExecutionEnd",
       "type": "OnToolExecutionEndCallback<NoInfer<ToolSet>> | undefined",
       "optional": true,
       "description": "Callback that is called right after a tool's execute function completes (or errors).",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4620,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4468,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4620"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4468"
       }
     },
-    "onStepEnd-ba0cc25c5ad8": {
+    "onStepEnd-0614cfec6ae0": {
       "name": "onStepEnd",
       "type": "GenerateTextOnStepEndCallback<NoInfer<ToolSet>, NoInfer<Record<string, unknown>>> | undefined",
       "optional": true,
       "description": "Callback that is called when each step (LLM call) ends, including intermediate steps.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4543,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4391,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4543"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4391"
       }
     },
-    "onStepError-4c8aed2d1926": {
+    "onStepError-e0d5d9a1dcbf": {
       "name": "onStepError",
       "type": "GenerateTextOnStepErrorCallback<NoInfer<ToolSet>, NoInfer<Record<string, unknown>>, NoInfer<AIOutput>> | undefined",
       "optional": true,
       "description": "Callback that is called when a step that started fails before it\nproduces a step result. `onStepEnd` is not called for such a step.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4548,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4396,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4548"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4396"
       }
     },
-    "onWarning-191f1b180e1d": {
+    "onWarning-fea7aa7d70f2": {
       "name": "onWarning",
       "type": "LogWarningsFunction | undefined",
       "optional": true,
       "description": "Callback that receives the warnings of the call, e.g. unsupported\nsettings or deprecated prompt parts. When it is set, the warnings are\nnot sent to the global warning logger (`AI_SDK_LOG_WARNINGS`).",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4554,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4402,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4554"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4402"
       }
     },
-    "onEnd-c8c7c2a69e22": {
+    "onEnd-7597088a197c": {
       "name": "onEnd",
       "type": "StreamTextOnEndCallback<NoInfer<ToolSet>, NoInfer<Record<string, unknown>>, NoInfer<AIOutput>> | undefined",
       "optional": true,
       "description": "Callback that is called when the LLM response and all request tool executions\n(for tools that have an `execute` function) are finished.\n\nThe usage is the combined usage of all steps.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4529,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4377,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4529"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4377"
       }
     },
-    "experimental_transform-b422736429cc": {
+    "experimental_transform-662e1739faba": {
       "name": "experimental_transform",
       "type": "Arrayable<StreamTextTransform<ToolSet>>",
       "optional": true,
       "description": "Optional stream transformations.\nThey are applied in the order they are provided.\nThe stream transformations must maintain the stream structure for streamText to work correctly.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4471,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4319,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4471"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4319"
       }
     },
-    "onChunk-480ac277c91c": {
+    "onChunk-3c49e043af44": {
       "name": "onChunk",
       "type": "StreamTextOnChunkCallback<ToolSet> | undefined",
       "optional": true,
       "description": "Callback that is called for each chunk of the stream.\nThe stream processing will pause until the callback promise is resolved.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4494,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4342,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4494"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4342"
       }
     },
-    "onError-a7cf8c7fafff": {
+    "onError-10b2a357e9ef": {
       "name": "onError",
       "type": "StreamTextOnErrorCallback | StreamTextOnErrorRetryCallback | StreamTextOnErrorHandler | undefined",
       "optional": true,
       "description": "Callback that is invoked when an error occurs during streaming.\nYou can use it to log errors.\nReturn `{ retry: true }` to retry the current model step after a provider\nerror is received from the response stream when `streamRetries` is\nexplicitly configured.\nThe stream processing will pause until the callback promise is resolved.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4503,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4351,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4503"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4351"
       }
     },
-    "onAbort-cdaba3ea32c8": {
+    "onAbort-d83819de7fd6": {
       "name": "onAbort",
       "type": "StreamTextOnAbortCallback<NoInfer<ToolSet>, NoInfer<Record<string, unknown>>> | undefined",
       "optional": true,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4539,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4387,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4539"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4387"
       }
     },
     "direct-92236f2a65ad": {
@@ -3470,172 +3476,172 @@ export default {
       "description": "",
       "tags": []
     },
-    "runtimeContext-8a3992767dfe": {
+    "runtimeContext-781087639fb6": {
       "name": "runtimeContext",
       "type": "Record<string, unknown> | undefined",
       "optional": true,
       "description": "User-defined runtime context. Treat runtime context as immutable.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 9387,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2524,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L9387"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2524"
       }
     },
-    "providerOptions-29e64ad26a6f": {
+    "providerOptions-2d16db7426c3": {
       "name": "providerOptions",
-      "type": "SharedV4ProviderOptions | undefined",
+      "type": "ModelProviderOptionsInput<DecisionModel, never> | undefined",
       "optional": true,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 9383,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2520,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L9383"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2520"
       }
     },
-    "maxOutputTokens-498165f4e1a0": {
+    "maxOutputTokens-4b361df78022": {
       "name": "maxOutputTokens",
       "type": "number | undefined",
       "optional": true,
       "description": "Maximum output tokens for supported models. Must be an integer >= 1.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 9371,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2508,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L9371"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2508"
       }
     },
-    "reasoning-27d347c98943": {
+    "reasoning-cb1845db8571": {
       "name": "reasoning",
       "type": "\"provider-default\" | \"none\" | \"minimal\" | \"low\" | \"medium\" | \"high\" | \"xhigh\" | \"max\" | undefined",
       "optional": true,
       "description": "Reasoning effort for supported models. Language-model adapters default to none.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 9373,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2510,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L9373"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2510"
       }
     },
-    "maxRetries-3fefe762577b": {
+    "maxRetries-29536e662600": {
       "name": "maxRetries",
       "type": "number | undefined",
       "optional": true,
       "description": "Maximum retries for transient provider failures. Defaults to 2.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 9375,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2512,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L9375"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2512"
       }
     },
-    "headers-a3d764ab0c98": {
+    "headers-53df263d88c5": {
       "name": "headers",
       "type": "Record<string, string> | undefined",
       "optional": true,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 9382,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2519,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L9382"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2519"
       }
     },
-    "model-b7ad5611d42d": {
+    "model-4291eb0cadce": {
       "name": "model",
       "type": "(DecisionModel | undefined) & DecisionModel",
       "optional": false,
       "description": "A decision model instance or an ID resolved by the configured default provider.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 9367,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2504,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L9367"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2504"
       }
     },
-    "telemetry-4c63aa57ec78": {
+    "telemetry-f33aa7f74a1d": {
       "name": "telemetry",
-      "type": "TelemetryOptions<Record<string, unknown>, ToolSet> | undefined",
+      "type": "TelemetryOptions<Record<string, unknown>> | undefined",
       "optional": true,
       "description": "Optional telemetry configuration.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 9385,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2522,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L9385"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2522"
       }
     },
-    "experimental_download-f84372d2c444": {
+    "experimental_download-d875cad0f4b5": {
       "name": "experimental_download",
       "type": "DownloadFunction | undefined",
       "optional": true,
       "description": "Download function required for URL-backed file state. Use createDownload({ fetch })\nwith a DNS-protected transport for untrusted URLs. The model's fetch is not used.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 9381,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2518,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L9381"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2518"
       }
     },
-    "onStart-6da1bb86471a": {
+    "onStart-50bbc4a76f10": {
       "name": "onStart",
       "type": "Callback<DecideStartEvent<Record<string, unknown>>> | undefined",
       "optional": true,
       "description": "Called when the decide operation begins.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 9389,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2526,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L9389"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2526"
       }
     },
-    "onEnd-0f1f14485409": {
+    "onEnd-9a8a00d83003": {
       "name": "onEnd",
       "type": "Callback<DecideEndEvent<Record<string, unknown>>> | undefined",
       "optional": true,
       "description": "Called when the decide operation completes.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 9391,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2528,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L9391"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2528"
       }
     },
-    "questions-d277213afc57": {
+    "questions-bd193bcabfdd": {
       "name": "questions",
       "type": "Record<string, DecisionModelV4Question>",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 9369,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2506,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L9369"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2506"
       }
     },
     "state-c4ae0af1c70d": {
@@ -3685,32 +3691,32 @@ export default {
         "path": "src/types/component.ts"
       }
     },
-    "abortSignal-3a1691fafbe4": {
+    "abortSignal-2cd2b742b92d": {
       "name": "abortSignal",
       "type": "AbortSignal | undefined",
       "optional": true,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 9376,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2513,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L9376"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2513"
       }
     },
-    "model-63f39539b350": {
+    "model-6877050ce8b2": {
       "name": "model",
       "type": "DecisionModel",
       "optional": false,
       "description": "A decision model instance or an ID resolved by the configured default provider.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 9367,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2504,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L9367"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2504"
       }
     },
     "state-bfcea6440ecc": {
@@ -3744,35 +3750,35 @@ export default {
       "description": "",
       "tags": []
     },
-    "runtimeContext-d4297944fc22": {
+    "runtimeContext-4753da0a35ed": {
       "name": "runtimeContext",
       "type": "Record<string, unknown> | undefined",
       "optional": true,
       "description": "User-defined runtime context. Treat runtime context as immutable.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8834,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2056,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8834"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2056"
       }
     },
-    "providerOptions-0bb12806283e": {
+    "providerOptions-3bcaee8699d5": {
       "name": "providerOptions",
-      "type": "SharedV4ProviderOptions | undefined",
+      "type": "ModelProviderOptionsInput<EmbeddingModel, never> | undefined",
       "optional": true,
       "description": "Additional provider-specific options. They are passed through\nto the provider from the AI SDK and enable provider-specific\nfunctionality that can be fully encapsulated in the provider.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8840,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2062,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8840"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2062"
       }
     },
-    "maxRetries-1be77b6e9667": {
+    "maxRetries-c4c29d9ff715": {
       "name": "maxRetries",
       "type": "number | undefined",
       "optional": true,
@@ -3784,58 +3790,58 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8811,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2033,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8811"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2033"
       }
     },
-    "headers-f9a6d9652a0a": {
+    "headers-738a883c8686": {
       "name": "headers",
       "type": "Record<string, string> | undefined",
       "optional": true,
       "description": "Additional headers to include in the request.\nOnly applicable for HTTP-based providers.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8820,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2042,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8820"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2042"
       }
     },
-    "model-6ce7e7fa24a7": {
+    "model-7e5c834a21ef": {
       "name": "model",
       "type": "string | EmbeddingModelV4 | EmbeddingModelV3 | EmbeddingModelV2<string> | (string & EmbeddingModelV4) | (string & EmbeddingModelV3) | (string & EmbeddingModelV2<string>) | (EmbeddingModelV4 & string) | (EmbeddingModelV3 & string) | (EmbeddingModelV2<string> & string)",
       "optional": false,
       "description": "The embedding model to use.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8795,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2017,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8795"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2017"
       }
     },
-    "telemetry-782f21ecc894": {
+    "telemetry-1ac8048037fe": {
       "name": "telemetry",
-      "type": "TelemetryOptions<Record<string, unknown>, ToolSet> | undefined",
+      "type": "TelemetryOptions<Record<string, unknown>> | undefined",
       "optional": true,
       "description": "Optional telemetry configuration.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8824,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2046,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8824"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2046"
       }
     },
-    "experimental_telemetry-6118399298d7": {
+    "experimental_telemetry-6f3d7f04175d": {
       "name": "experimental_telemetry",
-      "type": "TelemetryOptions<Record<string, unknown>, ToolSet> | undefined",
+      "type": "TelemetryOptions<Record<string, unknown>> | undefined",
       "optional": true,
       "description": "Optional telemetry configuration.",
       "tags": [
@@ -3845,28 +3851,28 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8830,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2052,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8830"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2052"
       }
     },
-    "onStart-59e1fe0d9bb3": {
+    "onStart-7a8f614c88a9": {
       "name": "onStart",
       "type": "Callback<EmbedStartEvent<Record<string, unknown>>> | undefined",
       "optional": true,
       "description": "Callback that is called when the embedMany operation begins,\nbefore the embedding model is called.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8852,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2074,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8852"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2074"
       }
     },
-    "experimental_onStart-409901f14373": {
+    "experimental_onStart-7f5ee90e13cd": {
       "name": "experimental_onStart",
       "type": "Callback<EmbedStartEvent<Record<string, unknown>>> | undefined",
       "optional": true,
@@ -3878,42 +3884,42 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8859,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2081,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8859"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2081"
       }
     },
-    "onEnd-8a2f9fb05c9a": {
+    "onEnd-9715dfa915cb": {
       "name": "onEnd",
       "type": "Callback<EmbedEndEvent<Record<string, unknown>>> | undefined",
       "optional": true,
       "description": "Callback that is called when the embedMany operation completes,\nafter all embedding model calls return.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8864,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2086,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8864"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2086"
       }
     },
-    "dimensions-a7263b5ea914": {
+    "dimensions-36d49174804b": {
       "name": "dimensions",
       "type": "number | undefined",
       "optional": true,
       "description": "The requested number of dimensions for the output embeddings.\nMust be a positive integer. Support and allowed values depend on the model\nand provider implementation.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8805,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2027,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8805"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2027"
       }
     },
-    "maxParallelCalls-63a7ab93a66d": {
+    "maxParallelCalls-0e49d3ae5ac5": {
       "name": "maxParallelCalls",
       "type": "number | undefined",
       "optional": true,
@@ -3925,14 +3931,14 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8847,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2069,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8847"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2069"
       }
     },
-    "experimental_onEnd-6a0e5dc8aa36": {
+    "experimental_onEnd-c22751a13840": {
       "name": "experimental_onEnd",
       "type": "Callback<EmbedEndEvent<Record<string, unknown>>> | undefined",
       "optional": true,
@@ -3944,11 +3950,11 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8871,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2093,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8871"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2093"
       }
     },
     "input-c07766aea5e2": {
@@ -3958,32 +3964,32 @@ export default {
       "description": "",
       "tags": []
     },
-    "abortSignal-6f1530bb4f0a": {
+    "abortSignal-8e6399320f2f": {
       "name": "abortSignal",
       "type": "AbortSignal | undefined",
       "optional": true,
       "description": "Abort signal.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8815,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2037,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8815"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2037"
       }
     },
-    "model-2ee72b6f6776": {
+    "model-11d7abbbc0de": {
       "name": "model",
       "type": "EmbeddingModel",
       "optional": false,
       "description": "The embedding model to use.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8795,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2017,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8795"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2017"
       }
     },
     "input-e64b1f0d0d21": {
@@ -4010,35 +4016,35 @@ export default {
       "description": "",
       "tags": []
     },
-    "runtimeContext-fbc34eb108be": {
+    "runtimeContext-9e5b9e7e8453": {
       "name": "runtimeContext",
       "type": "Record<string, unknown> | undefined",
       "optional": true,
       "description": "User-defined runtime context. Treat runtime context as immutable.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11482,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4889,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11482"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4889"
       }
     },
-    "providerOptions-bacef9bb6be2": {
+    "providerOptions-40b48f409805": {
       "name": "providerOptions",
-      "type": "SharedV4ProviderOptions | undefined",
+      "type": "ModelProviderOptionsInput<RerankingModel, never> | undefined",
       "optional": true,
       "description": "Additional provider-specific options. They are passed through\nto the provider from the AI SDK and enable provider-specific\nfunctionality that can be fully encapsulated in the provider.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11488,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4895,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11488"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4895"
       }
     },
-    "maxRetries-1030d178c8ef": {
+    "maxRetries-3b571ce46812": {
       "name": "maxRetries",
       "type": "number | undefined",
       "optional": true,
@@ -4050,58 +4056,58 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11459,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4866,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11459"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4866"
       }
     },
-    "headers-5dcd71a1709f": {
+    "headers-ff841b8e8ac1": {
       "name": "headers",
       "type": "Record<string, string> | undefined",
       "optional": true,
       "description": "Additional headers to include in the request.\nOnly applicable for HTTP-based providers.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11468,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4875,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11468"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4875"
       }
     },
-    "model-c3cf2da0831a": {
+    "model-5ded89f28a62": {
       "name": "model",
       "type": "string | RerankingModelV4 | RerankingModelV3 | (string & RerankingModelV4) | (string & RerankingModelV3) | (RerankingModelV4 & string) | (RerankingModelV3 & string)",
       "optional": false,
       "description": "The reranking model to use.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11441,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4848,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11441"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4848"
       }
     },
-    "telemetry-9d80befce824": {
+    "telemetry-daec4c8205c2": {
       "name": "telemetry",
-      "type": "TelemetryOptions<Record<string, unknown>, ToolSet> | undefined",
+      "type": "TelemetryOptions<Record<string, unknown>> | undefined",
       "optional": true,
       "description": "Optional telemetry configuration.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11472,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4879,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11472"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4879"
       }
     },
-    "experimental_telemetry-e56a04459ef3": {
+    "experimental_telemetry-729c9eb96185": {
       "name": "experimental_telemetry",
-      "type": "TelemetryOptions<Record<string, unknown>, ToolSet> | undefined",
+      "type": "TelemetryOptions<Record<string, unknown>> | undefined",
       "optional": true,
       "description": "Optional telemetry configuration.",
       "tags": [
@@ -4111,28 +4117,28 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11478,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4885,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11478"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4885"
       }
     },
-    "onStart-8f853f83ded6": {
+    "onStart-dfac964798ed": {
       "name": "onStart",
       "type": "Callback<RerankStartEvent<Record<string, unknown>>> | undefined",
       "optional": true,
       "description": "Callback that is called when the rerank operation begins,\nbefore the reranking model is called.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11493,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4900,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11493"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4900"
       }
     },
-    "experimental_onStart-cbc7a2641424": {
+    "experimental_onStart-d46e2581112c": {
       "name": "experimental_onStart",
       "type": "Callback<RerankStartEvent<Record<string, unknown>>> | undefined",
       "optional": true,
@@ -4144,28 +4150,28 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11500,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4907,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11500"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4907"
       }
     },
-    "onEnd-87a30dcfc57c": {
+    "onEnd-7502bf6ecc64": {
       "name": "onEnd",
       "type": "Callback<RerankEndEvent<Record<string, unknown>>> | undefined",
       "optional": true,
       "description": "Callback that is called when the rerank operation completes,\nafter the reranking model returns.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11505,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4912,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11505"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4912"
       }
     },
-    "experimental_onEnd-3c1307881f56": {
+    "experimental_onEnd-8bc5e45636b9": {
       "name": "experimental_onEnd",
       "type": "Callback<RerankEndEvent<Record<string, unknown>>> | undefined",
       "optional": true,
@@ -4177,11 +4183,11 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11512,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4919,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11512"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4919"
       }
     },
     "documents-980ba76c52c7": {
@@ -4194,18 +4200,18 @@ export default {
         "path": "src/factories/Reranker.ts"
       }
     },
-    "topN-b63f89c590b9": {
+    "topN-51852fb8f41d": {
       "name": "topN",
       "type": "number | undefined",
       "optional": true,
       "description": "Number of top documents to return.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11453,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4860,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11453"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4860"
       }
     },
     "query-bf57c694fea9": {
@@ -4215,46 +4221,46 @@ export default {
       "description": "",
       "tags": []
     },
-    "abortSignal-73bfcea75c49": {
+    "abortSignal-30ba52375a1b": {
       "name": "abortSignal",
       "type": "AbortSignal | undefined",
       "optional": true,
       "description": "Abort signal.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11463,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4870,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11463"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4870"
       }
     },
-    "model-b9a9ad1e277f": {
+    "model-2101bf67e1ac": {
       "name": "model",
       "type": "RerankingModel",
       "optional": false,
       "description": "The reranking model to use.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11441,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4848,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11441"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4848"
       }
     },
-    "query-71c9c0183347": {
+    "query-107b499da517": {
       "name": "query",
       "type": "string",
       "optional": false,
       "description": "The query to rerank the documents against.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11449,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4856,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11449"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4856"
       }
     },
     "documents-78507446282c": {
@@ -4274,35 +4280,35 @@ export default {
       "description": "",
       "tags": []
     },
-    "providerOptions-5fcc54204c7d": {
+    "providerOptions-dc1461104121": {
       "name": "providerOptions",
-      "type": "SharedV4ProviderOptions | undefined",
+      "type": "ModelProviderOptionsInput<ImageModel, ModelProviderOptionsInput<any, any>> | undefined",
       "optional": true,
       "description": "Additional provider-specific options that are passed through to the provider\nas body parameters.\n\nThe outer record is keyed by the provider name, and the inner\nrecord is keyed by the provider-specific metadata key.\n```ts\n{\n\"openai\": {\n\"style\": \"vivid\"\n}\n}\n```",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8280,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1514,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8280"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1514"
       }
     },
-    "seed-f61917bfc1e4": {
+    "seed-c1fe69b3791d": {
       "name": "seed",
       "type": "number | undefined",
       "optional": true,
       "description": "Seed for the image generation. If not provided, the default seed will be used.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8265,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1499,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8265"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1499"
       }
     },
-    "maxRetries-c66620af033c": {
+    "maxRetries-3d1ba977710e": {
       "name": "maxRetries",
       "type": "number | undefined",
       "optional": true,
@@ -4314,95 +4320,95 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8288,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1522,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8288"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1522"
       }
     },
-    "headers-1770c8ac0413": {
+    "headers-1c7b04d48670": {
       "name": "headers",
       "type": "Record<string, string> | undefined",
       "optional": true,
       "description": "Additional headers to include in the request.\nOnly applicable for HTTP-based providers.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8297,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1531,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8297"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1531"
       }
     },
-    "model-bc27ce67cf0a": {
+    "model-3e5799a3311e": {
       "name": "model",
       "type": "string | ImageModelV4 | ImageModelV3 | ImageModelV2 | (string & ImageModelV4) | (string & ImageModelV3) | (string & ImageModelV2) | (ImageModelV4 & string) | (ImageModelV3 & string) | (ImageModelV2 & string)",
       "optional": false,
       "description": "The image model to use.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8241,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1475,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8241"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1475"
       }
     },
-    "n-71f8e80752c9": {
+    "n-8adc0041e0cf": {
       "name": "n",
       "type": "number | undefined",
       "optional": true,
       "description": "Number of images to generate.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8249,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1483,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8249"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1483"
       }
     },
-    "maxImagesPerCall-07ad01192bf4": {
+    "maxImagesPerCall-b928dc7e4a56": {
       "name": "maxImagesPerCall",
       "type": "number | undefined",
       "optional": true,
       "description": "Maximum number of images to generate in a single API call. If not provided, the model's default will be used.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8253,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1487,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8253"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1487"
       }
     },
-    "size-a1ddd9b66299": {
+    "size-cecdaefc2656": {
       "name": "size",
       "type": "`${number}x${number}` | undefined",
       "optional": true,
       "description": "Size of the images to generate. Must have the format `{width}x{height}`. If not provided, the default size will be used.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8257,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1491,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8257"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1491"
       }
     },
-    "aspectRatio-0e953591963c": {
+    "aspectRatio-25424b0223f1": {
       "name": "aspectRatio",
       "type": "`${number}:${number}` | undefined",
       "optional": true,
       "description": "Aspect ratio of the images to generate. Must have the format `{width}:{height}`. If not provided, the default aspect ratio will be used.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8261,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1495,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8261"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1495"
       }
     },
     "images-d496ebc1147a": {
@@ -4432,32 +4438,32 @@ export default {
       "description": "",
       "tags": []
     },
-    "abortSignal-af0f2d8911dc": {
+    "abortSignal-f4c302e646a3": {
       "name": "abortSignal",
       "type": "AbortSignal | undefined",
       "optional": true,
       "description": "Abort signal.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8292,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1526,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8292"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1526"
       }
     },
-    "model-3c08b406693e": {
+    "model-56eb143810fc": {
       "name": "model",
       "type": "ImageModel",
       "optional": false,
       "description": "The image model to use.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8241,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1475,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8241"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1475"
       }
     },
     "prompt-0f455966bbf9": {
@@ -4491,21 +4497,21 @@ export default {
       "description": "",
       "tags": []
     },
-    "providerOptions-f1407026e059": {
+    "providerOptions-461d4e7290b3": {
       "name": "providerOptions",
-      "type": "SharedV4ProviderOptions | undefined",
+      "type": "ModelProviderOptionsInput<TranscriptionModel, ModelProviderOptionsInput<any, any>> | undefined",
       "optional": true,
       "description": "Additional provider-specific options that are passed through to the provider\nas body parameters.\n\nThe outer record is keyed by the provider name, and the inner\nrecord is keyed by the provider-specific metadata key.\n```ts\n{\n  \"openai\": {\n    \"temperature\": 0\n  }\n}\n```",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11705,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5098,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11705"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5098"
       }
     },
-    "maxRetries-517add5497ce": {
+    "maxRetries-c4ecfc4948b3": {
       "name": "maxRetries",
       "type": "number | undefined",
       "optional": true,
@@ -4517,53 +4523,53 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11720,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5113,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11720"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5113"
       }
     },
-    "headers-7886326ddcda": {
+    "headers-4c8a046aa49c": {
       "name": "headers",
       "type": "Record<string, string> | undefined",
       "optional": true,
       "description": "Additional headers to include in the request.\nOnly applicable for HTTP-based providers.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11729,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5122,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11729"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5122"
       }
     },
-    "model-331c2d5419c7": {
+    "model-22fcb06a9056": {
       "name": "model",
       "type": "string | TranscriptionModelV4 | TranscriptionModelV3 | TranscriptionModelV2 | (string & TranscriptionModelV4) | (string & TranscriptionModelV3) | (string & TranscriptionModelV2) | (TranscriptionModelV4 & string) | (TranscriptionModelV3 & string) | (TranscriptionModelV2 & string)",
       "optional": false,
       "description": "The transcription model to use.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11686,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5079,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11686"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5079"
       }
     },
-    "telemetry-e6a01e9dfd10": {
+    "telemetry-7cd5be0df1cf": {
       "name": "telemetry",
-      "type": "TelemetryOptions<Context, ToolSet> | undefined",
+      "type": "TelemetryOptions | undefined",
       "optional": true,
       "description": "Optional telemetry configuration.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11733,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5126,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11733"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5126"
       }
     },
     "maxPreparedAudioBytes-595959558a15": {
@@ -4586,21 +4592,21 @@ export default {
         "path": "src/audio.ts"
       }
     },
-    "timestampGranularities-f8ab98382618": {
+    "timestampGranularities-1110ac503d8c": {
       "name": "timestampGranularities",
       "type": "TranscriptionModelV4TimestampGranularity[] | undefined",
       "optional": true,
       "description": "Word and segment timings to request.\n\nSupported adapters map this onto the provider's native control when the\nmatching provider option is omitted. An explicit provider option wins.\nSupported adapters warn when they cannot return a requested granularity.\nAn empty array requests no shared timing granularity; provider defaults may vary.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11714,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5107,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11714"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5107"
       }
     },
-    "download-7fc28372c55f": {
+    "download-41ba1d0866c1": {
       "name": "download",
       "type": "((options: { url: URL; abortSignal?: AbortSignal; }) => Promise<{ data: Uint8Array; mediaType: string | undefined; }>) | undefined",
       "optional": true,
@@ -4612,11 +4618,11 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11742,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5135,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11742"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5135"
       }
     },
     "audio-780963a6f848": {
@@ -4626,32 +4632,32 @@ export default {
       "description": "",
       "tags": []
     },
-    "abortSignal-8b753a971039": {
+    "abortSignal-00d7e8cd2ceb": {
       "name": "abortSignal",
       "type": "AbortSignal | undefined",
       "optional": true,
       "description": "Abort signal.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11724,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5117,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11724"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5117"
       }
     },
-    "model-ab2d60d092c3": {
+    "model-ebecca682af8": {
       "name": "model",
       "type": "TranscriptionModel",
       "optional": false,
       "description": "The transcription model to use.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11686,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5079,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11686"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5079"
       }
     },
     "audio-85d865798339": {
@@ -4678,35 +4684,35 @@ export default {
       "description": "",
       "tags": []
     },
-    "providerOptions-0391eeeaef21": {
-      "name": "providerOptions",
-      "type": "SharedV4ProviderOptions | undefined",
-      "optional": true,
-      "description": "Additional provider-specific options that are passed through to the provider\nas body parameters.\n\nThe outer record is keyed by the provider name, and the inner\nrecord is keyed by the provider-specific metadata key.\n```ts\n{\n\"openai\": {}\n}\n```",
-      "tags": [],
-      "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10232,
-        "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10232"
-      }
-    },
-    "language-80fcf25fd716": {
+    "language-5606982ec6e9": {
       "name": "language",
       "type": "string | undefined",
       "optional": true,
       "description": "The language for speech generation. This should be an ISO 639-1 language code (e.g. \"en\", \"es\", \"fr\")\nor \"auto\" for automatic language detection. Provider support varies.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10219,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3310,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10219"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3310"
       }
     },
-    "maxRetries-49b0652defa9": {
+    "providerOptions-eb92529511bb": {
+      "name": "providerOptions",
+      "type": "ModelProviderOptionsInput<SpeechModel, ModelProviderOptionsInput<any, any>> | undefined",
+      "optional": true,
+      "description": "Additional provider-specific options that are passed through to the provider\nas body parameters.\n\nThe outer record is keyed by the provider name, and the inner\nrecord is keyed by the provider-specific metadata key.\n```ts\n{\n\"openai\": {}\n}\n```",
+      "tags": [],
+      "source": {
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3323,
+        "package": "ai",
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3323"
+      }
+    },
+    "maxRetries-42903a116835": {
       "name": "maxRetries",
       "type": "number | undefined",
       "optional": true,
@@ -4718,109 +4724,109 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10238,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3329,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10238"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3329"
       }
     },
-    "headers-06589cfe4fcf": {
+    "headers-ec00317e4646": {
       "name": "headers",
       "type": "Record<string, string> | undefined",
       "optional": true,
       "description": "Additional headers to include in the request.\nOnly applicable for HTTP-based providers.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10247,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3338,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10247"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3338"
       }
     },
-    "instructions-3d37a40068de": {
+    "instructions-4d24d369a4ca": {
       "name": "instructions",
       "type": "string | undefined",
       "optional": true,
       "description": "Instructions for the speech generation e.g. \"Speak in a slow and steady tone\".",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10210,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3301,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10210"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3301"
       }
     },
-    "model-abbda6b55254": {
+    "model-ea125c2c345e": {
       "name": "model",
       "type": "string | SpeechModelV4 | SpeechModelV3 | SpeechModelV2 | (string & SpeechModelV4) | (string & SpeechModelV3) | (string & SpeechModelV2) | (SpeechModelV4 & string) | (SpeechModelV3 & string) | (SpeechModelV2 & string)",
       "optional": false,
       "description": "The speech model to use.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10194,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3285,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10194"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3285"
       }
     },
-    "telemetry-0bd86804edb7": {
+    "telemetry-31b0c1cc1267": {
       "name": "telemetry",
-      "type": "TelemetryOptions<Context, ToolSet> | undefined",
+      "type": "TelemetryOptions | undefined",
       "optional": true,
       "description": "Optional telemetry configuration.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10251,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3342,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10251"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3342"
       }
     },
-    "voice-077d0f0f81a8": {
+    "voice-fd1197d85018": {
       "name": "voice",
       "type": "string | undefined",
       "optional": true,
       "description": "The voice to use for speech generation.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10202,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3293,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10202"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3293"
       }
     },
-    "outputFormat-69479cff1acd": {
+    "outputFormat-bff3834dc2ee": {
       "name": "outputFormat",
       "type": "(string & {}) | \"mp3\" | \"wav\" | undefined",
       "optional": true,
       "description": "The desired output format for the audio e.g. \"mp3\", \"wav\", etc.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10206,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3297,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10206"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3297"
       }
     },
-    "speed-d74265e616d8": {
+    "speed-a27090d6ffb6": {
       "name": "speed",
       "type": "number | undefined",
       "optional": true,
       "description": "The speed of the speech generation.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10214,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3305,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10214"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3305"
       }
     },
     "text-9952b743697d": {
@@ -4830,46 +4836,46 @@ export default {
       "description": "",
       "tags": []
     },
-    "text-3e3b88fecf0f": {
+    "text-4b30fb2ef30d": {
       "name": "text",
       "type": "string",
       "optional": false,
       "description": "The text to convert to speech.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10198,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3289,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10198"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3289"
       }
     },
-    "abortSignal-2a56d4719602": {
+    "abortSignal-eee39b8790f1": {
       "name": "abortSignal",
       "type": "AbortSignal | undefined",
       "optional": true,
       "description": "Abort signal.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10242,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3333,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10242"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3333"
       }
     },
-    "model-1dce7990aa0b": {
+    "model-4e4a531b7251": {
       "name": "model",
       "type": "SpeechModel",
       "optional": false,
       "description": "The speech model to use.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10194,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3285,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10194"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3285"
       }
     },
     "direct-5306f56796f6": {
@@ -4886,102 +4892,102 @@ export default {
       "description": "",
       "tags": []
     },
-    "providerOptions-90a5d6a9f1ee": {
+    "providerOptions-5c2c967ab19a": {
       "name": "providerOptions",
-      "type": "SharedV4ProviderOptions | undefined",
+      "type": "ModelProviderOptionsInput<SpeechTranslationModel, ModelProviderOptionsInput<any, any>> | undefined",
       "optional": true,
       "description": "Additional provider-specific options.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 12066,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5453,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L12066"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5453"
       }
     },
-    "headers-7d47ca76d094": {
+    "headers-63b563e6a060": {
       "name": "headers",
       "type": "Record<string, string> | undefined",
       "optional": true,
       "description": "Additional headers to include in the request, if supported by the provider.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 12074,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5461,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L12074"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5461"
       }
     },
-    "model-4789518cab57": {
+    "model-adf56767fa48": {
       "name": "model",
       "type": "(SpeechTranslationModel | undefined) & SpeechTranslationModel",
       "optional": false,
       "description": "The speech translation model to use.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 12038,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5425,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L12038"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5425"
       }
     },
-    "inputAudioFormat-d8322f89357f": {
+    "inputAudioFormat-6f05e442b109": {
       "name": "inputAudioFormat",
       "type": "SharedV4AudioFormat | undefined",
       "optional": true,
       "description": "The input audio format for the raw audio chunks.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 12046,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5433,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L12046"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5433"
       }
     },
-    "targetLanguage-8f57c47fbc72": {
+    "targetLanguage-79d17ea00c8b": {
       "name": "targetLanguage",
       "type": "string | undefined",
       "optional": true,
       "description": "The language to translate the audio into, as a BCP-47-style language\ntag (e.g. `en`, `es`, `fr-CA`). Supported values are provider-specific\nand validated by the provider.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 12052,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5439,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L12052"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5439"
       }
     },
-    "outputAudioFormat-d539c234392c": {
+    "outputAudioFormat-4333041f8d2c": {
       "name": "outputAudioFormat",
       "type": "SharedV4AudioFormat | undefined",
       "optional": true,
       "description": "The desired audio format for translated audio chunks.\nWhen absent, the provider default output format is used.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 12062,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5449,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L12062"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5449"
       }
     },
-    "sourceLanguage-ebb4e1b916d2": {
+    "sourceLanguage-62b3b5869ab8": {
       "name": "sourceLanguage",
       "type": "string | undefined",
       "optional": true,
       "description": "The language of the source audio, as a BCP-47-style language tag.\nWhen absent, providers auto-detect the source language.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 12057,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5444,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L12057"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5444"
       }
     },
     "audio-c563898406e8": {
@@ -4991,32 +4997,32 @@ export default {
       "description": "",
       "tags": []
     },
-    "abortSignal-c0f42bc55266": {
+    "abortSignal-00ccfdce7ac0": {
       "name": "abortSignal",
       "type": "AbortSignal | undefined",
       "optional": true,
       "description": "Abort signal.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 12070,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5457,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L12070"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5457"
       }
     },
-    "model-246db9799f69": {
+    "model-b97a5992e4ef": {
       "name": "model",
       "type": "SpeechTranslationModel",
       "optional": false,
       "description": "The speech translation model to use.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 12038,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5425,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L12038"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5425"
       }
     },
     "audio-87d9e2ee44af": {
@@ -5029,32 +5035,32 @@ export default {
         "path": "src/factories/Translator.ts"
       }
     },
-    "inputAudioFormat-afb9527b3706": {
+    "inputAudioFormat-53d00fc83b08": {
       "name": "inputAudioFormat",
       "type": "SharedV4AudioFormat",
       "optional": false,
       "description": "The input audio format for the raw audio chunks.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 12046,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5433,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L12046"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5433"
       }
     },
-    "targetLanguage-f0a3ad97c84b": {
+    "targetLanguage-739d3576902d": {
       "name": "targetLanguage",
       "type": "string",
       "optional": false,
       "description": "The language to translate the audio into, as a BCP-47-style language\ntag (e.g. `en`, `es`, `fr-CA`). Supported values are provider-specific\nand validated by the provider.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 12052,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5439,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L12052"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5439"
       }
     },
     "direct-1d822026b786": {
@@ -5071,7 +5077,7 @@ export default {
       "description": "",
       "tags": []
     },
-    "providerOptions-207d34914c15": {
+    "providerOptions-3081d6f7d9bb": {
       "name": "providerOptions",
       "type": "Record<string, unknown> | undefined",
       "optional": true,
@@ -5079,10 +5085,10 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider/dist/index.d.ts",
-        "line": 7739,
+        "line": 7807,
         "package": "@ai-sdk/provider",
-        "version": "4.0.39",
-        "url": "https://unpkg.com/@ai-sdk/provider@4.0.39/dist/index.d.ts#L7739"
+        "version": "4.0.43",
+        "url": "https://unpkg.com/@ai-sdk/provider@4.0.43/dist/index.d.ts#L7807"
       }
     },
     "model-c2646b18c643": {
@@ -5095,7 +5101,7 @@ export default {
         "path": "src/factories/VoiceAgentBackend.ts"
       }
     },
-    "inputAudioFormat-9303f715c7b4": {
+    "inputAudioFormat-2d80182f3512": {
       "name": "inputAudioFormat",
       "type": "SharedV4AudioFormat | undefined",
       "optional": true,
@@ -5103,13 +5109,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider/dist/index.d.ts",
-        "line": 7657,
+        "line": 7725,
         "package": "@ai-sdk/provider",
-        "version": "4.0.39",
-        "url": "https://unpkg.com/@ai-sdk/provider@4.0.39/dist/index.d.ts#L7657"
+        "version": "4.0.43",
+        "url": "https://unpkg.com/@ai-sdk/provider@4.0.43/dist/index.d.ts#L7725"
       }
     },
-    "voice-a1f8a990e4c3": {
+    "voice-9543d49e32a2": {
       "name": "voice",
       "type": "string | undefined",
       "optional": true,
@@ -5117,13 +5123,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider/dist/index.d.ts",
-        "line": 7649,
+        "line": 7717,
         "package": "@ai-sdk/provider",
-        "version": "4.0.39",
-        "url": "https://unpkg.com/@ai-sdk/provider@4.0.39/dist/index.d.ts#L7649"
+        "version": "4.0.43",
+        "url": "https://unpkg.com/@ai-sdk/provider@4.0.43/dist/index.d.ts#L7717"
       }
     },
-    "outputModalities-c669f792f5d9": {
+    "outputModalities-52cf533ff0dd": {
       "name": "outputModalities",
       "type": "(\"text\" | \"audio\")[] | undefined",
       "optional": true,
@@ -5131,13 +5137,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider/dist/index.d.ts",
-        "line": 7653,
+        "line": 7721,
         "package": "@ai-sdk/provider",
-        "version": "4.0.39",
-        "url": "https://unpkg.com/@ai-sdk/provider@4.0.39/dist/index.d.ts#L7653"
+        "version": "4.0.43",
+        "url": "https://unpkg.com/@ai-sdk/provider@4.0.43/dist/index.d.ts#L7721"
       }
     },
-    "inputAudioTranscription-b199469fe309": {
+    "inputAudioTranscription-55ebed9cdd29": {
       "name": "inputAudioTranscription",
       "type": "{ model?: string; language?: string; prompt?: string; } | undefined",
       "optional": true,
@@ -5145,13 +5151,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider/dist/index.d.ts",
-        "line": 7665,
+        "line": 7733,
         "package": "@ai-sdk/provider",
-        "version": "4.0.39",
-        "url": "https://unpkg.com/@ai-sdk/provider@4.0.39/dist/index.d.ts#L7665"
+        "version": "4.0.43",
+        "url": "https://unpkg.com/@ai-sdk/provider@4.0.43/dist/index.d.ts#L7733"
       }
     },
-    "outputAudioTranscription-3df77a6d2390": {
+    "outputAudioTranscription-215e573f3c5d": {
       "name": "outputAudioTranscription",
       "type": "{ model?: string; language?: string; prompt?: string; } | undefined",
       "optional": true,
@@ -5159,13 +5165,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider/dist/index.d.ts",
-        "line": 7687,
+        "line": 7755,
         "package": "@ai-sdk/provider",
-        "version": "4.0.39",
-        "url": "https://unpkg.com/@ai-sdk/provider@4.0.39/dist/index.d.ts#L7687"
+        "version": "4.0.43",
+        "url": "https://unpkg.com/@ai-sdk/provider@4.0.43/dist/index.d.ts#L7755"
       }
     },
-    "outputAudioFormat-40273b9f1c57": {
+    "outputAudioFormat-75ad1c3a89cc": {
       "name": "outputAudioFormat",
       "type": "SharedV4AudioFormat | undefined",
       "optional": true,
@@ -5173,13 +5179,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider/dist/index.d.ts",
-        "line": 7704,
+        "line": 7772,
         "package": "@ai-sdk/provider",
-        "version": "4.0.39",
-        "url": "https://unpkg.com/@ai-sdk/provider@4.0.39/dist/index.d.ts#L7704"
+        "version": "4.0.43",
+        "url": "https://unpkg.com/@ai-sdk/provider@4.0.43/dist/index.d.ts#L7772"
       }
     },
-    "turnDetection-a9c515125296": {
+    "turnDetection-88c2465d244b": {
       "name": "turnDetection",
       "type": "{ type: \"server-vad\" | \"semantic-vad\" | \"disabled\"; threshold?: number; silenceDurationMs?: number; prefixPaddingMs?: number; } | null | undefined",
       "optional": true,
@@ -5187,13 +5193,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider/dist/index.d.ts",
-        "line": 7709,
+        "line": 7777,
         "package": "@ai-sdk/provider",
-        "version": "4.0.39",
-        "url": "https://unpkg.com/@ai-sdk/provider@4.0.39/dist/index.d.ts#L7709"
+        "version": "4.0.43",
+        "url": "https://unpkg.com/@ai-sdk/provider@4.0.43/dist/index.d.ts#L7777"
       }
     },
-    "expiresAfterSeconds-7125d4863dda": {
+    "expiresAfterSeconds-aba3bba0b06f": {
       "name": "expiresAfterSeconds",
       "type": "number | undefined",
       "optional": true,
@@ -5201,10 +5207,10 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider/dist/index.d.ts",
-        "line": 7751,
+        "line": 7819,
         "package": "@ai-sdk/provider",
-        "version": "4.0.39",
-        "url": "https://unpkg.com/@ai-sdk/provider@4.0.39/dist/index.d.ts#L7751"
+        "version": "4.0.43",
+        "url": "https://unpkg.com/@ai-sdk/provider@4.0.43/dist/index.d.ts#L7819"
       }
     },
     "instructions-cda74c669be0": {
@@ -5214,7 +5220,7 @@ export default {
       "description": "",
       "tags": []
     },
-    "instructions-0c459c58ac82": {
+    "instructions-d13c7f6407d0": {
       "name": "instructions",
       "type": "string | undefined",
       "optional": true,
@@ -5222,13 +5228,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider/dist/index.d.ts",
-        "line": 7645,
+        "line": 7713,
         "package": "@ai-sdk/provider",
-        "version": "4.0.39",
-        "url": "https://unpkg.com/@ai-sdk/provider@4.0.39/dist/index.d.ts#L7645"
+        "version": "4.0.43",
+        "url": "https://unpkg.com/@ai-sdk/provider@4.0.43/dist/index.d.ts#L7713"
       }
     },
-    "onInputAvailable-2fcbe53a40cf": {
+    "onInputAvailable-73376ae3e275": {
       "name": "onInputAvailable",
       "type": "((options: { input: Record<string, unknown>; } & ToolExecutionOptions<unknown>) => void | PromiseLike<void>) | undefined",
       "optional": true,
@@ -5236,13 +5242,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider-utils/dist/index.d.ts",
-        "line": 2398,
+        "line": 2335,
         "package": "@ai-sdk/provider-utils",
-        "version": "5.0.85",
-        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.85/dist/index.d.ts#L2398"
+        "version": "5.0.99",
+        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.99/dist/index.d.ts#L2335"
       }
     },
-    "onInputStart-6db43b699e4e": {
+    "onInputStart-0cc83235457b": {
       "name": "onInputStart",
       "type": "((options: ToolExecutionOptions<unknown>) => void | PromiseLike<void>) | undefined",
       "optional": true,
@@ -5250,13 +5256,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider-utils/dist/index.d.ts",
-        "line": 2386,
+        "line": 2323,
         "package": "@ai-sdk/provider-utils",
-        "version": "5.0.85",
-        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.85/dist/index.d.ts#L2386"
+        "version": "5.0.99",
+        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.99/dist/index.d.ts#L2323"
       }
     },
-    "onInputDelta-dc6151fa688a": {
+    "onInputDelta-b52a1d81ddca": {
       "name": "onInputDelta",
       "type": "((options: { inputTextDelta: string; } & ToolExecutionOptions<unknown>) => void | PromiseLike<void>) | undefined",
       "optional": true,
@@ -5264,13 +5270,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider-utils/dist/index.d.ts",
-        "line": 2391,
+        "line": 2328,
         "package": "@ai-sdk/provider-utils",
-        "version": "5.0.85",
-        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.85/dist/index.d.ts#L2391"
+        "version": "5.0.99",
+        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.99/dist/index.d.ts#L2328"
       }
     },
-    "needsApproval-1e0f61adeb0d": {
+    "needsApproval-0a76d3695955": {
       "name": "needsApproval",
       "type": "boolean | ToolNeedsApprovalFunction<Record<string, unknown>, unknown> | undefined",
       "optional": true,
@@ -5283,13 +5289,13 @@ export default {
       ],
       "source": {
         "path": "node_modules/@ai-sdk/provider-utils/dist/index.d.ts",
-        "line": 2381,
+        "line": 2318,
         "package": "@ai-sdk/provider-utils",
-        "version": "5.0.85",
-        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.85/dist/index.d.ts#L2381"
+        "version": "5.0.99",
+        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.99/dist/index.d.ts#L2318"
       }
     },
-    "title-a1c2f6247831": {
+    "title-779a38345b92": {
       "name": "title",
       "type": "string | undefined",
       "optional": true,
@@ -5302,13 +5308,13 @@ export default {
       ],
       "source": {
         "path": "node_modules/@ai-sdk/provider-utils/dist/index.d.ts",
-        "line": 2345,
+        "line": 2282,
         "package": "@ai-sdk/provider-utils",
-        "version": "5.0.85",
-        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.85/dist/index.d.ts#L2345"
+        "version": "5.0.99",
+        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.99/dist/index.d.ts#L2282"
       }
     },
-    "deferLoading-fec45f07f745": {
+    "deferLoading-30dfdd18dfbe": {
       "name": "deferLoading",
       "type": "boolean | undefined",
       "optional": true,
@@ -5316,13 +5322,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider-utils/dist/index.d.ts",
-        "line": 2339,
+        "line": 2262,
         "package": "@ai-sdk/provider-utils",
-        "version": "5.0.85",
-        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.85/dist/index.d.ts#L2339"
+        "version": "5.0.99",
+        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.99/dist/index.d.ts#L2262"
       }
     },
-    "providerOptions-618cf384fe38": {
+    "providerOptions-74f5da45f854": {
       "name": "providerOptions",
       "type": "SharedV4ProviderOptions | undefined",
       "optional": true,
@@ -5330,13 +5336,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider-utils/dist/index.d.ts",
-        "line": 2351,
+        "line": 2288,
         "package": "@ai-sdk/provider-utils",
-        "version": "5.0.85",
-        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.85/dist/index.d.ts#L2351"
+        "version": "5.0.99",
+        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.99/dist/index.d.ts#L2288"
       }
     },
-    "metadata-c2317f76c82b": {
+    "metadata-3db0d6f11cee": {
       "name": "metadata",
       "type": "JSONObject | undefined",
       "optional": true,
@@ -5344,13 +5350,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider-utils/dist/index.d.ts",
-        "line": 2361,
+        "line": 2298,
         "package": "@ai-sdk/provider-utils",
-        "version": "5.0.85",
-        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.85/dist/index.d.ts#L2361"
+        "version": "5.0.99",
+        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.99/dist/index.d.ts#L2298"
       }
     },
-    "toModelOutput-2b05fcc61141": {
+    "toModelOutput-7bbd313ca4be": {
       "name": "toModelOutput",
       "type": "((options: { toolCallId: string; input: Record<string, unknown>; output: unknown; }) => ToolResultOutput | PromiseLike<ToolResultOutput>) | undefined",
       "optional": true,
@@ -5358,13 +5364,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider-utils/dist/index.d.ts",
-        "line": 2408,
+        "line": 2345,
         "package": "@ai-sdk/provider-utils",
-        "version": "5.0.85",
-        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.85/dist/index.d.ts#L2408"
+        "version": "5.0.99",
+        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.99/dist/index.d.ts#L2345"
       }
     },
-    "strict-4241d63003b7": {
+    "strict-1cb09fa55850": {
       "name": "strict",
       "type": "boolean | undefined",
       "optional": true,
@@ -5372,13 +5378,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider-utils/dist/index.d.ts",
-        "line": 2448,
+        "line": 2385,
         "package": "@ai-sdk/provider-utils",
-        "version": "5.0.85",
-        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.85/dist/index.d.ts#L2448"
+        "version": "5.0.99",
+        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.99/dist/index.d.ts#L2385"
       }
     },
-    "inputExamples-e42b4f96dfae": {
+    "inputExamples-0c2671661486": {
       "name": "inputExamples",
       "type": "{ input: NoInfer<Record<string, unknown>>; }[] | undefined",
       "optional": true,
@@ -5386,10 +5392,10 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider-utils/dist/index.d.ts",
-        "line": 2453,
+        "line": 2390,
         "package": "@ai-sdk/provider-utils",
-        "version": "5.0.85",
-        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.85/dist/index.d.ts#L2453"
+        "version": "5.0.99",
+        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.99/dist/index.d.ts#L2390"
       }
     },
     "description-e0df7f9e2319": {
@@ -5412,102 +5418,102 @@ export default {
         "path": "src/types/config.ts"
       }
     },
-    "timeout-0e724f13b50a": {
+    "timeout-5eb88ea34521": {
       "name": "timeout",
       "type": "TimeoutConfiguration<EmptyMap> | undefined",
       "optional": true,
       "description": "Timeout configuration for the request.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 1049,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 967,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L1049"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L967"
       }
     },
-    "toolChoice-58cffc8c1041": {
+    "toolChoice-157e0bfca499": {
       "name": "toolChoice",
       "type": "ToolChoice<EmptyMap> | undefined",
       "optional": true,
       "description": "The tool choice strategy. Default: 'auto'.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4357,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4205,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4357"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4205"
       }
     },
-    "telemetry-5d1adc753c55": {
+    "telemetry-78d857ea2879": {
       "name": "telemetry",
       "type": "TelemetryOptions<Record<string, unknown>, NoInfer<EmptyMap>> | undefined",
       "optional": true,
       "description": "Optional telemetry configuration.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4368,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4216,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4368"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4216"
       }
     },
-    "activeTools-06cfc51a0db3": {
+    "activeTools-a2a004966161": {
       "name": "activeTools",
       "type": "ActiveTools<NoInfer<EmptyMap>>",
       "optional": true,
       "description": "Limits the tools that are available for the model to call without\nchanging the tool call and result types in the result.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4400,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4248,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4400"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4248"
       }
     },
-    "toolOrder-2a0e343c93b1": {
+    "toolOrder-a7d694b01e43": {
       "name": "toolOrder",
       "type": "ToolOrder<NoInfer<EmptyMap>>",
       "optional": true,
       "description": "Controls the order in which tools are sent to the provider.\n\nThe list can be partial. Tools not listed in `toolOrder` are sent after\nthe listed tools, sorted alphabetically. This can improve provider-side\ncaching by keeping tool definitions in a stable order.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4408,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4256,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4408"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4256"
       }
     },
-    "experimental_toolCallers-fd1a321c4fd1": {
+    "experimental_toolCallers-315403932a49": {
       "name": "experimental_toolCallers",
       "type": "Experimental_ToolCallers<NoInfer<EmptyMap>> | undefined",
       "optional": true,
       "description": "Configures which caller tools may invoke each tool.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4429,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4277,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4429"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4277"
       }
     },
-    "experimental_steering-a70a6a3f26bf": {
+    "experimental_steering-589a3c8317fb": {
       "name": "experimental_steering",
       "type": "Steering | undefined",
       "optional": true,
       "description": "A steering object created with `experimental_createSteering()`.\nMessages sent with it are added to the generation at the next step\nboundary.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4390,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4238,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4390"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4238"
       }
     },
     "prompt-04819735feed": {
@@ -5675,93 +5681,93 @@ export default {
         "path": "src/types/agent.ts"
       }
     },
-    "options-8fa395032d9b": {
+    "options-755f38b50733": {
       "name": "options",
       "type": "unknown",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6034,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 357,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6034"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L357"
       }
     },
-    "prompt-8d7ea27bd026": {
+    "prompt-1d5337a74a22": {
       "name": "prompt",
       "type": "string | ModelMessage[] | undefined",
       "optional": true,
       "description": "A prompt. It can be either a text prompt or a list of messages.\n\nYou can either use `prompt` or `messages` but not both.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6041,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 364,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6041"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L364"
       }
     },
-    "messages-ed6c2b4b81e2": {
+    "messages-8fb94f293be7": {
       "name": "messages",
       "type": "ModelMessage[] | undefined",
       "optional": true,
       "description": "A list of messages.\n\nYou can either use `prompt` or `messages` but not both.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6047,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 370,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6047"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L370"
       }
     },
-    "abortSignal-8472d497301f": {
+    "abortSignal-5b719f0f074b": {
       "name": "abortSignal",
       "type": "AbortSignal | undefined",
       "optional": true,
       "description": "Abort signal.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6065,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 388,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6065"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L388"
       }
     },
-    "timeout-3d7a5c777cdf": {
+    "timeout-0439747b4a24": {
       "name": "timeout",
       "type": "TimeoutConfiguration<{}> | undefined",
       "optional": true,
       "description": "Timeout in milliseconds. Can be specified as a number or as an object\nwith total, per-step, first-content, inter-content, and tool timeouts.\nFirst-content and inter-content timeouts are only enforced by streaming\ncalls.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6072,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 395,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6072"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L395"
       }
     },
-    "onStart-8ab79d0f0fb2": {
+    "onStart-d88161f62459": {
       "name": "onStart",
-      "type": "GenerateTextOnStartCallback<{}, Context, Output<any, any, any>> | undefined",
+      "type": "GenerateTextOnStartCallback<{}, Context> | undefined",
       "optional": true,
       "description": "Callback that is called when the agent operation begins, before any LLM calls.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6076,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 399,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6076"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L399"
       }
     },
-    "experimental_onStart-bdf9f9b7d2a9": {
+    "experimental_onStart-847b3f32fe68": {
       "name": "experimental_onStart",
-      "type": "GenerateTextOnStartCallback<{}, Context, Output<any, any, any>> | undefined",
+      "type": "GenerateTextOnStartCallback<{}, Context> | undefined",
       "optional": true,
       "description": "Callback that is called when the agent operation begins, before any LLM calls.",
       "tags": [
@@ -5771,30 +5777,30 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6082,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 405,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6082"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L405"
       }
     },
-    "onStepStart-8051895eff4f": {
+    "onStepStart-bf2f25fa4d97": {
       "name": "onStepStart",
-      "type": "GenerateTextOnStepStartCallback<{}, Context, Output<any, any, any>> | undefined",
+      "type": "GenerateTextOnStepStartCallback<{}, Context> | undefined",
       "optional": true,
       "description": "Callback that is called when a step (LLM call) begins, before the provider is called.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6086,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 409,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6086"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L409"
       }
     },
-    "experimental_onStepStart-e7ff155c4cc6": {
+    "experimental_onStepStart-f389de8839e1": {
       "name": "experimental_onStepStart",
-      "type": "GenerateTextOnStepStartCallback<{}, Context, Output<any, any, any>> | undefined",
+      "type": "GenerateTextOnStepStartCallback<{}, Context> | undefined",
       "optional": true,
       "description": "Callback that is called when a step (LLM call) begins, before the provider is called.",
       "tags": [
@@ -5804,28 +5810,28 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6092,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 415,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6092"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L415"
       }
     },
-    "onToolExecutionStart-0efd83b85d7c": {
+    "onToolExecutionStart-91efcd5bd01f": {
       "name": "onToolExecutionStart",
       "type": "OnToolExecutionStartCallback<{}> | undefined",
       "optional": true,
       "description": "Callback that is called before each tool execution begins.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6096,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 419,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6096"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L419"
       }
     },
-    "experimental_onToolCallStart-f78192135695": {
+    "experimental_onToolCallStart-a71a158f7dcb": {
       "name": "experimental_onToolCallStart",
       "type": "OnToolExecutionStartCallback<{}> | undefined",
       "optional": true,
@@ -5837,28 +5843,28 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6102,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 425,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6102"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L425"
       }
     },
-    "onToolExecutionEnd-b14c42f13960": {
+    "onToolExecutionEnd-b12d70ab7458": {
       "name": "onToolExecutionEnd",
       "type": "OnToolExecutionEndCallback<{}> | undefined",
       "optional": true,
       "description": "Callback that is called after each tool execution completes.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6106,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 429,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6106"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L429"
       }
     },
-    "experimental_onToolCallFinish-fbaaccdc74be": {
+    "experimental_onToolCallFinish-3352d22a3e0e": {
       "name": "experimental_onToolCallFinish",
       "type": "OnToolExecutionEndCallback<{}> | undefined",
       "optional": true,
@@ -5870,28 +5876,28 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6112,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 435,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6112"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L435"
       }
     },
-    "onStepEnd-5ba9136cedb9": {
+    "onStepEnd-f12cf6f1fae0": {
       "name": "onStepEnd",
       "type": "GenerateTextOnStepEndCallback<{}, Context> | undefined",
       "optional": true,
       "description": "Callback that is called when each step (LLM call) ends, including intermediate steps.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6116,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 439,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6116"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L439"
       }
     },
-    "onStepFinish-108a1b0e5530": {
+    "onStepFinish-ac9938e9af52": {
       "name": "onStepFinish",
       "type": "GenerateTextOnStepFinishCallback<{}, Context> | undefined",
       "optional": true,
@@ -5903,28 +5909,28 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6122,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 445,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6122"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L445"
       }
     },
-    "onEnd-5adcd5ed4951": {
+    "onEnd-096b73ce3d32": {
       "name": "onEnd",
       "type": "GenerateTextOnEndCallback<{}, Context> | undefined",
       "optional": true,
       "description": "Callback that is called when all steps are finished and the response is complete.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6126,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 449,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6126"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L449"
       }
     },
-    "onFinish-64c97cab1f90": {
+    "onFinish-d1328443f52c": {
       "name": "onFinish",
       "type": "GenerateTextOnEndCallback<{}, Context> | undefined",
       "optional": true,
@@ -5936,58 +5942,58 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6132,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 455,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6132"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L455"
       }
     },
-    "experimental_sandbox-ca9e32143b76": {
+    "experimental_sandbox-225c80628966": {
       "name": "experimental_sandbox",
       "type": "SandboxSession | undefined",
       "optional": true,
       "description": "The sandbox environment that is passed through to tool execution.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6136,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 459,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6136"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L459"
       }
     },
-    "timeout-ba7665ff386c": {
+    "timeout-2c35e5661da3": {
       "name": "timeout",
       "type": "TimeoutConfiguration<ToolSet> | undefined",
       "optional": true,
       "description": "Timeout in milliseconds. Can be specified as a number or as an object\nwith total, per-step, first-content, inter-content, and tool timeouts.\nFirst-content and inter-content timeouts are only enforced by streaming\ncalls.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6072,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 395,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6072"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L395"
       }
     },
-    "onStart-38c32622c842": {
+    "onStart-1ec80b2bf61e": {
       "name": "onStart",
-      "type": "GenerateTextOnStartCallback<ToolSet, Context, Output<any, any, any>> | undefined",
+      "type": "GenerateTextOnStartCallback<ToolSet, Context> | undefined",
       "optional": true,
       "description": "Callback that is called when the agent operation begins, before any LLM calls.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6076,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 399,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6076"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L399"
       }
     },
-    "experimental_onStart-d03a46de5ea8": {
+    "experimental_onStart-64f234afcf17": {
       "name": "experimental_onStart",
-      "type": "GenerateTextOnStartCallback<ToolSet, Context, Output<any, any, any>> | undefined",
+      "type": "GenerateTextOnStartCallback<ToolSet, Context> | undefined",
       "optional": true,
       "description": "Callback that is called when the agent operation begins, before any LLM calls.",
       "tags": [
@@ -5997,30 +6003,30 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6082,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 405,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6082"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L405"
       }
     },
-    "onStepStart-61964b5201ef": {
+    "onStepStart-03964ede2a1d": {
       "name": "onStepStart",
-      "type": "GenerateTextOnStepStartCallback<ToolSet, Context, Output<any, any, any>> | undefined",
+      "type": "GenerateTextOnStepStartCallback<ToolSet, Context> | undefined",
       "optional": true,
       "description": "Callback that is called when a step (LLM call) begins, before the provider is called.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6086,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 409,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6086"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L409"
       }
     },
-    "experimental_onStepStart-b6023181e588": {
+    "experimental_onStepStart-5e6f4487b880": {
       "name": "experimental_onStepStart",
-      "type": "GenerateTextOnStepStartCallback<ToolSet, Context, Output<any, any, any>> | undefined",
+      "type": "GenerateTextOnStepStartCallback<ToolSet, Context> | undefined",
       "optional": true,
       "description": "Callback that is called when a step (LLM call) begins, before the provider is called.",
       "tags": [
@@ -6030,28 +6036,28 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6092,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 415,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6092"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L415"
       }
     },
-    "onToolExecutionStart-b0f5666b9163": {
+    "onToolExecutionStart-9d987f27632e": {
       "name": "onToolExecutionStart",
       "type": "OnToolExecutionStartCallback<ToolSet> | undefined",
       "optional": true,
       "description": "Callback that is called before each tool execution begins.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6096,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 419,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6096"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L419"
       }
     },
-    "experimental_onToolCallStart-c0d4f80bf7e9": {
+    "experimental_onToolCallStart-39c78a574311": {
       "name": "experimental_onToolCallStart",
       "type": "OnToolExecutionStartCallback<ToolSet> | undefined",
       "optional": true,
@@ -6063,28 +6069,28 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6102,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 425,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6102"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L425"
       }
     },
-    "onToolExecutionEnd-d0cb63f0a4eb": {
+    "onToolExecutionEnd-3cd9c9b03bb0": {
       "name": "onToolExecutionEnd",
       "type": "OnToolExecutionEndCallback<ToolSet> | undefined",
       "optional": true,
       "description": "Callback that is called after each tool execution completes.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6106,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 429,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6106"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L429"
       }
     },
-    "experimental_onToolCallFinish-6975a1e4c99c": {
+    "experimental_onToolCallFinish-b977676aeee0": {
       "name": "experimental_onToolCallFinish",
       "type": "OnToolExecutionEndCallback<ToolSet> | undefined",
       "optional": true,
@@ -6096,28 +6102,28 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6112,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 435,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6112"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L435"
       }
     },
-    "onStepEnd-e2a3cff813fa": {
+    "onStepEnd-45c237cb2c49": {
       "name": "onStepEnd",
       "type": "GenerateTextOnStepEndCallback<ToolSet, Context> | undefined",
       "optional": true,
       "description": "Callback that is called when each step (LLM call) ends, including intermediate steps.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6116,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 439,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6116"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L439"
       }
     },
-    "onStepFinish-ea5fa4554781": {
+    "onStepFinish-d5f17c3c7fc7": {
       "name": "onStepFinish",
       "type": "GenerateTextOnStepFinishCallback<ToolSet, Context> | undefined",
       "optional": true,
@@ -6129,28 +6135,28 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6122,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 445,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6122"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L445"
       }
     },
-    "onEnd-974d471b67c6": {
+    "onEnd-ef74a5656ed4": {
       "name": "onEnd",
       "type": "GenerateTextOnEndCallback<ToolSet, Context> | undefined",
       "optional": true,
       "description": "Callback that is called when all steps are finished and the response is complete.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6126,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 449,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6126"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L449"
       }
     },
-    "onFinish-512100d5c453": {
+    "onFinish-779d7be49e06": {
       "name": "onFinish",
       "type": "GenerateTextOnEndCallback<ToolSet, Context> | undefined",
       "optional": true,
@@ -6162,42 +6168,42 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6132,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 455,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6132"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L455"
       }
     },
-    "experimental_transform-7db3258bd060": {
+    "experimental_transform-04d3903cfba1": {
       "name": "experimental_transform",
       "type": "Arrayable<StreamTextTransform<ToolSet>>",
       "optional": true,
       "description": "Optional stream transformations.\nThey are applied in the order they are provided.\nThe stream transformations must maintain the stream structure for streamText to work correctly.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6147,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 470,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6147"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L470"
       }
     },
-    "abortSignal-332106eb39a3": {
+    "abortSignal-bcc57a2cb6ea": {
       "name": "abortSignal",
       "type": "AbortSignal | undefined",
       "optional": true,
       "description": "Abort signal.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 1040,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 958,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L1040"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L958"
       }
     },
-    "system-77b926aa15b3": {
+    "system-19bd8784db3f": {
       "name": "system",
       "type": "Instructions | undefined",
       "optional": true,
@@ -6209,84 +6215,84 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 1078,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 992,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L1078"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L992"
       }
     },
-    "prompt-9441b69dcea1": {
+    "prompt-97992f0dd83f": {
       "name": "prompt",
       "type": "string | ModelMessage[] | undefined",
       "optional": true,
       "description": "A prompt. It can be either a text prompt or a list of messages.\n\nYou can either use `prompt` or `messages` but not both.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 1094,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 1008,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L1094"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L1008"
       }
     },
-    "messages-43bee1c696a9": {
+    "messages-2f3d2fb7b96d": {
       "name": "messages",
       "type": "ModelMessage[] | undefined",
       "optional": true,
       "description": "A list of messages.\n\nYou can either use `prompt` or `messages` but not both.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 1100,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 1014,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L1100"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L1014"
       }
     },
-    "tools-5efdda627cc8": {
+    "tools-b1910c91768b": {
       "name": "tools",
       "type": "ToolSet | undefined",
       "optional": true,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4177,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4027,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4177"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4027"
       }
     },
-    "model-09a947404281": {
+    "model-19dd05750929": {
       "name": "model",
       "type": "LanguageModel",
       "optional": false,
       "description": "The language model to use.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6280,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 601,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6280"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L601"
       }
     },
-    "toolChoice-427c5a9308b0": {
+    "toolChoice-9acb16fbdb8c": {
       "name": "toolChoice",
       "type": "ToolChoice<NoInfer<ToolSet>> | undefined",
       "optional": true,
       "description": "The tool choice strategy. Default: 'auto'.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6284,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 605,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6284"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L605"
       }
     },
-    "stopWhen-5eaba03d41fc": {
+    "stopWhen-b47c5dcd59b0": {
       "name": "stopWhen",
       "type": "Arrayable<StopCondition<NoInfer<ToolSet>, Context>>",
       "optional": true,
@@ -6298,28 +6304,28 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6291,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 612,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6291"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L612"
       }
     },
-    "telemetry-83a18a73674f": {
+    "telemetry-57dac0c7b386": {
       "name": "telemetry",
       "type": "TelemetryOptions<Context, NoInfer<ToolSet>> | undefined",
       "optional": true,
       "description": "Optional telemetry configuration.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6295,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 616,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6295"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L616"
       }
     },
-    "experimental_telemetry-308f34bd840d": {
+    "experimental_telemetry-7eb8762e7a64": {
       "name": "experimental_telemetry",
       "type": "TelemetryOptions<Context, NoInfer<ToolSet>> | undefined",
       "optional": true,
@@ -6331,210 +6337,210 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6301,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 622,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6301"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L622"
       }
     },
-    "providerOptions-bd08c56812f2": {
+    "providerOptions-28cd7b34df51": {
       "name": "providerOptions",
-      "type": "SharedV4ProviderOptions | undefined",
+      "type": "LanguageModelProviderOptionsInput<LanguageModel, LanguageModelProviderOptionsInput<LanguageModel, LanguageModelProviderOptionsInput<LanguageModel, LanguageModelProviderOptionsInput<LanguageModel, LanguageModelProviderOptionsInput<any, any>>>>> | undefined",
       "optional": true,
       "description": "Additional provider-specific options. They are passed through\nto the provider from the AI SDK and enable provider-specific\nfunctionality that can be fully encapsulated in the provider.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6307,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 628,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6307"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L628"
       }
     },
-    "experimental_sandbox-37021c1de022": {
+    "experimental_sandbox-57295f57835e": {
       "name": "experimental_sandbox",
       "type": "SandboxSession | undefined",
       "optional": true,
       "description": "The sandbox environment that is passed through to tool execution.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6311,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 632,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6311"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L632"
       }
     },
-    "experimental_steering-460ceb38c418": {
+    "experimental_steering-99bceaf4bb46": {
       "name": "experimental_steering",
       "type": "Steering | undefined",
       "optional": true,
       "description": "A steering object created with `experimental_createSteering()`.\nMessages sent with it are added to the generation at the next step\nboundary.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6317,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 638,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6317"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L638"
       }
     },
-    "runtimeContext-afa54abaf1a9": {
+    "runtimeContext-92d7f8d5e0e7": {
       "name": "runtimeContext",
       "type": "Context | undefined",
       "optional": true,
       "description": "Runtime context. Treat runtime context as immutable.\nIf you need to mutate runtime context, update it in `prepareStep`.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6322,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 643,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6322"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L643"
       }
     },
-    "activeTools-f03d9ff9a732": {
+    "activeTools-aad61ff7294b": {
       "name": "activeTools",
       "type": "ActiveTools<NoInfer<ToolSet>>",
       "optional": true,
       "description": "Limits the tools that are available for the model to call without\nchanging the tool call and result types in the result.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6327,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 648,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6327"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L648"
       }
     },
-    "toolOrder-2d0fea3811dd": {
+    "toolOrder-81d5110aaa77": {
       "name": "toolOrder",
       "type": "ToolOrder<NoInfer<ToolSet>>",
       "optional": true,
       "description": "Controls the order in which tools are sent to the provider.\n\nThe list can be partial. Tools not listed in `toolOrder` are sent after\nthe listed tools, sorted alphabetically. This can improve provider-side\ncaching by keeping tool definitions in a stable order.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6335,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 656,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6335"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L656"
       }
     },
-    "toolCallConcurrency-bc88af60dd58": {
+    "toolCallConcurrency-646122a7cfd4": {
       "name": "toolCallConcurrency",
       "type": "number | undefined",
       "optional": true,
       "description": "Maximum number of tool calls that may execute concurrently within a step.\n\nSet to `1` to execute tool calls sequentially in the order they were\ngenerated. By default, all tool calls execute concurrently.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6342,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 663,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6342"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L663"
       }
     },
-    "output-0c868bea346c": {
+    "output-5389e3ace85a": {
       "name": "output",
       "type": "Output<any, any, any> | undefined",
       "optional": true,
       "description": "Optional specification for parsing structured outputs from the LLM response.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6346,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 667,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6346"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L667"
       }
     },
-    "toolApproval-d051fbd5a943": {
+    "toolApproval-508ff65c24ad": {
       "name": "toolApproval",
       "type": "ToolApprovalConfiguration<ToolSet, Context> | undefined",
       "optional": true,
       "description": "Optional tool approval configuration.\n\nThis configuration takes precedence over tool-defined approval settings.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6352,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 673,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6352"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L673"
       }
     },
-    "experimental_toolCallers-2a0384aa9261": {
+    "experimental_toolCallers-8d63f8e28fbb": {
       "name": "experimental_toolCallers",
       "type": "Experimental_ToolCallers<NoInfer<ToolSet>> | undefined",
       "optional": true,
       "description": "Configures which caller tools may invoke each tool.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6356,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 677,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6356"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L677"
       }
     },
-    "experimental_toolApprovalSecret-396b6f71c894": {
+    "experimental_toolApprovalSecret-7778947238ec": {
       "name": "experimental_toolApprovalSecret",
       "type": "string | Uint8Array<ArrayBufferLike> | undefined",
       "optional": true,
       "description": "Secret for HMAC-signing tool approval requests. When set, the server\nsigns approval requests at issuance and verifies the signature when\nthe approval is replayed, preventing client-forged approvals.\nApproval requests for automatically denied tool calls are not signed.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6363,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 684,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6363"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L684"
       }
     },
-    "experimental_download-598dda901e60": {
+    "experimental_download-33b176b2a66e": {
       "name": "experimental_download",
       "type": "DownloadFunction | undefined",
       "optional": true,
       "description": "Custom download function to use for URLs in the prompt and for\ngenerated file URLs returned by the model.\n\nBy default, prompt files are downloaded if the model does not support\nthe URL for the given media type. Generated file URLs are always\ndownloaded; returning `null` for them is an error.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6372,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 693,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6372"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L693"
       }
     },
-    "prepareStep-aafaa9f826d3": {
+    "prepareStep-d2f383447493": {
       "name": "prepareStep",
       "type": "PrepareStepFunction<NoInfer<ToolSet>, Context> | undefined",
       "optional": true,
       "description": "Optional function that you can use to provide different settings for a step.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6376,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 697,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6376"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L697"
       }
     },
-    "repairToolCall-6d6832910cc0": {
+    "repairToolCall-c7da8f2adcdc": {
       "name": "repairToolCall",
       "type": "ToolCallRepairFunction<NoInfer<ToolSet>> | undefined",
       "optional": true,
       "description": "A function that attempts to repair a tool call that failed to parse.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6380,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 701,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6380"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L701"
       }
     },
-    "experimental_repairToolCall-d304098a1b19": {
+    "experimental_repairToolCall-2785752e988a": {
       "name": "experimental_repairToolCall",
       "type": "ToolCallRepairFunction<NoInfer<ToolSet>> | undefined",
       "optional": true,
@@ -6546,42 +6552,42 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6386,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 707,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6386"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L707"
       }
     },
-    "experimental_refineToolInput-b39b71a0bddd": {
+    "experimental_refineToolInput-3a90affa3b48": {
       "name": "experimental_refineToolInput",
       "type": "ToolInputRefinement<NoInfer<ToolSet>> | undefined",
       "optional": true,
       "description": "Optional mapping of tool names to functions that refine parsed tool inputs.\n\nThe refined input must have the same type shape as the tool input. Refined\ninputs are used for tool execution, outputs, callbacks, and telemetry.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6393,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 714,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6393"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L714"
       }
     },
-    "onStart-89fac7e39631": {
+    "onStart-d84f0e5834d4": {
       "name": "onStart",
       "type": "GenerateTextOnStartCallback<NoInfer<ToolSet>, NoInfer<Context>, NoInfer<Output<any, any, any>>> | undefined",
       "optional": true,
       "description": "Callback that is called when the generateText operation begins,\nbefore any LLM calls are made.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6398,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 719,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6398"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L719"
       }
     },
-    "experimental_onStart-5921bc4f853e": {
+    "experimental_onStart-1360ad1c853f": {
       "name": "experimental_onStart",
       "type": "GenerateTextOnStartCallback<NoInfer<ToolSet>, NoInfer<Context>, NoInfer<Output<any, any, any>>> | undefined",
       "optional": true,
@@ -6593,28 +6599,28 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6405,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 726,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6405"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L726"
       }
     },
-    "onStepStart-220427497ee7": {
+    "onStepStart-48178024c289": {
       "name": "onStepStart",
       "type": "GenerateTextOnStepStartCallback<NoInfer<ToolSet>, NoInfer<Context>, NoInfer<Output<any, any, any>>> | undefined",
       "optional": true,
       "description": "Callback that is called when a step (LLM call) begins,\nbefore the provider is called.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6410,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 731,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6410"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L731"
       }
     },
-    "experimental_onStepStart-0a99f50815e7": {
+    "experimental_onStepStart-e72c1719749d": {
       "name": "experimental_onStepStart",
       "type": "GenerateTextOnStepStartCallback<NoInfer<ToolSet>, NoInfer<Context>, NoInfer<Output<any, any, any>>> | undefined",
       "optional": true,
@@ -6626,28 +6632,28 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6417,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 738,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6417"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L738"
       }
     },
-    "onLanguageModelCallStart-81f4947eef8c": {
+    "onLanguageModelCallStart-afa76988d7cf": {
       "name": "onLanguageModelCallStart",
       "type": "OnLanguageModelCallStartCallback | undefined",
       "optional": true,
       "description": "Callback that is called immediately before the provider model call begins.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6421,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 742,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6421"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L742"
       }
     },
-    "experimental_onLanguageModelCallStart-efe693c1dc1b": {
+    "experimental_onLanguageModelCallStart-f9fad2349e66": {
       "name": "experimental_onLanguageModelCallStart",
       "type": "OnLanguageModelCallStartCallback | undefined",
       "optional": true,
@@ -6659,28 +6665,28 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6427,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 748,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6427"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L748"
       }
     },
-    "onLanguageModelCallEnd-fa88d24172ce": {
+    "onLanguageModelCallEnd-bb67d10eec05": {
       "name": "onLanguageModelCallEnd",
       "type": "OnLanguageModelCallEndCallback<NoInfer<ToolSet>> | undefined",
       "optional": true,
       "description": "Callback that is called after the model response has been normalized and parsed,\nbut before any client-side tool execution begins.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6432,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 753,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6432"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L753"
       }
     },
-    "experimental_onLanguageModelCallEnd-48f9fd5c2d62": {
+    "experimental_onLanguageModelCallEnd-19f30ea44705": {
       "name": "experimental_onLanguageModelCallEnd",
       "type": "OnLanguageModelCallEndCallback<NoInfer<ToolSet>> | undefined",
       "optional": true,
@@ -6692,28 +6698,28 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6439,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 760,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6439"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L760"
       }
     },
-    "onToolExecutionStart-a060181acc9b": {
+    "onToolExecutionStart-47f7cf0fd92e": {
       "name": "onToolExecutionStart",
       "type": "OnToolExecutionStartCallback<NoInfer<ToolSet>> | undefined",
       "optional": true,
       "description": "Callback that is called right before a tool's execute function runs.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6443,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 764,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6443"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L764"
       }
     },
-    "experimental_onToolCallStart-6fe11ac760e4": {
+    "experimental_onToolCallStart-e45c79ffd25f": {
       "name": "experimental_onToolCallStart",
       "type": "OnToolExecutionStartCallback<NoInfer<ToolSet>> | undefined",
       "optional": true,
@@ -6725,28 +6731,28 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6449,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 770,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6449"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L770"
       }
     },
-    "onToolExecutionEnd-478ae59f9ea8": {
+    "onToolExecutionEnd-ac0fa98d4954": {
       "name": "onToolExecutionEnd",
       "type": "OnToolExecutionEndCallback<NoInfer<ToolSet>> | undefined",
       "optional": true,
       "description": "Callback that is called right after a tool's execute function completes (or errors).",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6453,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 774,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6453"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L774"
       }
     },
-    "experimental_onToolCallFinish-2ef361bbbc6c": {
+    "experimental_onToolCallFinish-b078a2254683": {
       "name": "experimental_onToolCallFinish",
       "type": "OnToolExecutionEndCallback<NoInfer<ToolSet>> | undefined",
       "optional": true,
@@ -6758,56 +6764,56 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6459,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 780,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6459"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L780"
       }
     },
-    "onStepEnd-2aaf83f6abe4": {
+    "onStepEnd-66916cb0ebbf": {
       "name": "onStepEnd",
       "type": "GenerateTextOnStepEndCallback<NoInfer<ToolSet>, NoInfer<Context>> | undefined",
       "optional": true,
       "description": "Callback that is called when each step (LLM call) ends, including intermediate steps.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6463,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 784,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6463"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L784"
       }
     },
-    "onStepError-63d00bbd0ad0": {
+    "onStepError-41b4eb5b63d9": {
       "name": "onStepError",
       "type": "GenerateTextOnStepErrorCallback<NoInfer<ToolSet>, NoInfer<Context>, NoInfer<Output<any, any, any>>> | undefined",
       "optional": true,
       "description": "Callback that is called when a step that started fails before it\nproduces a step result. `onStepEnd` is not called for such a step.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6468,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 789,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6468"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L789"
       }
     },
-    "onWarning-b25f03d5708f": {
+    "onWarning-3d94b17604b9": {
       "name": "onWarning",
       "type": "LogWarningsFunction | undefined",
       "optional": true,
       "description": "Callback that receives the warnings of the call, e.g. unsupported\nsettings or deprecated prompt parts. When it is set, the warnings are\nnot sent to the global warning logger (`AI_SDK_LOG_WARNINGS`).",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6474,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 795,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6474"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L795"
       }
     },
-    "onStepFinish-c3f5f84cadd0": {
+    "onStepFinish-6f2808810daa": {
       "name": "onStepFinish",
       "type": "GenerateTextOnStepFinishCallback<NoInfer<ToolSet>, NoInfer<Context>> | undefined",
       "optional": true,
@@ -6819,28 +6825,28 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6480,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 801,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6480"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L801"
       }
     },
-    "onEnd-f5cf86d09704": {
+    "onEnd-a2296e02e6d1": {
       "name": "onEnd",
       "type": "GenerateTextOnEndCallback<NoInfer<ToolSet>, NoInfer<Context>> | undefined",
       "optional": true,
       "description": "Callback that is called when all steps are finished and the response is complete.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6484,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 805,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6484"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L805"
       }
     },
-    "onFinish-addf70b8ab33": {
+    "onFinish-f927f6b16b73": {
       "name": "onFinish",
       "type": "GenerateTextOnEndCallback<NoInfer<ToolSet>, NoInfer<Context>> | undefined",
       "optional": true,
@@ -6852,28 +6858,28 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6490,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 811,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6490"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L811"
       }
     },
-    "include-f5921751b4c7": {
+    "include-ccaa391ad404": {
       "name": "include",
       "type": "GenerateTextInclude | undefined",
       "optional": true,
       "description": "Settings for controlling what data is included in step results.\nDisabling inclusion can help reduce memory usage when processing\nlarge payloads like images.\n\nBy default, request bodies, request messages, and response bodies are\nexcluded.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6499,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 820,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6499"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L820"
       }
     },
-    "experimental_include-66b1c9615325": {
+    "experimental_include-b2c36e346efa": {
       "name": "experimental_include",
       "type": "GenerateTextInclude | undefined",
       "optional": true,
@@ -6885,28 +6891,28 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6505,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 826,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6505"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L826"
       }
     },
-    "_internal-4f7a05af8f2b": {
+    "_internal-1ec9a655625e": {
       "name": "_internal",
       "type": "{ generateId?: IdGenerator; generateCallId?: IdGenerator; now?: () => number; } | undefined",
       "optional": true,
       "description": "Internal. For test use only. May change without notice.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6509,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 830,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6509"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L830"
       }
     },
-    "stopWhen-1269c94bf274": {
+    "stopWhen-6f5c80354455": {
       "name": "stopWhen",
       "type": "Arrayable<StopCondition<NoInfer<ToolSet>, Context>>",
       "optional": true,
@@ -6918,28 +6924,28 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4364,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4212,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4364"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4212"
       }
     },
-    "telemetry-7f5176f31df4": {
+    "telemetry-9c2151423948": {
       "name": "telemetry",
       "type": "TelemetryOptions<Context, NoInfer<ToolSet>> | undefined",
       "optional": true,
       "description": "Optional telemetry configuration.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4368,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4216,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4368"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4216"
       }
     },
-    "experimental_telemetry-4f7675b48d9c": {
+    "experimental_telemetry-703496e83852": {
       "name": "experimental_telemetry",
       "type": "TelemetryOptions<Context, NoInfer<ToolSet>> | undefined",
       "optional": true,
@@ -6951,56 +6957,70 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4374,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4222,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4374"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4222"
       }
     },
-    "runtimeContext-6fe9258c1451": {
+    "providerOptions-722cb6b58faa": {
+      "name": "providerOptions",
+      "type": "LanguageModelProviderOptionsInput<LanguageModel, LanguageModelProviderOptionsInput<LanguageModel, LanguageModelProviderOptionsInput<LanguageModel, LanguageModelProviderOptionsInput<LanguageModel, LanguageModelProviderOptionsInput<any, any>>>>> | undefined",
+      "optional": true,
+      "description": "Additional provider-specific options. They are passed through\nto the provider from the AI SDK and enable provider-specific\nfunctionality that can be fully encapsulated in the provider.",
+      "tags": [],
+      "source": {
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4228,
+        "package": "ai",
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4228"
+      }
+    },
+    "runtimeContext-8cffdc62f102": {
       "name": "runtimeContext",
       "type": "Context | undefined",
       "optional": true,
       "description": "Runtime context. Treat runtime context as immutable.\nIf you need to mutate runtime context, update it in `prepareStep`.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4395,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4243,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4395"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4243"
       }
     },
-    "output-56ac795cb09d": {
+    "output-4d3a5ce11548": {
       "name": "output",
       "type": "Output<any, any, any> | undefined",
       "optional": true,
       "description": "Optional specification for parsing structured outputs from the LLM response.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4419,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4267,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4419"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4267"
       }
     },
-    "toolApproval-e6f9c22d9b3c": {
+    "toolApproval-8d9b312f45cf": {
       "name": "toolApproval",
       "type": "ToolApprovalConfiguration<ToolSet, Context> | undefined",
       "optional": true,
       "description": "Optional tool approval configuration.\n\nThis configuration takes precedence over tool-defined approval settings.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4425,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4273,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4425"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4273"
       }
     },
-    "prepareStep-d9f1f942f148": {
+    "prepareStep-56735df9106b": {
       "name": "prepareStep",
       "type": "PrepareStepFunction<NoInfer<ToolSet>, Context> | undefined",
       "optional": true,
@@ -7028,14 +7048,14 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4448,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4296,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4448"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4296"
       }
     },
-    "experimental_repairToolCall-2aa1d06c3008": {
+    "experimental_repairToolCall-1b536fb26327": {
       "name": "experimental_repairToolCall",
       "type": "ToolCallRepairFunction<ToolSet> | undefined",
       "optional": true,
@@ -7047,14 +7067,14 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4458,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4306,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4458"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4306"
       }
     },
-    "includeRawChunks-eb80fd3d4f31": {
+    "includeRawChunks-4c4d69d7f1ad": {
       "name": "includeRawChunks",
       "type": "boolean | undefined",
       "optional": true,
@@ -7066,28 +7086,28 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4489,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4337,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4489"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4337"
       }
     },
-    "onEnd-fe63bb2f27cd": {
+    "onEnd-2453f4c19392": {
       "name": "onEnd",
       "type": "StreamTextOnEndCallback<NoInfer<ToolSet>, NoInfer<Context>, NoInfer<Output<any, any, any>>> | undefined",
       "optional": true,
       "description": "Callback that is called when the LLM response and all request tool executions\n(for tools that have an `execute` function) are finished.\n\nThe usage is the combined usage of all steps.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4529,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4377,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4529"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4377"
       }
     },
-    "onFinish-c4bddcf07443": {
+    "onFinish-f77ee2ff6140": {
       "name": "onFinish",
       "type": "StreamTextOnEndCallback<NoInfer<ToolSet>, NoInfer<Context>, NoInfer<Output<any, any, any>>> | undefined",
       "optional": true,
@@ -7099,56 +7119,56 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4538,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4386,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4538"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4386"
       }
     },
-    "onAbort-a9107997a88b": {
+    "onAbort-41bffad52b65": {
       "name": "onAbort",
       "type": "StreamTextOnAbortCallback<NoInfer<ToolSet>, NoInfer<Context>> | undefined",
       "optional": true,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4539,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4387,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4539"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4387"
       }
     },
-    "onStepEnd-195f794ee38b": {
+    "onStepEnd-51ecbf7ef365": {
       "name": "onStepEnd",
       "type": "GenerateTextOnStepEndCallback<NoInfer<ToolSet>, NoInfer<Context>> | undefined",
       "optional": true,
       "description": "Callback that is called when each step (LLM call) ends, including intermediate steps.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4543,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4391,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4543"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4391"
       }
     },
-    "onStepError-4d72b82e99ae": {
+    "onStepError-5e59ac8df9fd": {
       "name": "onStepError",
       "type": "GenerateTextOnStepErrorCallback<NoInfer<ToolSet>, NoInfer<Context>, NoInfer<Output<any, any, any>>> | undefined",
       "optional": true,
       "description": "Callback that is called when a step that started fails before it\nproduces a step result. `onStepEnd` is not called for such a step.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4548,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4396,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4548"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4396"
       }
     },
-    "onStepFinish-58089e235735": {
+    "onStepFinish-2a361d7cc682": {
       "name": "onStepFinish",
       "type": "GenerateTextOnStepFinishCallback<NoInfer<ToolSet>, NoInfer<Context>> | undefined",
       "optional": true,
@@ -7160,28 +7180,28 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4560,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4408,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4560"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4408"
       }
     },
-    "onStart-0ec99fbf5859": {
+    "onStart-c612b31ef979": {
       "name": "onStart",
       "type": "GenerateTextOnStartCallback<NoInfer<ToolSet>, NoInfer<Context>, NoInfer<Output<any, any, any>>> | undefined",
       "optional": true,
       "description": "Callback that is called when the streamText operation begins,\nbefore any LLM calls are made.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4565,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4413,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4565"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4413"
       }
     },
-    "experimental_onStart-0d26a8d8a29b": {
+    "experimental_onStart-4196a276a7ef": {
       "name": "experimental_onStart",
       "type": "GenerateTextOnStartCallback<NoInfer<ToolSet>, NoInfer<Context>, NoInfer<Output<any, any, any>>> | undefined",
       "optional": true,
@@ -7193,28 +7213,28 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4572,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4420,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4572"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4420"
       }
     },
-    "onStepStart-d30a78139419": {
+    "onStepStart-14968716ae45": {
       "name": "onStepStart",
       "type": "GenerateTextOnStepStartCallback<NoInfer<ToolSet>, NoInfer<Context>, NoInfer<Output<any, any, any>>> | undefined",
       "optional": true,
       "description": "Callback that is called when a step (LLM call) begins,\nbefore the provider is called.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4577,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4425,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4577"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4425"
       }
     },
-    "experimental_onStepStart-9068893fd70f": {
+    "experimental_onStepStart-9157238719eb": {
       "name": "experimental_onStepStart",
       "type": "GenerateTextOnStepStartCallback<NoInfer<ToolSet>, NoInfer<Context>, NoInfer<Output<any, any, any>>> | undefined",
       "optional": true,
@@ -7226,14 +7246,14 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4584,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4432,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4584"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4432"
       }
     },
-    "experimental_onLanguageModelCallStart-39509eb3527f": {
+    "experimental_onLanguageModelCallStart-62bfce589948": {
       "name": "experimental_onLanguageModelCallStart",
       "type": "OnLanguageModelCallStartCallback | undefined",
       "optional": true,
@@ -7245,14 +7265,14 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4594,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4442,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4594"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4442"
       }
     },
-    "experimental_onLanguageModelCallEnd-1343c276d17a": {
+    "experimental_onLanguageModelCallEnd-b9e90bac8a6f": {
       "name": "experimental_onLanguageModelCallEnd",
       "type": "OnLanguageModelCallEndCallback<NoInfer<ToolSet>> | undefined",
       "optional": true,
@@ -7264,14 +7284,14 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4606,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4454,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4606"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4454"
       }
     },
-    "experimental_onToolCallStart-c8484c1add9d": {
+    "experimental_onToolCallStart-9232a64ddb3f": {
       "name": "experimental_onToolCallStart",
       "type": "OnToolExecutionStartCallback<NoInfer<ToolSet>> | undefined",
       "optional": true,
@@ -7283,14 +7303,14 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4616,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4464,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4616"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4464"
       }
     },
-    "experimental_onToolCallFinish-988da25c5643": {
+    "experimental_onToolCallFinish-f2de35ab96a9": {
       "name": "experimental_onToolCallFinish",
       "type": "OnToolExecutionEndCallback<NoInfer<ToolSet>> | undefined",
       "optional": true,
@@ -7302,14 +7322,14 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4626,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4474,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4626"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4474"
       }
     },
-    "experimental_include-6f60b3b599e8": {
+    "experimental_include-bd4d2df9d726": {
       "name": "experimental_include",
       "type": "StreamTextInclude | undefined",
       "optional": true,
@@ -7321,25 +7341,25 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4640,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4488,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4640"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4488"
       }
     },
-    "_internal-aaa986384177": {
+    "_internal-ca4a19e9e000": {
       "name": "_internal",
       "type": "{ now?: () => number; generateId?: IdGenerator; generateCallId?: IdGenerator; retention?: StreamTextRetention; } | undefined",
       "optional": true,
       "description": "Internal. For test use only. May change without notice.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4644,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4492,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4644"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4492"
       }
     },
     "replayAsyncIterables-1922b83c46d7": {
@@ -7496,7 +7516,7 @@ export default {
         "url": "https://unpkg.com/cascada-engine@0.7.0/dist/types/index.d.ts#L126"
       }
     },
-    "abortSignal-c02e8d90cdb1": {
+    "abortSignal-663556ebd2dd": {
       "name": "abortSignal",
       "type": "AbortSignal | undefined",
       "optional": true,
@@ -7504,13 +7524,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider-utils/dist/index.d.ts",
-        "line": 2248,
+        "line": 2175,
         "package": "@ai-sdk/provider-utils",
-        "version": "5.0.85",
-        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.85/dist/index.d.ts#L2248"
+        "version": "5.0.99",
+        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.99/dist/index.d.ts#L2175"
       }
     },
-    "experimental_sandbox-2c067d8f8a99": {
+    "experimental_sandbox-645b9e18d145": {
       "name": "experimental_sandbox",
       "type": "SandboxSession | undefined",
       "optional": true,
@@ -7518,13 +7538,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider-utils/dist/index.d.ts",
-        "line": 2264,
+        "line": 2191,
         "package": "@ai-sdk/provider-utils",
-        "version": "5.0.85",
-        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.85/dist/index.d.ts#L2264"
+        "version": "5.0.99",
+        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.99/dist/index.d.ts#L2191"
       }
     },
-    "toolCallId-2f21e5d47936": {
+    "toolCallId-7ddd1950f956": {
       "name": "toolCallId",
       "type": "string | undefined",
       "optional": true,
@@ -7532,13 +7552,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider-utils/dist/index.d.ts",
-        "line": 2239,
+        "line": 2166,
         "package": "@ai-sdk/provider-utils",
-        "version": "5.0.85",
-        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.85/dist/index.d.ts#L2239"
+        "version": "5.0.99",
+        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.99/dist/index.d.ts#L2166"
       }
     },
-    "messages-09b7b90bc227": {
+    "messages-b0cbbea1300a": {
       "name": "messages",
       "type": "ModelMessage[] | undefined",
       "optional": true,
@@ -7546,13 +7566,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider-utils/dist/index.d.ts",
-        "line": 2244,
+        "line": 2171,
         "package": "@ai-sdk/provider-utils",
-        "version": "5.0.85",
-        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.85/dist/index.d.ts#L2244"
+        "version": "5.0.99",
+        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.99/dist/index.d.ts#L2171"
       }
     },
-    "array-8ef7a1a38be3": {
+    "array-1fb9157c76ad": {
       "name": "array",
       "type": "{ <ELEMENT>(options: ArrayOptions<FlexibleSchema<ELEMENT>>): Output<Array<ELEMENT>, Array<ELEMENT>, ELEMENT>; <OUTPUT = never, SCHEMA = FlexibleSchema<OUTPUT>>(options: ArrayOptions<ValidatedSchema<SCHEMA>>): Output<Array<ResolveOutput<OUTPUT, SCHEMA>>, Array<ResolveOutput<OUTPUT, SCHEMA>>, ResolveOutput<OUTPUT, SCHEMA>>; }",
       "optional": false,
@@ -7584,14 +7604,14 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4764,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4612,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4764"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4612"
       }
     },
-    "choice-40a88fdac013": {
+    "choice-01ba6e652050": {
       "name": "choice",
       "type": "<CHOICE extends string>({ options: choiceOptions, name, description }: { options: Array<CHOICE>; name?: string; description?: string; }) => Output<CHOICE, CHOICE, never>",
       "optional": false,
@@ -7615,14 +7635,14 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4776,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4624,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4776"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4624"
       }
     },
-    "json-7cf712295f6b": {
+    "json-b4801c0b556f": {
       "name": "json",
       "type": "({ name, description }?: { name?: string; description?: string; }) => Output<JSONValue, JSONValue, never>",
       "optional": false,
@@ -7642,14 +7662,14 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4798,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4646,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4798"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4646"
       }
     },
-    "object-297d79bfd094": {
+    "object-11130156cf72": {
       "name": "object",
       "type": "{ <OBJECT>(options: ObjectOptions<FlexibleSchema<OBJECT>>): Output<OBJECT, DeepPartial<OBJECT>, never>; <OUTPUT = never, SCHEMA = FlexibleSchema<OUTPUT>>(options: ObjectOptions<ValidatedSchema<SCHEMA>>): Output<ResolveOutput<OUTPUT, SCHEMA>, DeepPartial<ResolveOutput<OUTPUT, SCHEMA>>, never>; }",
       "optional": false,
@@ -7673,14 +7693,14 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4726,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4574,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4726"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4574"
       }
     },
-    "text-5150d90812b9": {
+    "text-326c7f565442": {
       "name": "text",
       "type": "() => Output<string, string, never>",
       "optional": false,
@@ -7692,14 +7712,14 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4697,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4545,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4697"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4545"
       }
     },
-    "tools-5b3941793a8a": {
+    "tools-939dba1dfc13": {
       "name": "tools",
       "type": "RealtimeModelV4ToolDefinition[] | undefined",
       "optional": true,
@@ -7707,13 +7727,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider/dist/index.d.ts",
-        "line": 7735,
+        "line": 7803,
         "package": "@ai-sdk/provider",
-        "version": "4.0.39",
-        "url": "https://unpkg.com/@ai-sdk/provider@4.0.39/dist/index.d.ts#L7735"
+        "version": "4.0.43",
+        "url": "https://unpkg.com/@ai-sdk/provider@4.0.43/dist/index.d.ts#L7803"
       }
     },
-    "sessionId-b6fc27964320": {
+    "sessionId-856ec667107b": {
       "name": "sessionId",
       "type": "string",
       "optional": false,
@@ -7721,13 +7741,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider/dist/index.d.ts",
-        "line": 8268,
+        "line": 8347,
         "package": "@ai-sdk/provider",
-        "version": "4.0.39",
-        "url": "https://unpkg.com/@ai-sdk/provider@4.0.39/dist/index.d.ts#L8268"
+        "version": "4.0.43",
+        "url": "https://unpkg.com/@ai-sdk/provider@4.0.43/dist/index.d.ts#L8347"
       }
     },
-    "sdp-fcadac34b4d5": {
+    "sdp-055221d91233": {
       "name": "sdp",
       "type": "string",
       "optional": false,
@@ -7735,41 +7755,41 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider/dist/index.d.ts",
-        "line": 8269,
+        "line": 8348,
         "package": "@ai-sdk/provider",
-        "version": "4.0.39",
-        "url": "https://unpkg.com/@ai-sdk/provider@4.0.39/dist/index.d.ts#L8269"
+        "version": "4.0.43",
+        "url": "https://unpkg.com/@ai-sdk/provider@4.0.43/dist/index.d.ts#L8348"
       }
     },
-    "content-422e8740c5ce": {
+    "content-bee6026ca2bb": {
       "name": "content",
       "type": "ContentPart<ToolSet>[]",
       "optional": false,
       "description": "The content that was generated in all steps.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 5899,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 224,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L5899"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L224"
       }
     },
-    "text-0571a906f1c8": {
+    "text-e72c87e902fd": {
       "name": "text",
       "type": "string",
       "optional": false,
       "description": "The concatenation of all text parts generated in the final step.\nIt is an empty string if the final step contains no text parts.\nInspect `finalStep.content` to distinguish that case.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 5905,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 230,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L5905"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L230"
       }
     },
-    "reasoning-5c68a3f61406": {
+    "reasoning-62d2f766c1e3": {
       "name": "reasoning",
       "type": "(ReasoningOutput | ReasoningFileOutput)[]",
       "optional": false,
@@ -7781,14 +7801,14 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 5911,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 236,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L5911"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L236"
       }
     },
-    "reasoningText-680764399433": {
+    "reasoningText-9ad06c519e47": {
       "name": "reasoningText",
       "type": "string | undefined",
       "optional": false,
@@ -7800,182 +7820,182 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 5918,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 243,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L5918"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L243"
       }
     },
-    "files-f05da7bef5bd": {
+    "files-4ae93277af16": {
       "name": "files",
       "type": "GeneratedFile[]",
       "optional": false,
       "description": "The files that were generated in all steps.\nEmpty array if no files were generated.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 5923,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 248,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L5923"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L248"
       }
     },
-    "sources-0a2f6b60c182": {
+    "sources-9ea8b72aeec2": {
       "name": "sources",
       "type": "LanguageModelV4Source[]",
       "optional": false,
       "description": "Sources that have been used as references in all steps.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 5927,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 252,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L5927"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L252"
       }
     },
-    "toolCalls-069ebdd0ca5a": {
+    "toolCalls-7cad9c27fe09": {
       "name": "toolCalls",
       "type": "TypedToolCall<ToolSet>[]",
       "optional": false,
       "description": "The tool calls that were made in all steps.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 5931,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 256,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L5931"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L256"
       }
     },
-    "staticToolCalls-882a07a64732": {
+    "staticToolCalls-c1576bf13ad6": {
       "name": "staticToolCalls",
       "type": "(BaseToolCall & { toolName: string; input: any; dynamic?: false | undefined; invalid?: false | undefined; error?: never; title?: string; })[]",
       "optional": false,
       "description": "The static tool calls that were made in all steps.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 5935,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 260,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L5935"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L260"
       }
     },
-    "dynamicToolCalls-3b90509703b5": {
+    "dynamicToolCalls-a73a35bb7205": {
       "name": "dynamicToolCalls",
       "type": "DynamicToolCall[]",
       "optional": false,
       "description": "The dynamic tool calls that were made in all steps.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 5939,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 264,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L5939"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L264"
       }
     },
-    "toolResults-c5f99b80b2d0": {
+    "toolResults-bced448cda0c": {
       "name": "toolResults",
       "type": "TypedToolResult<ToolSet>[]",
       "optional": false,
       "description": "The results of the tool calls from all steps.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 5943,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 268,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L5943"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L268"
       }
     },
-    "staticToolResults-627995dc28d7": {
+    "staticToolResults-9134380cf0e4": {
       "name": "staticToolResults",
       "type": "{ type: \"tool-result\"; toolCallId: string; toolName: string; input: any; output: any; providerExecuted?: boolean; providerMetadata?: ProviderMetadata; toolMetadata?: JSONObject; dynamic?: false | undefined; preliminary?: boolean; title?: string; }[]",
       "optional": false,
       "description": "The static tool results that were made in all steps.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 5947,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 272,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L5947"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L272"
       }
     },
-    "dynamicToolResults-5a02069c1994": {
+    "dynamicToolResults-1fd1b925da42": {
       "name": "dynamicToolResults",
       "type": "DynamicToolResult[]",
       "optional": false,
       "description": "The dynamic tool results that were made in all steps.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 5951,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 276,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L5951"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L276"
       }
     },
-    "finishReason-5565b4913800": {
+    "finishReason-01a528005db8": {
       "name": "finishReason",
       "type": "FinishReason",
       "optional": false,
       "description": "The unified reason why the generation finished.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 5955,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 280,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L5955"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L280"
       }
     },
-    "rawFinishReason-afbf2b9573a4": {
+    "rawFinishReason-556371466a00": {
       "name": "rawFinishReason",
       "type": "string | undefined",
       "optional": false,
       "description": "The raw reason why the generation finished (from the provider).",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 5959,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 284,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L5959"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L284"
       }
     },
-    "stoppedBy-d38eb1c0a082": {
+    "stoppedBy-5160610ab219": {
       "name": "stoppedBy",
       "type": "StoppedBy | undefined",
       "optional": true,
       "description": "Why the generation stopped its tool loop. Unlike `finishReason`, which\ndescribes the last model call, it tells whether the model, a stop\ncondition, a tool without an `execute` function, or a tool approval ended\nthe loop. `generateText` and `ToolLoopAgent` always set it.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 5966,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 291,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L5966"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L291"
       }
     },
-    "usage-082e2510cd29": {
+    "usage-14356cb690d4": {
       "name": "usage",
       "type": "LanguageModelUsage",
       "optional": false,
       "description": "The total token usage of all steps.\nWhen there are multiple steps, the usage is the sum of all step usages.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 5971,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 296,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L5971"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L296"
       }
     },
-    "totalUsage-ed2630036869": {
+    "totalUsage-17454f6021cd": {
       "name": "totalUsage",
       "type": "LanguageModelUsage",
       "optional": false,
@@ -7987,28 +8007,28 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 5978,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 303,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L5978"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L303"
       }
     },
-    "warnings-f58b24a208a7": {
+    "warnings-8c84ea03342c": {
       "name": "warnings",
       "type": "SharedV4Warning[] | undefined",
       "optional": false,
       "description": "Warnings from the model provider (e.g. unsupported settings) in all steps.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 5982,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 307,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L5982"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L307"
       }
     },
-    "request-c3b04b1c5cd8": {
+    "request-c4d78b84d7ca": {
       "name": "request",
       "type": "LanguageModelRequestMetadata",
       "optional": false,
@@ -8020,14 +8040,14 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 5988,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 313,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L5988"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L313"
       }
     },
-    "response-38f289615619": {
+    "response-c059cf3bb6fb": {
       "name": "response",
       "type": "LanguageModelResponseMetadata",
       "optional": false,
@@ -8039,28 +8059,28 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 5994,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 319,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L5994"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L319"
       }
     },
-    "responseMessages-7bccbd62b234": {
+    "responseMessages-fbb4e32b458f": {
       "name": "responseMessages",
       "type": "ResponseMessage[]",
       "optional": false,
       "description": "The accumulated response messages of all steps that were generated during the call.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 5998,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 323,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L5998"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L323"
       }
     },
-    "providerMetadata-0788c47db8e0": {
+    "providerMetadata-a54fc7a635e5": {
       "name": "providerMetadata",
       "type": "SharedV4ProviderMetadata | undefined",
       "optional": false,
@@ -8072,42 +8092,42 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6006,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 331,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6006"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L331"
       }
     },
-    "steps-2cb49aa694a9": {
+    "steps-0065c41b03a9": {
       "name": "steps",
       "type": "StepResult<ToolSet, Context>[]",
       "optional": false,
       "description": "Details for all steps.\nYou can use this to get information about intermediate steps,\nsuch as the tool calls or the response headers.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6012,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 337,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6012"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L337"
       }
     },
-    "finalStep-8efda235ab02": {
+    "finalStep-50ef7c364a28": {
       "name": "finalStep",
       "type": "StepResult<ToolSet, Context>",
       "optional": false,
       "description": "The final step. This is a shortcut for `steps.at(-1)`.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6016,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 341,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6016"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L341"
       }
     },
-    "output-c06c5091c887": {
+    "output-bbf113d44412": {
       "name": "output",
       "type": "any",
       "optional": false,
@@ -8119,42 +8139,42 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 6024,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 349,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L6024"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L349"
       }
     },
-    "content-3bb18539321d": {
+    "content-a0e60aeb5d61": {
       "name": "content",
       "type": "PromiseLike<ContentPart<ToolSet>[]>",
       "optional": false,
       "description": "The content that was generated in all steps.\n\nAutomatically consumes the stream.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 3122,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 3160,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L3122"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L3160"
       }
     },
-    "text-f837ea5e2d60": {
+    "text-de58679eaff0": {
       "name": "text",
       "type": "PromiseLike<string>",
       "optional": false,
       "description": "The full text that has been generated by the final step.\n\nAutomatically consumes the stream.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 3128,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 3166,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L3128"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L3166"
       }
     },
-    "reasoning-d05298f5ca7a": {
+    "reasoning-30093162de72": {
       "name": "reasoning",
       "type": "PromiseLike<(ReasoningOutput | ReasoningFileOutput)[]>",
       "optional": false,
@@ -8166,14 +8186,14 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 3136,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 3174,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L3136"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L3174"
       }
     },
-    "reasoningText-d8433e7073da": {
+    "reasoningText-42bcdeacf847": {
       "name": "reasoningText",
       "type": "PromiseLike<string | undefined>",
       "optional": false,
@@ -8185,182 +8205,182 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 3144,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 3182,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L3144"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L3182"
       }
     },
-    "files-b82909e8d764": {
+    "files-2ec5691d23df": {
       "name": "files",
       "type": "PromiseLike<GeneratedFile[]>",
       "optional": false,
       "description": "Files that have been generated by the model in all steps.\n\nAutomatically consumes the stream.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 3150,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 3188,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L3150"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L3188"
       }
     },
-    "sources-625a7cf84149": {
+    "sources-c943af4c6dcf": {
       "name": "sources",
       "type": "PromiseLike<LanguageModelV4Source[]>",
       "optional": false,
       "description": "Sources that have been used as references in all steps.\n\nAutomatically consumes the stream.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 3156,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 3194,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L3156"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L3194"
       }
     },
-    "toolCalls-36a4ce1b7f06": {
+    "toolCalls-a90c78fcd968": {
       "name": "toolCalls",
       "type": "PromiseLike<TypedToolCall<ToolSet>[]>",
       "optional": false,
       "description": "The tool calls that have been executed in all steps.\n\nAutomatically consumes the stream.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 3162,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 3200,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L3162"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L3200"
       }
     },
-    "staticToolCalls-28c3437fab0e": {
+    "staticToolCalls-db3e2257a8ba": {
       "name": "staticToolCalls",
       "type": "PromiseLike<(BaseToolCall & { toolName: string; input: any; dynamic?: false | undefined; invalid?: false | undefined; error?: never; title?: string; })[]>",
       "optional": false,
       "description": "The static tool calls that have been executed in all steps.\n\nAutomatically consumes the stream.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 3168,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 3206,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L3168"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L3206"
       }
     },
-    "dynamicToolCalls-9bb558f55dc2": {
+    "dynamicToolCalls-2cfc03215529": {
       "name": "dynamicToolCalls",
       "type": "PromiseLike<DynamicToolCall[]>",
       "optional": false,
       "description": "The dynamic tool calls that have been executed in all steps.\n\nAutomatically consumes the stream.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 3174,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 3212,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L3174"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L3212"
       }
     },
-    "staticToolResults-2b18447d33df": {
+    "staticToolResults-98bc6c913f51": {
       "name": "staticToolResults",
       "type": "PromiseLike<{ type: \"tool-result\"; toolCallId: string; toolName: string; input: any; output: any; providerExecuted?: boolean; providerMetadata?: ProviderMetadata; toolMetadata?: JSONObject; dynamic?: false | undefined; preliminary?: boolean; title?: string; }[]>",
       "optional": false,
       "description": "The static tool results that have been generated in all steps.\n\nAutomatically consumes the stream.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 3180,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 3218,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L3180"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L3218"
       }
     },
-    "dynamicToolResults-6a83f67e3ee0": {
+    "dynamicToolResults-84f0dc2c785c": {
       "name": "dynamicToolResults",
       "type": "PromiseLike<DynamicToolResult[]>",
       "optional": false,
       "description": "The dynamic tool results that have been generated in all steps.\n\nAutomatically consumes the stream.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 3186,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 3224,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L3186"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L3224"
       }
     },
-    "toolResults-d4aa36739dbf": {
+    "toolResults-96d05a0ce078": {
       "name": "toolResults",
       "type": "PromiseLike<TypedToolResult<ToolSet>[]>",
       "optional": false,
       "description": "The tool results that have been generated in all steps.\n\nAutomatically consumes the stream.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 3192,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 3230,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L3192"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L3230"
       }
     },
-    "finishReason-190b97cf2d40": {
+    "finishReason-f29b2a91811e": {
       "name": "finishReason",
       "type": "PromiseLike<FinishReason>",
       "optional": false,
       "description": "The unified finish reason why the generation finished. Taken from the last step.\n\nAutomatically consumes the stream.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 3198,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 3236,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L3198"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L3236"
       }
     },
-    "rawFinishReason-9cee1c499f44": {
+    "rawFinishReason-00e90d3474a0": {
       "name": "rawFinishReason",
       "type": "PromiseLike<string | undefined>",
       "optional": false,
       "description": "The raw reason why the generation finished (from the provider). Taken from the last step.\n\nAutomatically consumes the stream.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 3204,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 3242,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L3204"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L3242"
       }
     },
-    "stoppedBy-620114570de0": {
+    "stoppedBy-ab661b18f24a": {
       "name": "stoppedBy",
       "type": "PromiseLike<StoppedBy | undefined> | undefined",
       "optional": true,
       "description": "Why the generation stopped its tool loop. Unlike `finishReason`, which\ndescribes the last model call, it tells whether the model, a stop\ncondition, a tool without an `execute` function, or a tool approval ended\nthe loop. `streamText` and `ToolLoopAgent` always set it. Like\n`finishReason`, it rejects when the stream is aborted.\n\nAutomatically consumes the stream.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 3214,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 3252,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L3214"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L3252"
       }
     },
-    "usage-262b991a348f": {
+    "usage-6597b31d7f6b": {
       "name": "usage",
       "type": "PromiseLike<LanguageModelUsage>",
       "optional": false,
       "description": "The total token usage of the generated response.\nWhen there are multiple steps, the usage is the sum of all step usages.\n\nAutomatically consumes the stream.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 3221,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 3259,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L3221"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L3259"
       }
     },
-    "totalUsage-ad85e58240c3": {
+    "totalUsage-8d1762ac921f": {
       "name": "totalUsage",
       "type": "PromiseLike<LanguageModelUsage>",
       "optional": false,
@@ -8372,56 +8392,56 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 3230,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 3268,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L3230"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L3268"
       }
     },
-    "warnings-fb6f20b742d6": {
+    "warnings-696a6d449284": {
       "name": "warnings",
       "type": "PromiseLike<SharedV4Warning[] | undefined>",
       "optional": false,
       "description": "Warnings from the model provider (e.g. unsupported settings) in all steps.\n\nAutomatically consumes the stream.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 3236,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 3274,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L3236"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L3274"
       }
     },
-    "steps-d38bb78314bb": {
+    "steps-43f414b95b4a": {
       "name": "steps",
       "type": "PromiseLike<StepResult<ToolSet, Context>[]>",
       "optional": false,
       "description": "Details for all steps.\nYou can use this to get information about intermediate steps,\nsuch as the tool calls or the response headers.\n\nAutomatically consumes the stream.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 3244,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 3282,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L3244"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L3282"
       }
     },
-    "finalStep-51d42e47f875": {
+    "finalStep-8fb4104a437d": {
       "name": "finalStep",
       "type": "PromiseLike<StepResult<ToolSet, Context>>",
       "optional": false,
       "description": "The final step. This is a shortcut for `steps.at(-1)`.\n\nAutomatically consumes the stream.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 3250,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 3288,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L3250"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L3288"
       }
     },
-    "request-1fff5b788637": {
+    "request-003d3ab67e05": {
       "name": "request",
       "type": "PromiseLike<LanguageModelRequestMetadata>",
       "optional": false,
@@ -8433,14 +8453,14 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 3258,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 3296,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L3258"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L3296"
       }
     },
-    "response-51d80af81228": {
+    "response-e64021fba9a6": {
       "name": "response",
       "type": "PromiseLike<LanguageModelResponseMetadata>",
       "optional": false,
@@ -8452,28 +8472,28 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 3266,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 3304,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L3266"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L3304"
       }
     },
-    "responseMessages-b2afdbcdc003": {
+    "responseMessages-41b5fb74af07": {
       "name": "responseMessages",
       "type": "PromiseLike<ResponseMessage[]>",
       "optional": false,
       "description": "The accumulated response messages of all steps that were generated during the call.\n\nAutomatically consumes the stream.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 3272,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 3310,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L3272"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L3310"
       }
     },
-    "providerMetadata-facc55bb2227": {
+    "providerMetadata-7b20320224b9": {
       "name": "providerMetadata",
       "type": "PromiseLike<SharedV4ProviderMetadata | undefined>",
       "optional": false,
@@ -8485,42 +8505,42 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 3280,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 3318,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L3280"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L3318"
       }
     },
-    "textStream-de96764d739a": {
+    "textStream-921d7095c766": {
       "name": "textStream",
       "type": "AsyncIterableStream<string>",
       "optional": false,
       "description": "A text stream that returns only the generated text deltas. You can use it\nas either an AsyncIterable or a ReadableStream. Error parts are not\nsurfaced in this stream. Use the `onError` callback or `stream` to observe\nthem.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 3287,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 3325,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L3287"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L3325"
       }
     },
-    "stream-cc0b8d1f2662": {
+    "stream-788b319c72bc": {
       "name": "stream",
       "type": "AsyncIterableStream<TextStreamPart<ToolSet>>",
       "optional": false,
       "description": "A stream with all events, including text deltas, tool calls, tool results, and\nerrors.\nYou can use it as either an AsyncIterable or a ReadableStream.\nOnly errors that stop the stream, such as network errors, are thrown.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 3294,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 3332,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L3294"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L3332"
       }
     },
-    "fullStream-86f6451b42a0": {
+    "fullStream-e2768af1e34d": {
       "name": "fullStream",
       "type": "AsyncIterableStream<TextStreamPart<ToolSet>>",
       "optional": false,
@@ -8532,14 +8552,14 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 3303,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 3341,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L3303"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L3341"
       }
     },
-    "experimental_partialOutputStream-21f12f5a7a2a": {
+    "experimental_partialOutputStream-4c020c31511e": {
       "name": "experimental_partialOutputStream",
       "type": "AsyncIterableStream<any>",
       "optional": false,
@@ -8551,70 +8571,70 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 3309,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 3347,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L3309"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L3347"
       }
     },
-    "partialOutputStream-0da8c7a6719d": {
+    "partialOutputStream-35deb0fb840b": {
       "name": "partialOutputStream",
       "type": "AsyncIterableStream<any>",
       "optional": false,
       "description": "A stream of partial parsed outputs. It uses the `output` specification.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 3313,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 3351,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L3313"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L3351"
       }
     },
-    "elementStream-62d00c30607b": {
+    "elementStream-73886fdb612e": {
       "name": "elementStream",
       "type": "AsyncIterableStream<any>",
       "optional": false,
       "description": "A stream of individual array elements as they complete.\nOnly available when using `output: Output.array()`.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 3318,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 3356,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L3318"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L3356"
       }
     },
-    "output-7d43e76672f8": {
+    "output-4c5aa717ec6a": {
       "name": "output",
       "type": "PromiseLike<any>",
       "optional": false,
       "description": "The complete parsed output. It uses the `output` specification.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 3322,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 3360,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L3322"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L3360"
       }
     },
-    "consumeStream-c5445bbfbd84": {
+    "consumeStream-ab9a54556f8b": {
       "name": "consumeStream",
       "type": "(options?: ConsumeStreamOptions) => PromiseLike<void>",
       "optional": false,
       "description": "Consumes the stream without processing the parts.\nThis is useful to force the stream to finish.\nIt effectively removes the backpressure and allows the stream to finish,\ntriggering the `onEnd` callback and the promise resolution.\n\nIf an error occurs, it is passed to the optional `onError` callback.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 3331,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 3369,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L3331"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L3369"
       }
     },
-    "toUIMessageStream-3fb623239137": {
+    "toUIMessageStream-ce3452e94721": {
       "name": "toUIMessageStream",
       "type": "<UI_MESSAGE extends UIMessage>(options?: UIMessageStreamOptions<UI_MESSAGE>) => AsyncIterableStream<InferUIMessageChunk<UI_MESSAGE>>",
       "optional": false,
@@ -8630,14 +8650,14 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 3341,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 3379,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L3341"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L3379"
       }
     },
-    "pipeUIMessageStreamToResponse-927c75d19e66": {
+    "pipeUIMessageStreamToResponse-b84b9775348d": {
       "name": "pipeUIMessageStreamToResponse",
       "type": "<UI_MESSAGE extends UIMessage>(response: ServerResponse, options?: UIMessageStreamResponseInit & UIMessageStreamOptions<UI_MESSAGE>) => Promise<void>",
       "optional": false,
@@ -8649,14 +8669,14 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 3349,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 3387,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L3349"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L3387"
       }
     },
-    "pipeTextStreamToResponse-eb28c26f6dae": {
+    "pipeTextStreamToResponse-597ecc65a63d": {
       "name": "pipeTextStreamToResponse",
       "type": "(response: ServerResponse, init?: ResponseInit) => Promise<void>",
       "optional": false,
@@ -8676,14 +8696,14 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 3362,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 3400,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L3362"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L3400"
       }
     },
-    "toUIMessageStreamResponse-b7491de6db9c": {
+    "toUIMessageStreamResponse-ffb5355131fb": {
       "name": "toUIMessageStreamResponse",
       "type": "<UI_MESSAGE extends UIMessage>(options?: UIMessageStreamResponseInit & UIMessageStreamOptions<UI_MESSAGE>) => Response",
       "optional": false,
@@ -8699,14 +8719,14 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 3372,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 3410,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L3372"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L3410"
       }
     },
-    "toTextStreamResponse-9609adab2f14": {
+    "toTextStreamResponse-b91e8a2063f1": {
       "name": "toTextStreamResponse",
       "type": "(init?: ResponseInit) => Response",
       "optional": false,
@@ -8722,308 +8742,322 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 3383,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 3421,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L3383"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L3421"
       }
     },
-    "answers-5d2c27d79165": {
+    "answers-88a12a881c6d": {
       "name": "answers",
       "type": "{ [x: string]: { type: \"score\"; score: number; probabilities?: Record<string, number>; } | { type: \"box\"; box: { top: number; bottom: number; left: number; right: number; }; } | { type: \"boolean\"; probability: number; } | { type: \"choice\"; choice: string; probabilities?: Record<string, number> | undefined; }; }",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 669,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 597,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L669"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L597"
       }
     },
-    "usage-36fee081ac33": {
+    "usage-3a61d616fab6": {
       "name": "usage",
       "type": "{ inputTokens: number | undefined; outputTokens: number | undefined; totalTokens: number | undefined; }",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 670,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 598,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L670"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L598"
       }
     },
-    "warnings-31275a50bb91": {
+    "warnings-4e52170abe9c": {
       "name": "warnings",
       "type": "SharedV4Warning[]",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 675,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 603,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L675"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L603"
       }
     },
-    "rounding-39b85d47b535": {
+    "rounding-4f54cb481389": {
       "name": "rounding",
       "type": "{ probabilityDecimals?: number; scoreDecimals?: number; } | undefined",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 676,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 604,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L676"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L604"
       }
     },
-    "providerMetadata-060f40b90631": {
+    "providerMetadata-72b03eafb75a": {
       "name": "providerMetadata",
       "type": "SharedV4ProviderMetadata | undefined",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 677,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 605,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L677"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L605"
       }
     },
-    "response-de27d2902b72": {
+    "response-129520c6a6d4": {
       "name": "response",
       "type": "{ id?: string; timestamp?: Date; modelId?: string; headers?: SharedV4Headers; body?: unknown; } & { timestamp: Date; modelId: string; }",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 678,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 606,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L678"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L606"
       }
     },
-    "state-39541375053d": {
+    "state-d92fc1fce1cf": {
       "name": "state",
       "type": "DecisionState",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 9368,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2505,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L9368"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2505"
       }
     },
-    "telemetry-9291651c3fe8": {
+    "providerOptions-7b3cd8d853e8": {
+      "name": "providerOptions",
+      "type": "ModelProviderOptionsInput<DecisionModel, ModelProviderOptionsInput<DecisionModel, ModelProviderOptionsInput<DecisionModel, ModelProviderOptionsInput<any, any>>>> | undefined",
+      "optional": true,
+      "description": "",
+      "tags": [],
+      "source": {
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2520,
+        "package": "ai",
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2520"
+      }
+    },
+    "telemetry-4421bb61e27b": {
       "name": "telemetry",
-      "type": "TelemetryOptions<Context, ToolSet> | undefined",
+      "type": "TelemetryOptions<Context> | undefined",
       "optional": true,
       "description": "Optional telemetry configuration.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 9385,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2522,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L9385"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2522"
       }
     },
-    "runtimeContext-7cc2d639bf30": {
+    "runtimeContext-57431282e77e": {
       "name": "runtimeContext",
       "type": "Context | undefined",
       "optional": true,
       "description": "User-defined runtime context. Treat runtime context as immutable.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 9387,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2524,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L9387"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2524"
       }
     },
-    "onStart-cceb4f677102": {
+    "onStart-9efbfe032b61": {
       "name": "onStart",
       "type": "Callback<DecideStartEvent<Context>> | undefined",
       "optional": true,
       "description": "Called when the decide operation begins.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 9389,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2526,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L9389"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2526"
       }
     },
-    "onEnd-5893d60da45f": {
+    "onEnd-08d7e3916cd3": {
       "name": "onEnd",
       "type": "Callback<DecideEndEvent<Context>> | undefined",
       "optional": true,
       "description": "Called when the decide operation completes.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 9391,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2528,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L9391"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2528"
       }
     },
-    "_internal-520e614a2e41": {
+    "_internal-a76461a09328": {
       "name": "_internal",
       "type": "{ generateCallId?: () => string; } | undefined",
       "optional": true,
       "description": "Internal. For test use only. May change without notice.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 9393,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2530,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L9393"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2530"
       }
     },
-    "value-267137ec08d3": {
+    "value-0952f7df62c1": {
       "name": "value",
       "type": "string",
       "optional": false,
       "description": "The value that was embedded.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8583,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1811,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8583"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1811"
       }
     },
-    "embedding-65d263a57072": {
+    "embedding-c75330877b28": {
       "name": "embedding",
       "type": "EmbeddingModelV4Embedding",
       "optional": false,
       "description": "The embedding of the value.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8587,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1815,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8587"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1815"
       }
     },
-    "usage-283ce5bbc803": {
+    "usage-5be1aed82863": {
       "name": "usage",
       "type": "EmbeddingModelUsage",
       "optional": false,
       "description": "The embedding token usage.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8591,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1819,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8591"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1819"
       }
     },
-    "warnings-9def7fc64c29": {
+    "warnings-a72a11403f55": {
       "name": "warnings",
       "type": "SharedV4Warning[]",
       "optional": false,
       "description": "Warnings for the call, e.g. unsupported settings.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8595,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1823,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8595"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1823"
       }
     },
-    "providerMetadata-af0af49d95db": {
+    "providerMetadata-b91cedab2797": {
       "name": "providerMetadata",
       "type": "SharedV4ProviderMetadata | undefined",
       "optional": true,
       "description": "Optional provider-specific metadata.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8599,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1827,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8599"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1827"
       }
     },
-    "response-9d0349a46e5a": {
+    "response-489c8e845a70": {
       "name": "response",
       "type": "{ headers?: Record<string, string>; body?: unknown; } | undefined",
       "optional": true,
       "description": "Optional response data.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8603,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1831,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8603"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1831"
       }
     },
-    "model-76b4cbf21b98": {
+    "model-6f5bf7758116": {
       "name": "model",
       "type": "EmbeddingModel",
       "optional": false,
       "description": "The embedding model to use.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8641,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1867,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8641"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1867"
       }
     },
-    "value-22aa5692a8af": {
+    "value-59bad6d69c7d": {
       "name": "value",
       "type": "string",
       "optional": false,
       "description": "The value that should be embedded.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8645,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1871,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8645"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1871"
       }
     },
-    "dimensions-e514b862730a": {
+    "dimensions-9850ff05315e": {
       "name": "dimensions",
       "type": "number | undefined",
       "optional": true,
       "description": "The requested number of dimensions for the output embeddings.\nMust be a positive integer. Support and allowed values depend on the model\nand provider implementation.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8651,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1877,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8651"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1877"
       }
     },
-    "maxRetries-d23ecfad0a44": {
+    "maxRetries-1108b3657991": {
       "name": "maxRetries",
       "type": "number | undefined",
       "optional": true,
@@ -9035,72 +9069,72 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8657,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1883,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8657"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1883"
       }
     },
-    "abortSignal-e088cfdd3cdf": {
+    "abortSignal-4029748bdbfd": {
       "name": "abortSignal",
       "type": "AbortSignal | undefined",
       "optional": true,
       "description": "Abort signal.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8661,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1887,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8661"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1887"
       }
     },
-    "headers-a20e795c7853": {
+    "headers-960394a8a709": {
       "name": "headers",
       "type": "Record<string, string> | undefined",
       "optional": true,
       "description": "Additional headers to include in the request.\nOnly applicable for HTTP-based providers.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8666,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1892,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8666"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1892"
       }
     },
-    "providerOptions-39824388b056": {
+    "providerOptions-cd22e84838de": {
       "name": "providerOptions",
-      "type": "SharedV4ProviderOptions | undefined",
+      "type": "ModelProviderOptionsInput<EmbeddingModel, ModelProviderOptionsInput<EmbeddingModel, ModelProviderOptionsInput<any, any>>> | undefined",
       "optional": true,
       "description": "Additional provider-specific options. They are passed through\nto the provider from the AI SDK and enable provider-specific\nfunctionality that can be fully encapsulated in the provider.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8672,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1898,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8672"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1898"
       }
     },
-    "telemetry-10826561b3e1": {
+    "telemetry-f56a78769c13": {
       "name": "telemetry",
-      "type": "TelemetryOptions<Context, ToolSet> | undefined",
+      "type": "TelemetryOptions<Context> | undefined",
       "optional": true,
       "description": "Optional telemetry configuration.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8676,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1902,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8676"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1902"
       }
     },
-    "experimental_telemetry-e74ee2b9fcdc": {
+    "experimental_telemetry-b9060b89dcf1": {
       "name": "experimental_telemetry",
-      "type": "TelemetryOptions<Context, ToolSet> | undefined",
+      "type": "TelemetryOptions<Context> | undefined",
       "optional": true,
       "description": "Optional telemetry configuration.",
       "tags": [
@@ -9110,42 +9144,42 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8682,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1908,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8682"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1908"
       }
     },
-    "runtimeContext-61b600fdf2c8": {
+    "runtimeContext-c2b694231203": {
       "name": "runtimeContext",
       "type": "Context | undefined",
       "optional": true,
       "description": "User-defined runtime context. Treat runtime context as immutable.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8686,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1912,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8686"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1912"
       }
     },
-    "onStart-6d612661bf33": {
+    "onStart-0eee26cb837c": {
       "name": "onStart",
       "type": "Callback<EmbedStartEvent<Context>> | undefined",
       "optional": true,
       "description": "Callback that is called when the embed operation begins,\nbefore the embedding model is called.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8691,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1917,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8691"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1917"
       }
     },
-    "experimental_onStart-2cbc389016a9": {
+    "experimental_onStart-e2738680525a": {
       "name": "experimental_onStart",
       "type": "Callback<EmbedStartEvent<Context>> | undefined",
       "optional": true,
@@ -9157,28 +9191,28 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8698,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1924,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8698"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1924"
       }
     },
-    "onEnd-38c1e8e2a05b": {
+    "onEnd-4f013ef3d5b1": {
       "name": "onEnd",
       "type": "Callback<EmbedEndEvent<Context>> | undefined",
       "optional": true,
       "description": "Callback that is called when the embed operation completes,\nafter the embedding model returns.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8703,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1929,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8703"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1929"
       }
     },
-    "experimental_onEnd-543602355965": {
+    "experimental_onEnd-2212e0a3965d": {
       "name": "experimental_onEnd",
       "type": "Callback<EmbedEndEvent<Context>> | undefined",
       "optional": true,
@@ -9190,142 +9224,142 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8710,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1936,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8710"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1936"
       }
     },
-    "_internal-e9119d745ea6": {
+    "_internal-2724b093c4b8": {
       "name": "_internal",
       "type": "{ generateCallId?: () => string; } | undefined",
       "optional": true,
       "description": "Internal. For test use only. May change without notice.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8714,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1940,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8714"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1940"
       }
     },
-    "values-c70ebde5be4d": {
+    "values-23a50cb60aea": {
       "name": "values",
       "type": "string[]",
       "optional": false,
       "description": "The values that were embedded.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8728,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1952,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8728"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1952"
       }
     },
-    "embeddings-299f182a53eb": {
+    "embeddings-8772c81b4dd2": {
       "name": "embeddings",
       "type": "EmbeddingModelV4Embedding[]",
       "optional": false,
       "description": "The embeddings. They are in the same order as the values.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8732,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1956,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8732"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1956"
       }
     },
-    "usage-5ca1bbf243a6": {
+    "usage-9d831ab59c04": {
       "name": "usage",
       "type": "EmbeddingModelUsage",
       "optional": false,
       "description": "The embedding token usage.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8736,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1960,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8736"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1960"
       }
     },
-    "warnings-2c64605cff39": {
+    "warnings-dd2ab6decaf6": {
       "name": "warnings",
       "type": "SharedV4Warning[]",
       "optional": false,
       "description": "Warnings for the call, e.g. unsupported settings.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8740,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1964,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8740"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1964"
       }
     },
-    "providerMetadata-c43f9e32e19f": {
+    "providerMetadata-661b52b16a3b": {
       "name": "providerMetadata",
       "type": "SharedV4ProviderMetadata | undefined",
       "optional": true,
       "description": "Optional provider-specific metadata.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8744,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1968,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8744"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1968"
       }
     },
-    "responses-5610a35af93c": {
+    "responses-9e8eba381253": {
       "name": "responses",
       "type": "({ headers?: Record<string, string>; body?: unknown; } | undefined)[] | undefined",
       "optional": true,
       "description": "Optional raw response data.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8748,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1972,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8748"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1972"
       }
     },
-    "values-c00b4b75a6e0": {
+    "values-9c7ce9e778c1": {
       "name": "values",
       "type": "string[]",
       "optional": false,
       "description": "The values that should be embedded.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8799,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2021,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8799"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2021"
       }
     },
-    "telemetry-f87efb2ebd64": {
+    "telemetry-d3b85af6fb42": {
       "name": "telemetry",
-      "type": "TelemetryOptions<Context, ToolSet> | undefined",
+      "type": "TelemetryOptions<Context> | undefined",
       "optional": true,
       "description": "Optional telemetry configuration.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8824,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2046,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8824"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2046"
       }
     },
-    "experimental_telemetry-5f7fa89c66df": {
+    "experimental_telemetry-e18d14fa4930": {
       "name": "experimental_telemetry",
-      "type": "TelemetryOptions<Context, ToolSet> | undefined",
+      "type": "TelemetryOptions<Context> | undefined",
       "optional": true,
       "description": "Optional telemetry configuration.",
       "tags": [
@@ -9335,42 +9369,56 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8830,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2052,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8830"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2052"
       }
     },
-    "runtimeContext-39ec8adb999c": {
+    "runtimeContext-e7f3b369e75b": {
       "name": "runtimeContext",
       "type": "Context | undefined",
       "optional": true,
       "description": "User-defined runtime context. Treat runtime context as immutable.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8834,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2056,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8834"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2056"
       }
     },
-    "onStart-73681b15b77d": {
+    "providerOptions-fcb04bfd434c": {
+      "name": "providerOptions",
+      "type": "ModelProviderOptionsInput<EmbeddingModel, ModelProviderOptionsInput<EmbeddingModel, ModelProviderOptionsInput<any, any>>> | undefined",
+      "optional": true,
+      "description": "Additional provider-specific options. They are passed through\nto the provider from the AI SDK and enable provider-specific\nfunctionality that can be fully encapsulated in the provider.",
+      "tags": [],
+      "source": {
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2062,
+        "package": "ai",
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2062"
+      }
+    },
+    "onStart-304d68b0fff3": {
       "name": "onStart",
       "type": "Callback<EmbedStartEvent<Context>> | undefined",
       "optional": true,
       "description": "Callback that is called when the embedMany operation begins,\nbefore the embedding model is called.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8852,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2074,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8852"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2074"
       }
     },
-    "experimental_onStart-306575194bd2": {
+    "experimental_onStart-4cfa21dba246": {
       "name": "experimental_onStart",
       "type": "Callback<EmbedStartEvent<Context>> | undefined",
       "optional": true,
@@ -9382,28 +9430,28 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8859,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2081,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8859"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2081"
       }
     },
-    "onEnd-e8cf2834155b": {
+    "onEnd-2d9934eeac0f": {
       "name": "onEnd",
       "type": "Callback<EmbedEndEvent<Context>> | undefined",
       "optional": true,
       "description": "Callback that is called when the embedMany operation completes,\nafter all embedding model calls return.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8864,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2086,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8864"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2086"
       }
     },
-    "experimental_onEnd-44bb7f891cee": {
+    "experimental_onEnd-4f2bb5766895": {
       "name": "experimental_onEnd",
       "type": "Callback<EmbedEndEvent<Context>> | undefined",
       "optional": true,
@@ -9415,128 +9463,128 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8871,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2093,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8871"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2093"
       }
     },
-    "_internal-eb195a17669b": {
+    "_internal-a6eb6273d29b": {
       "name": "_internal",
       "type": "{ generateCallId?: () => string; } | undefined",
       "optional": true,
       "description": "Internal. For test use only. May change without notice.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8875,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 2097,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8875"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L2097"
       }
     },
-    "originalDocuments-9f043fe9ca5c": {
+    "originalDocuments-7305b24c315d": {
       "name": "originalDocuments",
       "type": "(string | JSONObject)[]",
       "optional": false,
       "description": "The original documents that were reranked.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11366,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4775,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11366"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4775"
       }
     },
-    "rerankedDocuments-fdbdaca0e2c3": {
+    "rerankedDocuments-7cc948acc7b5": {
       "name": "rerankedDocuments",
       "type": "(string | JSONObject)[]",
       "optional": false,
       "description": "Reranked documents.\n\nSorted by relevance score in descending order.\n\nCan be less than the original documents if there was a topN limit.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11374,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4783,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11374"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4783"
       }
     },
-    "ranking-7ea16195ac0f": {
+    "ranking-f62f73f35d07": {
       "name": "ranking",
       "type": "{ originalIndex: number; score: number; document: string | JSONObject; }[]",
       "optional": false,
       "description": "The ranking is a list of objects with the original index,\nrelevance score, and the reranked document.\n\nSorted by relevance score in descending order.\n\nCan be less than the original documents if there was a topN limit.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11383,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4792,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11383"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4792"
       }
     },
-    "providerMetadata-95aa0960db07": {
+    "providerMetadata-e1c6ca8cc81d": {
       "name": "providerMetadata",
       "type": "SharedV4ProviderMetadata | undefined",
       "optional": true,
       "description": "Optional provider-specific metadata.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11391,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4800,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11391"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4800"
       }
     },
-    "response-91617290e4bb": {
+    "response-97af3a64cb55": {
       "name": "response",
       "type": "{ id?: string; timestamp: Date; modelId: string; headers?: Record<string, string>; body?: unknown; }",
       "optional": false,
       "description": "Optional raw response data.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11395,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4804,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11395"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4804"
       }
     },
-    "documents-a7b7ca1305a3": {
+    "documents-b9bc95f7d274": {
       "name": "documents",
       "type": "(string | JSONObject)[]",
       "optional": false,
       "description": "The documents that should be reranked.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11445,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4852,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11445"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4852"
       }
     },
-    "telemetry-ee49554ed0e5": {
+    "telemetry-6c01564aecff": {
       "name": "telemetry",
-      "type": "TelemetryOptions<Context, ToolSet> | undefined",
+      "type": "TelemetryOptions<Context> | undefined",
       "optional": true,
       "description": "Optional telemetry configuration.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11472,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4879,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11472"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4879"
       }
     },
-    "experimental_telemetry-b33dd8e2e035": {
+    "experimental_telemetry-7e6babf107e8": {
       "name": "experimental_telemetry",
-      "type": "TelemetryOptions<Context, ToolSet> | undefined",
+      "type": "TelemetryOptions<Context> | undefined",
       "optional": true,
       "description": "Optional telemetry configuration.",
       "tags": [
@@ -9546,42 +9594,56 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11478,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4885,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11478"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4885"
       }
     },
-    "runtimeContext-0f19f2ea43f6": {
+    "runtimeContext-78f845276495": {
       "name": "runtimeContext",
       "type": "Context | undefined",
       "optional": true,
       "description": "User-defined runtime context. Treat runtime context as immutable.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11482,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4889,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11482"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4889"
       }
     },
-    "onStart-5eefc83bf86c": {
+    "providerOptions-12b6804c2c8c": {
+      "name": "providerOptions",
+      "type": "ModelProviderOptionsInput<RerankingModel, ModelProviderOptionsInput<RerankingModel, ModelProviderOptionsInput<RerankingModel, ModelProviderOptionsInput<any, any>>>> | undefined",
+      "optional": true,
+      "description": "Additional provider-specific options. They are passed through\nto the provider from the AI SDK and enable provider-specific\nfunctionality that can be fully encapsulated in the provider.",
+      "tags": [],
+      "source": {
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4895,
+        "package": "ai",
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4895"
+      }
+    },
+    "onStart-771b573d8e31": {
       "name": "onStart",
       "type": "Callback<RerankStartEvent<Context>> | undefined",
       "optional": true,
       "description": "Callback that is called when the rerank operation begins,\nbefore the reranking model is called.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11493,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4900,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11493"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4900"
       }
     },
-    "experimental_onStart-bd28ea61bcd4": {
+    "experimental_onStart-b776716c6a01": {
       "name": "experimental_onStart",
       "type": "Callback<RerankStartEvent<Context>> | undefined",
       "optional": true,
@@ -9593,28 +9655,28 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11500,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4907,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11500"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4907"
       }
     },
-    "onEnd-7c56a1017c9e": {
+    "onEnd-dabd484c2e23": {
       "name": "onEnd",
       "type": "Callback<RerankEndEvent<Context>> | undefined",
       "optional": true,
       "description": "Callback that is called when the rerank operation completes,\nafter the reranking model returns.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11505,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4912,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11505"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4912"
       }
     },
-    "experimental_onEnd-db0ab05e7ebc": {
+    "experimental_onEnd-1b95cee13d16": {
       "name": "experimental_onEnd",
       "type": "Callback<RerankEndEvent<Context>> | undefined",
       "optional": true,
@@ -9626,84 +9688,84 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11512,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4919,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11512"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4919"
       }
     },
-    "_internal-c375e9af425c": {
+    "_internal-37fc6cdabad5": {
       "name": "_internal",
       "type": "{ generateCallId?: () => string; } | undefined",
       "optional": true,
       "description": "Internal. For test use only. May change without notice.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11516,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4923,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11516"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4923"
       }
     },
-    "image-da0e2f95650e": {
+    "image-c40be2fce0c1": {
       "name": "image",
       "type": "GeneratedFile",
       "optional": false,
       "description": "The first image that was generated.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8181,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1417,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8181"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1417"
       }
     },
-    "images-c7aed60b2aae": {
+    "images-9a120db53847": {
       "name": "images",
       "type": "GeneratedFile[]",
       "optional": false,
       "description": "The images that were generated.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8185,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1421,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8185"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1421"
       }
     },
-    "calls-79f7c98ae7f3": {
+    "calls-90ffb27e7434": {
       "name": "calls",
       "type": "GenerateImageCall[]",
       "optional": false,
       "description": "The results of the underlying image model calls.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8189,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1425,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8189"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1425"
       }
     },
-    "warnings-9451ed79941f": {
+    "warnings-05e8b63205a9": {
       "name": "warnings",
       "type": "SharedV4Warning[]",
       "optional": false,
       "description": "Warnings for the call, e.g. unsupported settings.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8193,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1429,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8193"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1429"
       }
     },
-    "responses-77f321677647": {
+    "responses-b89d335fe018": {
       "name": "responses",
       "type": "ImageModelResponseMetadata[]",
       "optional": false,
@@ -9715,14 +9777,14 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8199,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1435,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8199"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1435"
       }
     },
-    "providerMetadata-a5b6c27f2597": {
+    "providerMetadata-6d61b2330f77": {
       "name": "providerMetadata",
       "type": "ImageModelProviderMetadata",
       "optional": false,
@@ -9734,417 +9796,417 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8206,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1442,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8206"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1442"
       }
     },
-    "usage-91f93992ca10": {
+    "usage-8c103e127158": {
       "name": "usage",
       "type": "ImageModelV4Usage",
       "optional": false,
       "description": "Combined token usage across all underlying provider calls for this image generation.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8210,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1446,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8210"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1446"
       }
     },
-    "prompt-cd1596b0bae6": {
+    "prompt-1459b7ed35b7": {
       "name": "prompt",
       "type": "GenerateImagePrompt",
       "optional": false,
       "description": "The prompt that should be used to generate the image.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8245,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1479,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8245"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1479"
       }
     },
-    "text-318f1f081df8": {
+    "text-461a2f25082c": {
       "name": "text",
       "type": "string",
       "optional": false,
       "description": "The complete transcribed text from the audio.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11619,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5014,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11619"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5014"
       }
     },
-    "segments-d6de43be1331": {
+    "segments-db866b57b953": {
       "name": "segments",
       "type": "{ readonly text: string; readonly startSecond: number; readonly endSecond: number; }[]",
       "optional": false,
       "description": "Array of transcript segments with timing information.\nEach segment represents a portion of the transcribed text with start and end times.\nSegments retain the provider's behavior and may represent individual words.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11625,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5020,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11625"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5020"
       }
     },
-    "words-b968f7b0610c": {
+    "words-4d6ea1aa51cc": {
       "name": "words",
       "type": "{ readonly text: string; readonly startSecond: number; readonly endSecond: number; }[] | undefined",
       "optional": true,
       "description": "Word-level timings returned by the provider, whether explicitly requested\nor returned by default. Undefined when the provider does not return them.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11643,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5038,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11643"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5038"
       }
     },
-    "language-bd16149257f1": {
+    "language-910a3812629c": {
       "name": "language",
       "type": "string | undefined",
       "optional": false,
       "description": "The detected language of the audio content, as an ISO-639-1 code (e.g., 'en' for English).\nMay be undefined if the language couldn't be detected.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11661,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5056,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11661"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5056"
       }
     },
-    "durationInSeconds-5a79b1d0d6c4": {
+    "durationInSeconds-888e3d1df0c8": {
       "name": "durationInSeconds",
       "type": "number | undefined",
       "optional": false,
       "description": "The total duration of the audio file in seconds.\nMay be undefined if the duration couldn't be determined.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11666,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5061,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11666"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5061"
       }
     },
-    "warnings-afea3598daa0": {
+    "warnings-50352cb14c5b": {
       "name": "warnings",
       "type": "SharedV4Warning[]",
       "optional": false,
       "description": "Warnings for the call, e.g. unsupported settings.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11670,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5065,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11670"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5065"
       }
     },
-    "responses-531227d69d28": {
+    "responses-a0fe8831e7df": {
       "name": "responses",
       "type": "TranscriptionModelResponseMetadata[]",
       "optional": false,
       "description": "Response metadata from the provider. There may be multiple responses if we made multiple calls to the model.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11674,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5069,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11674"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5069"
       }
     },
-    "providerMetadata-84dee28b573d": {
+    "providerMetadata-749e2c939fa7": {
       "name": "providerMetadata",
       "type": "Record<string, JSONObject>",
       "optional": false,
       "description": "Provider metadata from the provider.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11678,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5073,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11678"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5073"
       }
     },
-    "audio-0fdfebac387f": {
+    "audio-f6a4b22aa46d": {
       "name": "audio",
-      "type": "URL | DataContent",
+      "type": "DataContent | URL",
       "optional": false,
       "description": "The audio data to transcribe.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11690,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5083,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11690"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5083"
       }
     },
-    "_internal-194d66d6d32a": {
+    "_internal-7ee89febbd4a": {
       "name": "_internal",
       "type": "{ generateCallId?: () => string; } | undefined",
       "optional": true,
       "description": "Internal. For test use only. May change without notice.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11752,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5145,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11752"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5145"
       }
     },
-    "text-1bc039232e18": {
+    "text-f397735eff56": {
       "name": "text",
       "type": "PromiseLike<string>",
       "optional": false,
       "description": "The final transcribed text.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11790,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5181,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11790"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5181"
       }
     },
-    "segments-979b8df5fb67": {
+    "segments-974ba7efe516": {
       "name": "segments",
       "type": "PromiseLike<{ text: string; startSecond: number; endSecond: number; }[]>",
       "optional": false,
       "description": "Final transcript segments with timing information, if available.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11794,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5185,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11794"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5185"
       }
     },
-    "language-97beb2cda6dd": {
+    "language-827380286295": {
       "name": "language",
       "type": "PromiseLike<string | undefined>",
       "optional": false,
       "description": "The language of the transcript, if available.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11802,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5193,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11802"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5193"
       }
     },
-    "durationInSeconds-2f843fd46f4c": {
+    "durationInSeconds-6703fe474154": {
       "name": "durationInSeconds",
       "type": "PromiseLike<number | undefined>",
       "optional": false,
       "description": "The duration of the transcript in seconds, if available.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11806,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5197,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11806"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5197"
       }
     },
-    "warnings-66e7596b6f06": {
+    "warnings-946b17d354ba": {
       "name": "warnings",
       "type": "PromiseLike<SharedV4Warning[]>",
       "optional": false,
       "description": "Warnings for the call, e.g. unsupported settings.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11810,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5201,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11810"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5201"
       }
     },
-    "responses-7987ad6e2cf4": {
+    "responses-4a7920bc0cc7": {
       "name": "responses",
       "type": "PromiseLike<TranscriptionModelResponseMetadata[]>",
       "optional": false,
       "description": "Response metadata.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11814,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5205,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11814"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5205"
       }
     },
-    "providerMetadata-0b276ba673b5": {
+    "providerMetadata-6cb125feaecb": {
       "name": "providerMetadata",
       "type": "PromiseLike<Record<string, JSONObject>>",
       "optional": false,
       "description": "Additional provider-specific metadata.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11818,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5209,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11818"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5209"
       }
     },
-    "fullStream-a67f32488d3c": {
+    "fullStream-cae0eae19f70": {
       "name": "fullStream",
       "type": "AsyncIterableStream<TranscriptionStreamPart>",
       "optional": false,
       "description": "Full stream of transcription parts.\n\nThis is a single-consumer live stream and can only be accessed once.\nAccess it before any result promise when both stream parts and final\nresults are needed; accessing a result promise first consumes the stream\ninternally and makes `fullStream` unavailable.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11827,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5218,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11827"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5218"
       }
     },
-    "model-bbb32b07b213": {
+    "model-058545551a45": {
       "name": "model",
       "type": "TranscriptionModel",
       "optional": false,
       "description": "The transcription model to use.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11848,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5237,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11848"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5237"
       }
     },
-    "audio-1bdfa22ed156": {
+    "audio-ace60505c43a": {
       "name": "audio",
       "type": "ReadableStream<string | Uint8Array<ArrayBufferLike>>",
       "optional": false,
       "description": "Raw audio chunks to transcribe.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11852,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5241,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11852"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5241"
       }
     },
-    "inputAudioFormat-19cad07cd365": {
+    "inputAudioFormat-cd72c74cbd2f": {
       "name": "inputAudioFormat",
       "type": "SharedV4AudioFormat",
       "optional": false,
       "description": "The input audio format for the raw audio chunks.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11856,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5245,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11856"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5245"
       }
     },
-    "providerOptions-9043462897ad": {
+    "providerOptions-7a0459c68360": {
       "name": "providerOptions",
-      "type": "SharedV4ProviderOptions | undefined",
+      "type": "ModelProviderOptionsInput<TranscriptionModel, ModelProviderOptionsInput<any, any>> | undefined",
       "optional": true,
       "description": "Additional provider-specific options.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11860,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5249,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11860"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5249"
       }
     },
-    "abortSignal-a3d4d3abbebf": {
+    "abortSignal-a0ac9af8e6f1": {
       "name": "abortSignal",
       "type": "AbortSignal | undefined",
       "optional": true,
       "description": "Abort signal.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11864,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5253,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11864"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5253"
       }
     },
-    "headers-1a57a9e1d4c6": {
+    "headers-119756a57c60": {
       "name": "headers",
       "type": "Record<string, string> | undefined",
       "optional": true,
       "description": "Additional headers to include in the request, if supported by the provider.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11868,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5257,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11868"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5257"
       }
     },
-    "includeRawChunks-13081a3282bf": {
+    "includeRawChunks-5568d5b6035a": {
       "name": "includeRawChunks",
       "type": "boolean | undefined",
       "optional": true,
       "description": "When true, providers should include raw provider chunks in the stream.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11872,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5261,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11872"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5261"
       }
     },
-    "telemetry-d00e1797bb15": {
+    "telemetry-1c769980ac88": {
       "name": "telemetry",
-      "type": "TelemetryOptions<Context, ToolSet> | undefined",
+      "type": "TelemetryOptions | undefined",
       "optional": true,
       "description": "Optional telemetry configuration.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11876,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5265,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11876"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5265"
       }
     },
-    "_internal-35f66ec5d264": {
+    "_internal-9abc5e93e778": {
       "name": "_internal",
       "type": "{ currentDate?: () => Date; generateCallId?: () => string; } | undefined",
       "optional": true,
       "description": "Internal test hooks.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11880,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5269,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11880"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5269"
       }
     },
     "audioFormat-0fe6713e23a4": {
@@ -10167,340 +10229,340 @@ export default {
         "path": "src/factories/SpeechGenerator.ts"
       }
     },
-    "audio-7ce2a3fad473": {
+    "audio-7dc6fd88c5cd": {
       "name": "audio",
       "type": "GeneratedAudioFile",
       "optional": false,
       "description": "The generated audio file with the audio data.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10155,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3248,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10155"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3248"
       }
     },
-    "warnings-944bb856819d": {
+    "warnings-db4db90945d5": {
       "name": "warnings",
       "type": "SharedV4Warning[]",
       "optional": false,
       "description": "Warnings for the call, e.g. unsupported settings.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10159,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3252,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10159"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3252"
       }
     },
-    "responses-7c8eab2136aa": {
+    "responses-eddeb29a2d8d": {
       "name": "responses",
       "type": "SpeechModelResponseMetadata[]",
       "optional": false,
       "description": "Response metadata from the provider. There may be multiple responses if we made multiple calls to the model.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10163,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3256,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10163"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3256"
       }
     },
-    "providerMetadata-c33d96fb37e7": {
+    "providerMetadata-2d49ffcf4394": {
       "name": "providerMetadata",
       "type": "Record<string, JSONObject>",
       "optional": false,
       "description": "Provider metadata from the provider.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10167,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3260,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10167"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3260"
       }
     },
-    "_internal-3d141dbfafc1": {
+    "_internal-e34d8606435d": {
       "name": "_internal",
       "type": "{ generateCallId?: () => string; } | undefined",
       "optional": true,
       "description": "Internal. For test use only. May change without notice.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10255,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3346,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10255"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3346"
       }
     },
-    "usage-3c3d8394afcf": {
+    "usage-3e50b0ddcda9": {
       "name": "usage",
       "type": "PromiseLike<SpeechModelV4StreamUsage>",
       "optional": false,
       "description": "Usage information reported for the call, if available.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10302,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3391,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10302"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3391"
       }
     },
-    "warnings-d62aba44d83a": {
+    "warnings-fefbacb6cb7c": {
       "name": "warnings",
       "type": "PromiseLike<SharedV4Warning[]>",
       "optional": false,
       "description": "Warnings for the call, e.g. unsupported settings.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10306,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3395,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10306"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3395"
       }
     },
-    "responses-a9e279aac120": {
+    "responses-1a0aaa97b563": {
       "name": "responses",
       "type": "PromiseLike<SpeechModelResponseMetadata[]>",
       "optional": false,
       "description": "Response metadata.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10310,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3399,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10310"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3399"
       }
     },
-    "providerMetadata-8f92fa4e2f43": {
+    "providerMetadata-1f1b5fd62ef5": {
       "name": "providerMetadata",
       "type": "PromiseLike<Record<string, JSONObject>>",
       "optional": false,
       "description": "Additional provider-specific metadata.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10314,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3403,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10314"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3403"
       }
     },
-    "audioStream-279e0dafa704": {
+    "audioStream-828d095f0c30": {
       "name": "audioStream",
       "type": "AsyncIterableStream<Uint8Array<ArrayBufferLike>>",
       "optional": false,
       "description": "Stream of audio bytes in generation order.\n\n`audioStream` and `fullStream` share one live stream: only one of them\ncan be accessed, and only once. Access it before any result promise;\naccessing a result promise first consumes the stream internally.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10322,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3411,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10322"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3411"
       }
     },
-    "fullStream-901aea0f7971": {
+    "fullStream-298a54b98946": {
       "name": "fullStream",
       "type": "AsyncIterableStream<SpeechStreamPart>",
       "optional": false,
       "description": "Full stream of speech parts (audio, raw, and error parts).\n\n`audioStream` and `fullStream` share one live stream: only one of them\ncan be accessed, and only once. Access it before any result promise;\naccessing a result promise first consumes the stream internally.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10330,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3419,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10330"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3419"
       }
     },
-    "model-e6d4a0cfc90e": {
+    "model-001a77add8d8": {
       "name": "model",
       "type": "SpeechModel",
       "optional": false,
       "description": "The speech model to use.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10358,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3445,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10358"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3445"
       }
     },
-    "text-8ed8613d6668": {
+    "text-41d239644cb6": {
       "name": "text",
       "type": "string | Iterable<string | SpeechTextPart> | AsyncIterable<string | SpeechTextPart> | ReadableStream<string | SpeechTextPart>",
       "optional": false,
       "description": "The text to convert to speech: a complete string, or an array, iterable,\nor stream of text deltas and/or text parts.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10363,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3450,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10363"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3450"
       }
     },
-    "voice-f499169ed7e6": {
+    "voice-65679e310d1e": {
       "name": "voice",
       "type": "string | undefined",
       "optional": true,
       "description": "The voice to use for speech generation.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10367,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3454,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10367"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3454"
       }
     },
-    "outputFormat-2ecdbf569d98": {
+    "outputFormat-287509c1d597": {
       "name": "outputFormat",
       "type": "SharedV4AudioFormat | undefined",
       "optional": true,
       "description": "The desired format of the output audio chunks, e.g.\n`{ type: 'audio/pcm', rate: 24000 }` or `{ type: 'audio/mpeg' }`.\nSupported formats are provider-specific.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10373,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3460,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10373"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3460"
       }
     },
-    "instructions-66bc5d503547": {
+    "instructions-edf23b4c7cca": {
       "name": "instructions",
       "type": "string | undefined",
       "optional": true,
       "description": "Instructions for the speech generation e.g. \"Speak in a slow and steady tone\".",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10377,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3464,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10377"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3464"
       }
     },
-    "speed-e728ceb3fd45": {
+    "speed-21b6954e1404": {
       "name": "speed",
       "type": "number | undefined",
       "optional": true,
       "description": "The speed of the speech generation.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10381,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3468,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10381"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3468"
       }
     },
-    "language-522bbc56a6db": {
+    "language-49a885f16668": {
       "name": "language",
       "type": "string | undefined",
       "optional": true,
       "description": "The language for speech generation. This should be an ISO 639-1 language code (e.g. \"en\", \"es\", \"fr\")\nor \"auto\" for automatic language detection. Provider support varies.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10386,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3473,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10386"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3473"
       }
     },
-    "providerOptions-e3f548cd88dc": {
+    "providerOptions-33f43e196066": {
       "name": "providerOptions",
-      "type": "SharedV4ProviderOptions | undefined",
+      "type": "ModelProviderOptionsInput<SpeechModel, ModelProviderOptionsInput<any, any>> | undefined",
       "optional": true,
       "description": "Additional provider-specific options.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10390,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3477,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10390"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3477"
       }
     },
-    "abortSignal-cb0726a306ce": {
+    "abortSignal-694d53eac0be": {
       "name": "abortSignal",
       "type": "AbortSignal | undefined",
       "optional": true,
       "description": "Abort signal.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10394,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3481,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10394"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3481"
       }
     },
-    "headers-9e46900dfea7": {
+    "headers-ac8651fd17b6": {
       "name": "headers",
       "type": "Record<string, string> | undefined",
       "optional": true,
       "description": "Additional headers to include in the request, if supported by the provider.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10398,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3485,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10398"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3485"
       }
     },
-    "includeRawChunks-b6af0ee1e0ce": {
+    "includeRawChunks-7f3f3e2ae6fe": {
       "name": "includeRawChunks",
       "type": "boolean | undefined",
       "optional": true,
       "description": "When true, providers should include raw provider chunks in the stream.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10402,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3489,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10402"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3489"
       }
     },
-    "onError-f4612e490bdd": {
+    "onError-6d0c47a742c0": {
       "name": "onError",
       "type": "((event: { error: unknown; }) => void | PromiseLike<void>) | undefined",
       "optional": true,
       "description": "Called for each error part the provider reports. Error parts are not\nfatal: `fullStream` includes them and `audioStream` skips them. The\ncallback is not awaited, and errors it throws are ignored.\nDefaults to logging the error with `console.error`.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10409,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3496,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10409"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3496"
       }
     },
-    "_internal-316c49cdb97e": {
+    "_internal-b7e1805bb88f": {
       "name": "_internal",
       "type": "{ currentDate?: () => Date; } | undefined",
       "optional": true,
       "description": "Internal test hooks.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10415,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3502,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10415"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3502"
       }
     },
     "providerMetadata-a1890558f6d7": {
@@ -10562,161 +10624,161 @@ export default {
         "path": "src/factories/Translator.ts"
       }
     },
-    "audio-5b5e7f868414": {
+    "audio-38e635c6d293": {
       "name": "audio",
       "type": "ReadableStream<string | Uint8Array<ArrayBufferLike>>",
       "optional": false,
       "description": "Raw audio chunks to translate.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 12042,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5429,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L12042"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5429"
       }
     },
-    "includeRawChunks-ad5b6d5c09d6": {
+    "includeRawChunks-0ffc187e2d91": {
       "name": "includeRawChunks",
       "type": "boolean | undefined",
       "optional": true,
       "description": "When true, providers should include raw provider chunks in the stream.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 12078,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5465,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L12078"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5465"
       }
     },
-    "_internal-5e396fa59f87": {
+    "_internal-fa3e5ae28f54": {
       "name": "_internal",
       "type": "{ currentDate?: () => Date; } | undefined",
       "optional": true,
       "description": "Internal test hooks.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 12082,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5469,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L12082"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5469"
       }
     },
-    "sourceText-25121e0dd1ec": {
+    "sourceText-fde7ccba1ec0": {
       "name": "sourceText",
       "type": "PromiseLike<string>",
       "optional": false,
       "description": "The final source-language transcript of the input audio.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11978,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5367,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11978"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5367"
       }
     },
-    "translationText-1bfe97fa77bb": {
+    "translationText-c13ca6117486": {
       "name": "translationText",
       "type": "PromiseLike<string>",
       "optional": false,
       "description": "The final translated text in the target language.\n\nMay resolve to an empty string for providers that produce only audio\noutput.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11985,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5374,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11985"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5374"
       }
     },
-    "durationInSeconds-1e32aeb17c6a": {
+    "durationInSeconds-c4c240b36f60": {
       "name": "durationInSeconds",
       "type": "PromiseLike<number | undefined>",
       "optional": false,
       "description": "The duration of the source audio in seconds, if available.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11989,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5378,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11989"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5378"
       }
     },
-    "usage-aac6602e6c0b": {
+    "usage-92800b428761": {
       "name": "usage",
       "type": "PromiseLike<SpeechTranslationModelV4Usage | undefined>",
       "optional": false,
       "description": "Usage information for the translation call, if reported by the provider.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11993,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5382,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11993"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5382"
       }
     },
-    "warnings-a57e15823f1c": {
+    "warnings-4fd75e243419": {
       "name": "warnings",
       "type": "PromiseLike<SharedV4Warning[]>",
       "optional": false,
       "description": "Warnings for the call, e.g. unsupported settings.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11997,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5386,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11997"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5386"
       }
     },
-    "response-659653107089": {
+    "response-ff7ca277035b": {
       "name": "response",
       "type": "PromiseLike<SpeechTranslationModelResponseMetadata>",
       "optional": false,
       "description": "Response metadata.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 12001,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5390,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L12001"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5390"
       }
     },
-    "providerMetadata-0e82bcbf8ee1": {
+    "providerMetadata-f76638a6820f": {
       "name": "providerMetadata",
       "type": "PromiseLike<Record<string, JSONObject>>",
       "optional": false,
       "description": "Additional provider-specific metadata.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 12005,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5394,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L12005"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5394"
       }
     },
-    "fullStream-f5a7dc341b54": {
+    "fullStream-761dbc9be147": {
       "name": "fullStream",
-      "type": "AsyncIterableStream<TranslationStreamPart>",
+      "type": "AsyncIterableStream<SpeechTranslationStreamPart>",
       "optional": false,
       "description": "Full stream of translation parts.\n\nThis is a single-consumer live stream and can only be accessed once.\nAccess it before any result promise when both stream parts and final\nresults are needed; accessing a result promise first consumes the stream\ninternally and makes `fullStream` unavailable.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 12014,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5403,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L12014"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5403"
       }
     },
-    "token-e6b1ecaa2a1c": {
+    "token-5e28ca05fc07": {
       "name": "token",
       "type": "string",
       "optional": false,
@@ -10724,13 +10786,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider/dist/index.d.ts",
-        "line": 7766,
+        "line": 7834,
         "package": "@ai-sdk/provider",
-        "version": "4.0.39",
-        "url": "https://unpkg.com/@ai-sdk/provider@4.0.39/dist/index.d.ts#L7766"
+        "version": "4.0.43",
+        "url": "https://unpkg.com/@ai-sdk/provider@4.0.43/dist/index.d.ts#L7834"
       }
     },
-    "url-458a55b0cd01": {
+    "url-799914ef169c": {
       "name": "url",
       "type": "string",
       "optional": false,
@@ -10738,13 +10800,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider/dist/index.d.ts",
-        "line": 7771,
+        "line": 7839,
         "package": "@ai-sdk/provider",
-        "version": "4.0.39",
-        "url": "https://unpkg.com/@ai-sdk/provider@4.0.39/dist/index.d.ts#L7771"
+        "version": "4.0.43",
+        "url": "https://unpkg.com/@ai-sdk/provider@4.0.43/dist/index.d.ts#L7839"
       }
     },
-    "expiresAt-42284c9a4224": {
+    "expiresAt-3510227965a8": {
       "name": "expiresAt",
       "type": "number | undefined",
       "optional": true,
@@ -10752,10 +10814,10 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider/dist/index.d.ts",
-        "line": 7775,
+        "line": 7843,
         "package": "@ai-sdk/provider",
-        "version": "4.0.39",
-        "url": "https://unpkg.com/@ai-sdk/provider@4.0.39/dist/index.d.ts#L7775"
+        "version": "4.0.43",
+        "url": "https://unpkg.com/@ai-sdk/provider@4.0.43/dist/index.d.ts#L7843"
       }
     },
     "tools-77941a98285d": {
@@ -10768,18 +10830,18 @@ export default {
         "path": "src/factories/VoiceAgentBackend.ts"
       }
     },
-    "model-14cf8ce98262": {
+    "model-ac07f6b3c3fa": {
       "name": "model",
       "type": "string | TranscriptionModelV4 | TranscriptionModelV3 | TranscriptionModelV2 | (string & TranscriptionModelV4) | (string & TranscriptionModelV3) | (string & TranscriptionModelV2) | (TranscriptionModelV4 & string) | (TranscriptionModelV3 & string) | (TranscriptionModelV2 & string)",
       "optional": false,
       "description": "The transcription model to use.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11848,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 5237,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11848"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5237"
       }
     },
     "inputAudioFormat-6a9bbf3af99e": {
@@ -10833,18 +10895,18 @@ export default {
       "description": "",
       "tags": []
     },
-    "model-b07c96a69452": {
+    "model-087714e682b3": {
       "name": "model",
       "type": "string | SpeechModelV4 | SpeechModelV3 | SpeechModelV2 | (string & SpeechModelV4) | (string & SpeechModelV3) | (string & SpeechModelV2) | (SpeechModelV4 & string) | (SpeechModelV3 & string) | (SpeechModelV2 & string)",
       "optional": false,
       "description": "The speech model to use.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10358,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3445,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10358"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3445"
       }
     },
     "text-85a9dc177766": {
@@ -10874,18 +10936,18 @@ export default {
         "path": "src/factories/SpeechGenerator.ts"
       }
     },
-    "outputFormat-7fda4f42871a": {
+    "outputFormat-9943949af5af": {
       "name": "outputFormat",
       "type": "(string & {}) | SharedV4AudioFormat | \"mp3\" | \"wav\" | undefined",
       "optional": true,
       "description": "The desired output format for the audio e.g. \"mp3\", \"wav\", etc.\nThe desired format of the output audio chunks, e.g.\n`{ type: 'audio/pcm', rate: 24000 }` or `{ type: 'audio/mpeg' }`.\nSupported formats are provider-specific.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10206,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3297,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10206"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3297"
       }
     },
     "inputAudioFormat-9d5855cee1c6": {
@@ -10918,452 +10980,452 @@ export default {
         "path": "src/factories/Transcriber.ts"
       }
     },
-    "model-3cede7036f63": {
+    "model-e983daa6612e": {
       "name": "model",
       "type": "RealtimeModelV4",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11048,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4471,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11048"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4471"
       }
     },
-    "api-004ee8b5cab2": {
+    "api-dc40adb3fdf0": {
       "name": "api",
       "type": "{ token: string; session?: never; websocket?: never; protocols?: never; provider?: never; } | { session: string; token?: never; websocket?: never; protocols?: never; provider?: never; } | { provider: string; token?: never; session?: never; websocket?: never; protocols?: never; } | { websocket: string; protocols?: string[]; token?: never; session?: never; provider?: never; }",
       "optional": false,
       "description": "Application endpoints for token, SDP, provider-managed, or relay connections.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11050,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4473,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11050"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4473"
       }
     },
-    "sessionConfig-804ef3dffb30": {
+    "sessionConfig-540979dcb18b": {
       "name": "sessionConfig",
       "type": "Partial<RealtimeModelV4SessionConfig> | undefined",
       "optional": true,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11075,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4498,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11075"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4498"
       }
     },
-    "sampleRate-06aa2a8f8a8a": {
+    "sampleRate-159a362e1d61": {
       "name": "sampleRate",
       "type": "number | undefined",
       "optional": true,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11076,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4499,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11076"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4499"
       }
     },
-    "maxEvents-a020baa464f5": {
+    "maxEvents-86c60dae243e": {
       "name": "maxEvents",
       "type": "number | undefined",
       "optional": true,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11077,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4500,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11077"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4500"
       }
     },
-    "startupTimeoutMs-5cf4778f802f": {
+    "startupTimeoutMs-776a9a5f0cad": {
       "name": "startupTimeoutMs",
       "type": "number | undefined",
       "optional": true,
       "description": "Maximum time to establish transport and receive readiness. Default: 30s.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11079,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4502,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11079"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4502"
       }
     },
-    "closeTimeoutMs-dbae777eaefe": {
+    "closeTimeoutMs-cd7ae8c3e00b": {
       "name": "closeTimeoutMs",
       "type": "number | undefined",
       "optional": true,
       "description": "Maximum wait for final usage after close(). Default: 15s.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11081,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4504,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11081"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4504"
       }
     },
-    "rtcDisconnectTimeoutMs-5b12df24e922": {
+    "rtcDisconnectTimeoutMs-bff230676184": {
       "name": "rtcDisconnectTimeoutMs",
       "type": "number | undefined",
       "optional": true,
       "description": "WebRTC peer disconnect recovery grace period. Default: 5s.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11083,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4506,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11083"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4506"
       }
     },
-    "maxPlaybackBufferSeconds-8afa607e6747": {
+    "maxPlaybackBufferSeconds-427da1b01c6d": {
       "name": "maxPlaybackBufferSeconds",
       "type": "number | undefined",
       "optional": true,
       "description": "Continuous PCM only: pause at this budget until resumePlayback(). Default: 2s.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11085,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4508,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11085"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4508"
       }
     },
-    "onToolCall-d762db2d3ad5": {
+    "onToolCall-7d57ef993c9d": {
       "name": "onToolCall",
       "type": "((args: { toolCall: { toolCallId: string; toolName: string; args: unknown; }; }) => Promise<unknown> | unknown | undefined) | undefined",
       "optional": true,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11086,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4509,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11086"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4509"
       }
     },
-    "onEvent-d3f764d51701": {
+    "onEvent-a066b1d7f493": {
       "name": "onEvent",
       "type": "((event: RealtimeServerEvent) => void) | undefined",
       "optional": true,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11093,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4516,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11093"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4516"
       }
     },
-    "onError-9823c2477456": {
+    "onError-8f0f46439728": {
       "name": "onError",
       "type": "((error: Error) => void) | undefined",
       "optional": true,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11094,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4517,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11094"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4517"
       }
     },
-    "onError-83ded9ab73dc": {
+    "onError-06564eae6100": {
       "name": "onError",
       "type": "((error: Error) => void) | undefined",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11102,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4525,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11102"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4525"
       }
     },
-    "onToolCall-59c4a4fdd7d4": {
+    "onToolCall-6e35acd3b040": {
       "name": "onToolCall",
       "type": "((args: { toolCall: { toolCallId: string; toolName: string; args: unknown; }; }) => Promise<unknown> | unknown | undefined) | undefined",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11100,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4523,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11100"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4523"
       }
     },
-    "onEvent-2722b9792dd9": {
+    "onEvent-33807b954744": {
       "name": "onEvent",
       "type": "((event: RealtimeServerEvent) => void) | undefined",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11101,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4524,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11101"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4524"
       }
     },
-    "connect-2e34b6dfb576": {
+    "connect-3df845fa1677": {
       "name": "connect",
       "type": "{ (): Promise<void>; (options: { stream?: MediaStream; capture?: boolean; }): Promise<void>; }",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11123,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4546,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11123"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4546"
       }
     },
-    "disconnect-8faaa298371c": {
+    "disconnect-2e0e09ffeddf": {
       "name": "disconnect",
       "type": "() => void",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11134,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4557,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11134"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4557"
       }
     },
-    "close-8098641beab2": {
+    "close-cecccf7c62f7": {
       "name": "close",
       "type": "(options?: { eventId?: string; }) => Promise<void>",
       "optional": false,
       "description": "Wait for provider cleanup or supported session-close finalization.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11136,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4559,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11136"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4559"
       }
     },
-    "sendEvent-d7ab1dd558cb": {
+    "sendEvent-90cd8869a329": {
       "name": "sendEvent",
       "type": "(event: RealtimeClientEvent) => Promise<void>",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11140,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4563,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11140"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4563"
       }
     },
-    "sendTextMessage-7a502c92f929": {
+    "sendTextMessage-b294f6a5cdf0": {
       "name": "sendTextMessage",
       "type": "(text: string) => void",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11141,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4564,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11141"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4564"
       }
     },
-    "sendAudio-484a8c1d0aea": {
+    "sendAudio-01ba00408ef4": {
       "name": "sendAudio",
       "type": "(audio: string) => void",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11142,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4565,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11142"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4565"
       }
     },
-    "commitAudio-c2343307b0b1": {
+    "commitAudio-799d9f66d7c2": {
       "name": "commitAudio",
       "type": "() => void",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11143,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4566,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11143"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4566"
       }
     },
-    "clearAudioBuffer-86dceda18774": {
+    "clearAudioBuffer-18183a8347b2": {
       "name": "clearAudioBuffer",
       "type": "() => void",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11144,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4567,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11144"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4567"
       }
     },
-    "requestResponse-c5bb6481365f": {
+    "requestResponse-66edf4bd97ee": {
       "name": "requestResponse",
       "type": "(options?: { modalities?: string[]; }) => void",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11145,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4568,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11145"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4568"
       }
     },
-    "cancelResponse-30f3c048c45e": {
+    "cancelResponse-daa86a63365d": {
       "name": "cancelResponse",
       "type": "() => void",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11148,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4571,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11148"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4571"
       }
     },
-    "addToolOutput-0ecdc6214901": {
+    "addToolOutput-f19c935426d7": {
       "name": "addToolOutput",
       "type": "(callId: string, result: unknown) => void",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11150,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4573,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11150"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4573"
       }
     },
-    "startAudioCapture-53bd14e6dc4d": {
+    "startAudioCapture-76639f577e81": {
       "name": "startAudioCapture",
       "type": "(stream: MediaStream) => void",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11152,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4575,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11152"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4575"
       }
     },
-    "resumeAudioCapture-21fe42d0a4dc": {
+    "resumeAudioCapture-a844cd4160b4": {
       "name": "resumeAudioCapture",
       "type": "() => Promise<void>",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11153,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4576,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11153"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4576"
       }
     },
-    "stopAudioCapture-911c0523c2a8": {
+    "stopAudioCapture-397f727196e8": {
       "name": "stopAudioCapture",
       "type": "() => void",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11154,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4577,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11154"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4577"
       }
     },
-    "stopPlayback-74887f5363db": {
+    "stopPlayback-64a898402e80": {
       "name": "stopPlayback",
       "type": "() => void",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11155,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4578,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11155"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4578"
       }
     },
-    "resumePlayback-9d2aac23aa6c": {
+    "resumePlayback-699862e76030": {
       "name": "resumePlayback",
       "type": "() => Promise<void>",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11156,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4579,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11156"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4579"
       }
     },
-    "dispose-9930092e1c54": {
+    "dispose-b0f24e822847": {
       "name": "dispose",
       "type": "() => void",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11157,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4580,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11157"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4580"
       }
     },
     "getSnapshot-b4938edff73b": {
@@ -11380,189 +11442,189 @@ export default {
       "description": "",
       "tags": []
     },
-    "model-1644b8d10c7b": {
+    "model-5a1814817315": {
       "name": "model",
       "type": "VideoModel",
       "optional": false,
       "description": "The video model to use.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10517,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3598,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10517"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3598"
       }
     },
-    "prompt-e17accdd497c": {
+    "prompt-809cfafd836b": {
       "name": "prompt",
       "type": "GenerateVideoPrompt",
       "optional": false,
       "description": "The prompt that should be used to generate the video.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10521,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3602,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10521"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3602"
       }
     },
-    "n-0e1734c45c1b": {
+    "n-a9f28d459b30": {
       "name": "n",
       "type": "number | undefined",
       "optional": true,
       "description": "Number of videos to generate.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10525,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3606,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10525"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3606"
       }
     },
-    "maxVideosPerCall-37fbd8bcda34": {
+    "maxVideosPerCall-04fe41ce18fc": {
       "name": "maxVideosPerCall",
       "type": "number | undefined",
       "optional": true,
       "description": "Maximum number of videos per API call. If not provided, the model's default will be used.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10529,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3610,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10529"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3610"
       }
     },
-    "aspectRatio-948f9ae032db": {
+    "aspectRatio-105f2e98a745": {
       "name": "aspectRatio",
       "type": "`${number}:${number}` | \"adaptive\" | undefined",
       "optional": true,
       "description": "Aspect ratio of the videos to generate. Must have the format\n`{width}:{height}`, or `'adaptive'` to inherit the ratio from the input media.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10534,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3615,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10534"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3615"
       }
     },
-    "resolution-33812f50a8dc": {
+    "resolution-b21d5389f3bf": {
       "name": "resolution",
       "type": "`${number}x${number}` | undefined",
       "optional": true,
       "description": "Resolution of the videos to generate. Must have the format `{width}x${height}`.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10538,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3619,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10538"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3619"
       }
     },
-    "duration-d1bf4adf1e2f": {
+    "duration-bac1cd97e9f4": {
       "name": "duration",
       "type": "number | undefined",
       "optional": true,
       "description": "Duration of the video in seconds.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10542,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3623,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10542"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3623"
       }
     },
-    "fps-13af020e6f72": {
+    "fps-47e011e52f76": {
       "name": "fps",
       "type": "number | undefined",
       "optional": true,
       "description": "Frames per second for the video.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10546,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3627,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10546"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3627"
       }
     },
-    "seed-f298ceb2dae3": {
+    "seed-1ac4ff20e250": {
       "name": "seed",
       "type": "number | undefined",
       "optional": true,
       "description": "Seed for the video generation.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10550,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3631,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10550"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3631"
       }
     },
-    "frameImages-d0dc09d1f531": {
+    "frameImages-f88dd870597f": {
       "name": "frameImages",
       "type": "{ image: DataContent; frameType: VideoModelV4FrameType; }[] | undefined",
       "optional": true,
       "description": "Role-tagged image inputs for image-to-video and first-last-frame generation.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10554,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3635,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10554"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3635"
       }
     },
-    "inputReferences-52c60c20d4bd": {
+    "inputReferences-0757cbcb873a": {
       "name": "inputReferences",
       "type": "(DataContent | { data: DataContent; mediaType?: string; })[] | undefined",
       "optional": true,
       "description": "Reference inputs for reference-to-video generation.\n\nEach entry may be a plain image/video ({@link DataContent}), or an object\nform that carries an explicit `mediaType`.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10570,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3651,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10570"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3651"
       }
     },
-    "generateAudio-b8009fcb76f2": {
+    "generateAudio-d6853e39f184": {
       "name": "generateAudio",
       "type": "boolean | undefined",
       "optional": true,
       "description": "Whether the model should generate audio alongside the video.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10584,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3665,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10584"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3665"
       }
     },
-    "providerOptions-7adf4abd4a86": {
+    "providerOptions-813a46c499da": {
       "name": "providerOptions",
-      "type": "SharedV4ProviderOptions | undefined",
+      "type": "ModelProviderOptionsInput<VideoModel, ModelProviderOptionsInput<any, any>> | undefined",
       "optional": true,
       "description": "Additional provider-specific options that are passed through to the provider\nas body parameters.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10589,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3670,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10589"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3670"
       }
     },
-    "maxRetries-b1d66fe01336": {
+    "maxRetries-75840f378cd7": {
       "name": "maxRetries",
       "type": "number | undefined",
       "optional": true,
@@ -11574,42 +11636,42 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10595,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3676,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10595"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3676"
       }
     },
-    "abortSignal-f9406684db67": {
+    "abortSignal-0b884d7aa21c": {
       "name": "abortSignal",
       "type": "AbortSignal | undefined",
       "optional": true,
       "description": "Abort signal.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10599,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3680,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10599"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3680"
       }
     },
-    "headers-373272238360": {
+    "headers-fe8f6935bda0": {
       "name": "headers",
       "type": "Record<string, string> | undefined",
       "optional": true,
       "description": "Additional headers to include in the request.\nOnly applicable for HTTP-based providers.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10604,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3685,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10604"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3685"
       }
     },
-    "download-c3f8ee06633e": {
+    "download-fe4026b3f973": {
       "name": "download",
       "type": "((options: { url: URL; abortSignal?: AbortSignal; }) => Promise<{ data: Uint8Array; mediaType: string | undefined; }>) | undefined",
       "optional": true,
@@ -11621,67 +11683,67 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10611,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3692,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10611"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3692"
       }
     },
-    "poll-54be9abbdfff": {
+    "poll-ab91633dd168": {
       "name": "poll",
       "type": "GenerateVideoPollOptions | undefined",
       "optional": true,
       "description": "Polling configuration for models that support the asynchronous\nstart/status flow. When provided and the model implements `doStart`\nand `doStatus`, the SDK will orchestrate polling automatically.\n\nThis option can be combined with `webhook`: `timeoutMs` limits the webhook\nwait, and the polling settings apply if the model does not support\nwebhooks.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10627,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3708,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10627"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3708"
       }
     },
-    "webhook-e748ef3211c8": {
+    "webhook-7e7178139cd8": {
       "name": "webhook",
       "type": "GenerateVideoWebhookFactory | undefined",
       "optional": true,
       "description": "Webhook factory for models that support the asynchronous\nstart/status flow. When provided and the model implements `doStart`\nand `doStatus`, the SDK will use webhooks instead of polling.\n\nThe factory should return a URL for the provider to send notifications to,\nand a `received` promise that resolves when the notification arrives.\n`poll` can also be provided to configure the webhook timeout and polling\nfallback.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10638,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3719,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10638"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3719"
       }
     },
-    "prompt-8b4b5c5d39e6": {
+    "prompt-7d8a1b6db807": {
       "name": "prompt",
       "type": "GenerateVideoPrompt | undefined",
       "optional": true,
       "description": "The prompt that should be used to generate the video.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10521,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3602,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10521"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3602"
       }
     },
-    "model-305ceb93ef2e": {
+    "model-6c2a94fd7e98": {
       "name": "model",
       "type": "string | VideoModelV4 | VideoModelV3 | (string & VideoModelV4) | (string & VideoModelV3) | (VideoModelV4 & string) | (VideoModelV3 & string)",
       "optional": false,
       "description": "The video model to use.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10517,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3598,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10517"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3598"
       }
     },
     "direct-4ea07477228e": {
@@ -11705,7 +11767,7 @@ export default {
       "description": "",
       "tags": []
     },
-    "video-c15f2929aaf4": {
+    "video-4f46029f81d7": {
       "name": "video",
       "type": "GeneratedFile",
       "optional": false,
@@ -11717,266 +11779,266 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10442,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3525,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10442"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3525"
       }
     },
-    "videos-47e9b9273a30": {
+    "videos-338dfcb70cf6": {
       "name": "videos",
       "type": "GeneratedFile[]",
       "optional": false,
       "description": "All videos available to the SDK, excluding videos uploaded by the provider.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10446,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3529,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10446"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3529"
       }
     },
-    "uploadedVideos-ebe75695ab76": {
+    "uploadedVideos-fe7ce09603ee": {
       "name": "uploadedVideos",
       "type": "number",
       "optional": false,
       "description": "Number of videos delivered directly to caller-managed storage.\nThese videos are not downloaded and are not included in `videos`.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10451,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3534,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10451"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3534"
       }
     },
-    "warnings-634e28fe31f2": {
+    "warnings-bd9276ece305": {
       "name": "warnings",
       "type": "SharedV4Warning[]",
       "optional": false,
       "description": "Warnings for the call, e.g. unsupported settings.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10455,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3538,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10455"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3538"
       }
     },
-    "responses-e3f1546b4f67": {
+    "responses-da971cadec7a": {
       "name": "responses",
       "type": "VideoModelResponseMetadata[]",
       "optional": false,
       "description": "Response metadata from the provider.\nMay contain multiple responses if multiple calls were made.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10460,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3543,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10460"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3543"
       }
     },
-    "providerMetadata-8dbafc46c0ef": {
+    "providerMetadata-d4abc849aa08": {
       "name": "providerMetadata",
       "type": "SharedV4ProviderMetadata",
       "optional": false,
       "description": "Provider-specific metadata passed through from the provider.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10464,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3547,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10464"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3547"
       }
     },
-    "isEnabled-4303a363fa95": {
+    "isEnabled-405acbdf1a9a": {
       "name": "isEnabled",
       "type": "boolean | undefined",
       "optional": true,
       "description": "Enable or disable telemetry. Enabled by default when a telemetry\nintegration is registered. Set to `false` to opt out.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 1350,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 1248,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L1350"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L1248"
       }
     },
-    "recordInputs-0a82b3d21ba3": {
+    "recordInputs-8775d93bcf18": {
       "name": "recordInputs",
       "type": "boolean | undefined",
       "optional": true,
       "description": "Enable or disable input recording. Enabled by default.\n\nYou might want to disable input recording to avoid recording sensitive\ninformation, to reduce data transfers, or to increase performance.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 1357,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 1255,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L1357"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L1255"
       }
     },
-    "recordOutputs-5f49a76c4a9f": {
+    "recordOutputs-8564c147771a": {
       "name": "recordOutputs",
       "type": "boolean | undefined",
       "optional": true,
       "description": "Enable or disable output recording. Enabled by default.\n\nYou might want to disable output recording to avoid recording sensitive\ninformation, to reduce data transfers, or to increase performance.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 1364,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 1262,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L1364"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L1262"
       }
     },
-    "functionId-a4b8d24d4f63": {
+    "functionId-bc8acb98d03e": {
       "name": "functionId",
       "type": "string | undefined",
       "optional": true,
       "description": "Identifier for this function. Used to group telemetry data by function.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 1368,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 1266,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L1368"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L1266"
       }
     },
-    "includeRuntimeContext-5fea5b0822f3": {
+    "includeRuntimeContext-6654add1ae29": {
       "name": "includeRuntimeContext",
       "type": "IncludedContext<Context>",
       "optional": true,
       "description": "Top-level runtime context properties that should be included in telemetry.\nRuntime context properties are excluded unless they are explicitly set to `true`.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 1373,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 1271,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L1373"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L1271"
       }
     },
-    "includeToolsContext-c4636a1e46ee": {
+    "includeToolsContext-37ba709bffa1": {
       "name": "includeToolsContext",
       "type": "IncludedToolsContext<ToolSet>",
       "optional": true,
       "description": "Top-level tool context properties that should be included in telemetry,\nconfigured per tool.\n\nTool context properties are excluded unless they are explicitly set to `true`.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 1380,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 1278,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L1380"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L1278"
       }
     },
-    "integrations-d89adf68950c": {
+    "integrations-a1536c6ae63b": {
       "name": "integrations",
       "type": "Arrayable<Telemetry>",
       "optional": true,
       "description": "Per-call telemetry integrations that receive lifecycle events during generation.\n\nWhen provided, these integrations will take precedence over the globally registered\nintegrations for this call.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 1387,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 1285,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L1387"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L1285"
       }
     },
-    "totalMs-c758378cc4ae": {
+    "totalMs-57bd0c6a167f": {
       "name": "totalMs",
       "type": "number | undefined",
       "optional": true,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 988,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 906,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L988"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L906"
       }
     },
-    "stepMs-b5087914c082": {
+    "stepMs-a8aa61ee0eed": {
       "name": "stepMs",
       "type": "number | undefined",
       "optional": true,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 989,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 907,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L989"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L907"
       }
     },
-    "firstChunkMs-d0c3163365d4": {
+    "firstChunkMs-4b84e4ffe8d4": {
       "name": "firstChunkMs",
       "type": "number | undefined",
       "optional": true,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 990,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 908,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L990"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L908"
       }
     },
-    "chunkMs-444ae491f56e": {
+    "chunkMs-5acccf83b4c8": {
       "name": "chunkMs",
       "type": "number | undefined",
       "optional": true,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 991,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 909,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L991"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L909"
       }
     },
-    "toolMs-c3b651c82a34": {
+    "toolMs-5a6ef7b07d8d": {
       "name": "toolMs",
       "type": "number | undefined",
       "optional": true,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 992,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 910,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L992"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L910"
       }
     },
-    "tools-969e8dc7d0ef": {
+    "tools-44ecf77b1548": {
       "name": "tools",
       "type": "Partial<Record<`${string}Ms`, number>> | undefined",
       "optional": true,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 993,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 911,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L993"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L911"
       }
     },
-    "requestBody-169af9ec369a": {
+    "requestBody-869fbe8e0264": {
       "name": "requestBody",
       "type": "boolean | undefined",
       "optional": true,
@@ -11988,14 +12050,14 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4195,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4043,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4195"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4043"
       }
     },
-    "requestMessages-50596f598ef0": {
+    "requestMessages-5101387b8ef6": {
       "name": "requestMessages",
       "type": "boolean | undefined",
       "optional": true,
@@ -12007,14 +12069,14 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4202,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4050,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4202"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4050"
       }
     },
-    "rawChunks-b65de217e6f5": {
+    "rawChunks-d0d5a5100057": {
       "name": "rawChunks",
       "type": "boolean | undefined",
       "optional": true,
@@ -12026,14 +12088,14 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4214,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4062,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4214"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4062"
       }
     },
-    "type-520be97089d4": {
+    "type-b0c398741b79": {
       "name": "type",
       "type": "string",
       "optional": false,
@@ -12043,11 +12105,11 @@ export default {
         "path": "node_modules/@ai-sdk/provider/dist/index.d.ts",
         "line": 10,
         "package": "@ai-sdk/provider",
-        "version": "4.0.39",
-        "url": "https://unpkg.com/@ai-sdk/provider@4.0.39/dist/index.d.ts#L10"
+        "version": "4.0.43",
+        "url": "https://unpkg.com/@ai-sdk/provider@4.0.43/dist/index.d.ts#L10"
       }
     },
-    "rate-48f2f297bd7c": {
+    "rate-a6e6b11b9f0a": {
       "name": "rate",
       "type": "number | undefined",
       "optional": true,
@@ -12057,11 +12119,11 @@ export default {
         "path": "node_modules/@ai-sdk/provider/dist/index.d.ts",
         "line": 14,
         "package": "@ai-sdk/provider",
-        "version": "4.0.39",
-        "url": "https://unpkg.com/@ai-sdk/provider@4.0.39/dist/index.d.ts#L14"
+        "version": "4.0.43",
+        "url": "https://unpkg.com/@ai-sdk/provider@4.0.43/dist/index.d.ts#L14"
       }
     },
-    "model-2ef98e561f36": {
+    "model-5518afe77c39": {
       "name": "model",
       "type": "string | undefined",
       "optional": true,
@@ -12069,13 +12131,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider/dist/index.d.ts",
-        "line": 7669,
+        "line": 7737,
         "package": "@ai-sdk/provider",
-        "version": "4.0.39",
-        "url": "https://unpkg.com/@ai-sdk/provider@4.0.39/dist/index.d.ts#L7669"
+        "version": "4.0.43",
+        "url": "https://unpkg.com/@ai-sdk/provider@4.0.43/dist/index.d.ts#L7737"
       }
     },
-    "language-18a70eefc7b3": {
+    "language-218928214c32": {
       "name": "language",
       "type": "string | undefined",
       "optional": true,
@@ -12083,13 +12145,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider/dist/index.d.ts",
-        "line": 7673,
+        "line": 7741,
         "package": "@ai-sdk/provider",
-        "version": "4.0.39",
-        "url": "https://unpkg.com/@ai-sdk/provider@4.0.39/dist/index.d.ts#L7673"
+        "version": "4.0.43",
+        "url": "https://unpkg.com/@ai-sdk/provider@4.0.43/dist/index.d.ts#L7741"
       }
     },
-    "prompt-e49009ec511f": {
+    "prompt-da52d8ba3750": {
       "name": "prompt",
       "type": "string | undefined",
       "optional": true,
@@ -12097,13 +12159,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider/dist/index.d.ts",
-        "line": 7677,
+        "line": 7745,
         "package": "@ai-sdk/provider",
-        "version": "4.0.39",
-        "url": "https://unpkg.com/@ai-sdk/provider@4.0.39/dist/index.d.ts#L7677"
+        "version": "4.0.43",
+        "url": "https://unpkg.com/@ai-sdk/provider@4.0.43/dist/index.d.ts#L7745"
       }
     },
-    "type-594fa7028e72": {
+    "type-c6048f4bce82": {
       "name": "type",
       "type": "\"server-vad\" | \"semantic-vad\" | \"disabled\"",
       "optional": false,
@@ -12111,13 +12173,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider/dist/index.d.ts",
-        "line": 7715,
+        "line": 7783,
         "package": "@ai-sdk/provider",
-        "version": "4.0.39",
-        "url": "https://unpkg.com/@ai-sdk/provider@4.0.39/dist/index.d.ts#L7715"
+        "version": "4.0.43",
+        "url": "https://unpkg.com/@ai-sdk/provider@4.0.43/dist/index.d.ts#L7783"
       }
     },
-    "threshold-ad4f6014a792": {
+    "threshold-00821b6c14b4": {
       "name": "threshold",
       "type": "number | undefined",
       "optional": true,
@@ -12125,13 +12187,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider/dist/index.d.ts",
-        "line": 7720,
+        "line": 7788,
         "package": "@ai-sdk/provider",
-        "version": "4.0.39",
-        "url": "https://unpkg.com/@ai-sdk/provider@4.0.39/dist/index.d.ts#L7720"
+        "version": "4.0.43",
+        "url": "https://unpkg.com/@ai-sdk/provider@4.0.43/dist/index.d.ts#L7788"
       }
     },
-    "silenceDurationMs-8d1a937380ac": {
+    "silenceDurationMs-fe0c443d9b65": {
       "name": "silenceDurationMs",
       "type": "number | undefined",
       "optional": true,
@@ -12139,13 +12201,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider/dist/index.d.ts",
-        "line": 7725,
+        "line": 7793,
         "package": "@ai-sdk/provider",
-        "version": "4.0.39",
-        "url": "https://unpkg.com/@ai-sdk/provider@4.0.39/dist/index.d.ts#L7725"
+        "version": "4.0.43",
+        "url": "https://unpkg.com/@ai-sdk/provider@4.0.43/dist/index.d.ts#L7793"
       }
     },
-    "prefixPaddingMs-4c2039317d05": {
+    "prefixPaddingMs-24e48b6a6009": {
       "name": "prefixPaddingMs",
       "type": "number | undefined",
       "optional": true,
@@ -12153,13 +12215,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider/dist/index.d.ts",
-        "line": 7730,
+        "line": 7798,
         "package": "@ai-sdk/provider",
-        "version": "4.0.39",
-        "url": "https://unpkg.com/@ai-sdk/provider@4.0.39/dist/index.d.ts#L7730"
+        "version": "4.0.43",
+        "url": "https://unpkg.com/@ai-sdk/provider@4.0.43/dist/index.d.ts#L7798"
       }
     },
-    "type-d9cc1b1b4cea": {
+    "type-c59a0f8bb722": {
       "name": "type",
       "type": "\"choice\"",
       "optional": false,
@@ -12167,13 +12229,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider/dist/index.d.ts",
-        "line": 2454,
+        "line": 2527,
         "package": "@ai-sdk/provider",
-        "version": "4.0.39",
-        "url": "https://unpkg.com/@ai-sdk/provider@4.0.39/dist/index.d.ts#L2454"
+        "version": "4.0.43",
+        "url": "https://unpkg.com/@ai-sdk/provider@4.0.43/dist/index.d.ts#L2527"
       }
     },
-    "instructions-b85d3fcd5c41": {
+    "instructions-39d83af675b4": {
       "name": "instructions",
       "type": "DecisionModelV4Input | null | undefined",
       "optional": true,
@@ -12181,13 +12243,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider/dist/index.d.ts",
-        "line": 2456,
+        "line": 2529,
         "package": "@ai-sdk/provider",
-        "version": "4.0.39",
-        "url": "https://unpkg.com/@ai-sdk/provider@4.0.39/dist/index.d.ts#L2456"
+        "version": "4.0.43",
+        "url": "https://unpkg.com/@ai-sdk/provider@4.0.43/dist/index.d.ts#L2529"
       }
     },
-    "criteria-dd60dbfe042f": {
+    "criteria-6a8fa1f52a12": {
       "name": "criteria",
       "type": "Readonly<Record<string, DecisionModelV4Input | null>>",
       "optional": false,
@@ -12195,13 +12257,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider/dist/index.d.ts",
-        "line": 2458,
+        "line": 2531,
         "package": "@ai-sdk/provider",
-        "version": "4.0.39",
-        "url": "https://unpkg.com/@ai-sdk/provider@4.0.39/dist/index.d.ts#L2458"
+        "version": "4.0.43",
+        "url": "https://unpkg.com/@ai-sdk/provider@4.0.43/dist/index.d.ts#L2531"
       }
     },
-    "type-37d3b7e0b6c6": {
+    "type-a09f18127cbc": {
       "name": "type",
       "type": "\"score\"",
       "optional": false,
@@ -12209,13 +12271,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider/dist/index.d.ts",
-        "line": 2460,
+        "line": 2533,
         "package": "@ai-sdk/provider",
-        "version": "4.0.39",
-        "url": "https://unpkg.com/@ai-sdk/provider@4.0.39/dist/index.d.ts#L2460"
+        "version": "4.0.43",
+        "url": "https://unpkg.com/@ai-sdk/provider@4.0.43/dist/index.d.ts#L2533"
       }
     },
-    "instructions-0204b262592e": {
+    "instructions-c659f4a95c3a": {
       "name": "instructions",
       "type": "DecisionModelV4Input | null | undefined",
       "optional": true,
@@ -12223,13 +12285,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider/dist/index.d.ts",
-        "line": 2462,
+        "line": 2535,
         "package": "@ai-sdk/provider",
-        "version": "4.0.39",
-        "url": "https://unpkg.com/@ai-sdk/provider@4.0.39/dist/index.d.ts#L2462"
+        "version": "4.0.43",
+        "url": "https://unpkg.com/@ai-sdk/provider@4.0.43/dist/index.d.ts#L2535"
       }
     },
-    "criteria-9cbb40284e16": {
+    "criteria-cde20a9073d8": {
       "name": "criteria",
       "type": "readonly (DecisionModelV4Input | null)[]",
       "optional": false,
@@ -12237,13 +12299,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider/dist/index.d.ts",
-        "line": 2464,
+        "line": 2537,
         "package": "@ai-sdk/provider",
-        "version": "4.0.39",
-        "url": "https://unpkg.com/@ai-sdk/provider@4.0.39/dist/index.d.ts#L2464"
+        "version": "4.0.43",
+        "url": "https://unpkg.com/@ai-sdk/provider@4.0.43/dist/index.d.ts#L2537"
       }
     },
-    "type-7764ff728a6b": {
+    "type-f4a99f4acf8b": {
       "name": "type",
       "type": "\"box\"",
       "optional": false,
@@ -12251,13 +12313,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider/dist/index.d.ts",
-        "line": 2466,
+        "line": 2539,
         "package": "@ai-sdk/provider",
-        "version": "4.0.39",
-        "url": "https://unpkg.com/@ai-sdk/provider@4.0.39/dist/index.d.ts#L2466"
+        "version": "4.0.43",
+        "url": "https://unpkg.com/@ai-sdk/provider@4.0.43/dist/index.d.ts#L2539"
       }
     },
-    "instructions-7b8cd13ccfae": {
+    "instructions-faefcf739ed2": {
       "name": "instructions",
       "type": "DecisionModelV4Input | null | undefined",
       "optional": true,
@@ -12265,13 +12327,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider/dist/index.d.ts",
-        "line": 2468,
+        "line": 2541,
         "package": "@ai-sdk/provider",
-        "version": "4.0.39",
-        "url": "https://unpkg.com/@ai-sdk/provider@4.0.39/dist/index.d.ts#L2468"
+        "version": "4.0.43",
+        "url": "https://unpkg.com/@ai-sdk/provider@4.0.43/dist/index.d.ts#L2541"
       }
     },
-    "type-eab546a1fe04": {
+    "type-c656a99ead30": {
       "name": "type",
       "type": "\"boolean\"",
       "optional": false,
@@ -12279,13 +12341,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider/dist/index.d.ts",
-        "line": 2470,
+        "line": 2543,
         "package": "@ai-sdk/provider",
-        "version": "4.0.39",
-        "url": "https://unpkg.com/@ai-sdk/provider@4.0.39/dist/index.d.ts#L2470"
+        "version": "4.0.43",
+        "url": "https://unpkg.com/@ai-sdk/provider@4.0.43/dist/index.d.ts#L2543"
       }
     },
-    "instructions-c32a70cdf6d3": {
+    "instructions-f7c7b0bcd4c6": {
       "name": "instructions",
       "type": "DecisionModelV4Input | null | undefined",
       "optional": true,
@@ -12293,13 +12355,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider/dist/index.d.ts",
-        "line": 2472,
+        "line": 2545,
         "package": "@ai-sdk/provider",
-        "version": "4.0.39",
-        "url": "https://unpkg.com/@ai-sdk/provider@4.0.39/dist/index.d.ts#L2472"
+        "version": "4.0.43",
+        "url": "https://unpkg.com/@ai-sdk/provider@4.0.43/dist/index.d.ts#L2545"
       }
     },
-    "criteria-a8b5f9bd5ab6": {
+    "criteria-f6864df5e94b": {
       "name": "criteria",
       "type": "{ readonly true?: DecisionModelV4Input | null; readonly false?: DecisionModelV4Input | null; } | null | undefined",
       "optional": true,
@@ -12307,13 +12369,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider/dist/index.d.ts",
-        "line": 2474,
+        "line": 2547,
         "package": "@ai-sdk/provider",
-        "version": "4.0.39",
-        "url": "https://unpkg.com/@ai-sdk/provider@4.0.39/dist/index.d.ts#L2474"
+        "version": "4.0.43",
+        "url": "https://unpkg.com/@ai-sdk/provider@4.0.43/dist/index.d.ts#L2547"
       }
     },
-    "role-e8ac0434d928": {
+    "role-bae6ee56871b": {
       "name": "role",
       "type": "\"system\"",
       "optional": false,
@@ -12321,13 +12383,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider-utils/dist/index.d.ts",
-        "line": 1857,
+        "line": 1781,
         "package": "@ai-sdk/provider-utils",
-        "version": "5.0.85",
-        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.85/dist/index.d.ts#L1857"
+        "version": "5.0.99",
+        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.99/dist/index.d.ts#L1781"
       }
     },
-    "content-a89592356ea7": {
+    "content-f9355512e4be": {
       "name": "content",
       "type": "string",
       "optional": false,
@@ -12335,13 +12397,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider-utils/dist/index.d.ts",
-        "line": 1858,
+        "line": 1782,
         "package": "@ai-sdk/provider-utils",
-        "version": "5.0.85",
-        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.85/dist/index.d.ts#L1858"
+        "version": "5.0.99",
+        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.99/dist/index.d.ts#L1782"
       }
     },
-    "providerOptions-35d879148cd3": {
+    "providerOptions-6162de6b5e8b": {
       "name": "providerOptions",
       "type": "SharedV4ProviderOptions | undefined",
       "optional": true,
@@ -12349,13 +12411,27 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider-utils/dist/index.d.ts",
-        "line": 1864,
+        "line": 1788,
         "package": "@ai-sdk/provider-utils",
-        "version": "5.0.85",
-        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.85/dist/index.d.ts#L1864"
+        "version": "5.0.99",
+        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.99/dist/index.d.ts#L1788"
       }
     },
-    "role-5892097e9456": {
+    "summary-233ba1b92f0f": {
+      "name": "summary",
+      "type": "boolean | undefined",
+      "optional": true,
+      "description": "Whether this message represents a compaction summary of earlier conversation\nhistory. Not forwarded to providers.",
+      "tags": [],
+      "source": {
+        "path": "node_modules/@ai-sdk/provider-utils/dist/index.d.ts",
+        "line": 1793,
+        "package": "@ai-sdk/provider-utils",
+        "version": "5.0.99",
+        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.99/dist/index.d.ts#L1793"
+      }
+    },
+    "role-27b87489064a": {
       "name": "role",
       "type": "\"user\"",
       "optional": false,
@@ -12363,13 +12439,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider-utils/dist/index.d.ts",
-        "line": 1923,
+        "line": 1851,
         "package": "@ai-sdk/provider-utils",
-        "version": "5.0.85",
-        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.85/dist/index.d.ts#L1923"
+        "version": "5.0.99",
+        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.99/dist/index.d.ts#L1851"
       }
     },
-    "content-cde6417447fa": {
+    "content-9347dae189b1": {
       "name": "content",
       "type": "UserContent",
       "optional": false,
@@ -12377,13 +12453,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider-utils/dist/index.d.ts",
-        "line": 1924,
+        "line": 1852,
         "package": "@ai-sdk/provider-utils",
-        "version": "5.0.85",
-        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.85/dist/index.d.ts#L1924"
+        "version": "5.0.99",
+        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.99/dist/index.d.ts#L1852"
       }
     },
-    "providerOptions-a36c5ad2658a": {
+    "providerOptions-e62e5f0625b4": {
       "name": "providerOptions",
       "type": "SharedV4ProviderOptions | undefined",
       "optional": true,
@@ -12391,13 +12467,27 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider-utils/dist/index.d.ts",
-        "line": 1930,
+        "line": 1858,
         "package": "@ai-sdk/provider-utils",
-        "version": "5.0.85",
-        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.85/dist/index.d.ts#L1930"
+        "version": "5.0.99",
+        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.99/dist/index.d.ts#L1858"
       }
     },
-    "role-cf6cb44e4f5c": {
+    "summary-13d74b95edc8": {
+      "name": "summary",
+      "type": "boolean | undefined",
+      "optional": true,
+      "description": "Whether this message represents a compaction summary of earlier conversation\nhistory. Not forwarded to providers.",
+      "tags": [],
+      "source": {
+        "path": "node_modules/@ai-sdk/provider-utils/dist/index.d.ts",
+        "line": 1863,
+        "package": "@ai-sdk/provider-utils",
+        "version": "5.0.99",
+        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.99/dist/index.d.ts#L1863"
+      }
+    },
+    "role-9beb81851848": {
       "name": "role",
       "type": "\"assistant\"",
       "optional": false,
@@ -12405,13 +12495,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider-utils/dist/index.d.ts",
-        "line": 1833,
+        "line": 1754,
         "package": "@ai-sdk/provider-utils",
-        "version": "5.0.85",
-        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.85/dist/index.d.ts#L1833"
+        "version": "5.0.99",
+        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.99/dist/index.d.ts#L1754"
       }
     },
-    "content-8dd1c49edc02": {
+    "content-5d2041996069": {
       "name": "content",
       "type": "AssistantContent",
       "optional": false,
@@ -12419,13 +12509,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider-utils/dist/index.d.ts",
-        "line": 1834,
+        "line": 1755,
         "package": "@ai-sdk/provider-utils",
-        "version": "5.0.85",
-        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.85/dist/index.d.ts#L1834"
+        "version": "5.0.99",
+        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.99/dist/index.d.ts#L1755"
       }
     },
-    "providerOptions-9f578ecc5664": {
+    "providerOptions-7dceee8fbc05": {
       "name": "providerOptions",
       "type": "SharedV4ProviderOptions | undefined",
       "optional": true,
@@ -12433,13 +12523,27 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider-utils/dist/index.d.ts",
-        "line": 1840,
+        "line": 1761,
         "package": "@ai-sdk/provider-utils",
-        "version": "5.0.85",
-        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.85/dist/index.d.ts#L1840"
+        "version": "5.0.99",
+        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.99/dist/index.d.ts#L1761"
       }
     },
-    "role-89ef2f80a629": {
+    "summary-cc1595508532": {
+      "name": "summary",
+      "type": "boolean | undefined",
+      "optional": true,
+      "description": "Whether this message represents a compaction summary of earlier conversation\nhistory. Not forwarded to providers.",
+      "tags": [],
+      "source": {
+        "path": "node_modules/@ai-sdk/provider-utils/dist/index.d.ts",
+        "line": 1766,
+        "package": "@ai-sdk/provider-utils",
+        "version": "5.0.99",
+        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.99/dist/index.d.ts#L1766"
+      }
+    },
+    "role-282f1c59ee05": {
       "name": "role",
       "type": "\"tool\"",
       "optional": false,
@@ -12447,13 +12551,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider-utils/dist/index.d.ts",
-        "line": 1904,
+        "line": 1829,
         "package": "@ai-sdk/provider-utils",
-        "version": "5.0.85",
-        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.85/dist/index.d.ts#L1904"
+        "version": "5.0.99",
+        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.99/dist/index.d.ts#L1829"
       }
     },
-    "content-3a3ba09e66af": {
+    "content-faed31548596": {
       "name": "content",
       "type": "ToolContent",
       "optional": false,
@@ -12461,13 +12565,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider-utils/dist/index.d.ts",
-        "line": 1905,
+        "line": 1830,
         "package": "@ai-sdk/provider-utils",
-        "version": "5.0.85",
-        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.85/dist/index.d.ts#L1905"
+        "version": "5.0.99",
+        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.99/dist/index.d.ts#L1830"
       }
     },
-    "providerOptions-138a787c7cd4": {
+    "providerOptions-d39d92494d0d": {
       "name": "providerOptions",
       "type": "SharedV4ProviderOptions | undefined",
       "optional": true,
@@ -12475,83 +12579,111 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider-utils/dist/index.d.ts",
-        "line": 1911,
+        "line": 1836,
         "package": "@ai-sdk/provider-utils",
-        "version": "5.0.85",
-        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.85/dist/index.d.ts#L1911"
+        "version": "5.0.99",
+        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.99/dist/index.d.ts#L1836"
       }
     },
-    "images-52c5df12a02a": {
+    "summary-3bebe1d0c1fe": {
+      "name": "summary",
+      "type": "boolean | undefined",
+      "optional": true,
+      "description": "Whether this message represents a compaction summary of earlier conversation\nhistory. Not forwarded to providers.",
+      "tags": [],
+      "source": {
+        "path": "node_modules/@ai-sdk/provider-utils/dist/index.d.ts",
+        "line": 1841,
+        "package": "@ai-sdk/provider-utils",
+        "version": "5.0.99",
+        "url": "https://unpkg.com/@ai-sdk/provider-utils@5.0.99/dist/index.d.ts#L1841"
+      }
+    },
+    "images-83349664fcf9": {
       "name": "images",
       "type": "DataContent[]",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8215,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1449,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8215"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1449"
       }
     },
-    "text-c84fbf89238b": {
+    "text-b8d8f995a497": {
       "name": "text",
       "type": "string | undefined",
       "optional": true,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8216,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1450,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8216"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1450"
       }
     },
-    "mask-fb29f1c10bf2": {
+    "mask-98bc1f03d276": {
       "name": "mask",
       "type": "DataContent | undefined",
       "optional": true,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 8217,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 1451,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L8217"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L1451"
       }
     },
-    "base64-26c8c3a9f599": {
+    "base64-e03ad07770df": {
       "name": "base64",
       "type": "string",
       "optional": false,
       "description": "File as a base64 encoded string.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 1398,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 1297,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L1398"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L1297"
       }
     },
-    "uint8Array-c4b76402b232": {
+    "uint8Array-7b126d5c294f": {
       "name": "uint8Array",
       "type": "Uint8Array<ArrayBufferLike>",
       "optional": false,
       "description": "File as a Uint8Array.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 1402,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 1301,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L1402"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L1301"
       }
     },
-    "mediaType-78e64d225ca0": {
+    "text-c96f35b71e9a": {
+      "name": "text",
+      "type": "string | undefined",
+      "optional": true,
+      "description": "File decoded as a UTF-8 string. Useful for text-based files such as SVGs.\n\nOptional on the interface in AI SDK v7 for backwards compatibility with\ncustom `GeneratedFile` implementations; always populated on\n`DefaultGeneratedFile` instances returned by the SDK.",
+      "tags": [],
+      "source": {
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 1309,
+        "package": "ai",
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L1309"
+      }
+    },
+    "mediaType-9151a86ceb74": {
       "name": "mediaType",
       "type": "string",
       "optional": false,
@@ -12563,42 +12695,42 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 1408,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 1315,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L1408"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L1315"
       }
     },
-    "providerMetadata-3fe90f6dfdf1": {
+    "providerMetadata-22e1bc406fbf": {
       "name": "providerMetadata",
       "type": "Record<string, JSONObject> | undefined",
       "optional": true,
       "description": "Provider-specific metadata for this file.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 1412,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 1319,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L1412"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L1319"
       }
     },
-    "format-139984da674d": {
+    "format-4e861efbb5d0": {
       "name": "format",
       "type": "string",
       "optional": false,
       "description": "Audio format of the file (e.g., 'mp3', 'wav', etc.)",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10143,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3238,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10143"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3238"
       }
     },
-    "type-344ec4cbdca5": {
+    "type-b0c6ce23f7a7": {
       "name": "type",
       "type": "\"function\"",
       "optional": false,
@@ -12606,13 +12738,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider/dist/index.d.ts",
-        "line": 7620,
+        "line": 7688,
         "package": "@ai-sdk/provider",
-        "version": "4.0.39",
-        "url": "https://unpkg.com/@ai-sdk/provider@4.0.39/dist/index.d.ts#L7620"
+        "version": "4.0.43",
+        "url": "https://unpkg.com/@ai-sdk/provider@4.0.43/dist/index.d.ts#L7688"
       }
     },
-    "name-89aa96fc9795": {
+    "name-1ef670d2aedd": {
       "name": "name",
       "type": "string",
       "optional": false,
@@ -12620,13 +12752,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider/dist/index.d.ts",
-        "line": 7624,
+        "line": 7692,
         "package": "@ai-sdk/provider",
-        "version": "4.0.39",
-        "url": "https://unpkg.com/@ai-sdk/provider@4.0.39/dist/index.d.ts#L7624"
+        "version": "4.0.43",
+        "url": "https://unpkg.com/@ai-sdk/provider@4.0.43/dist/index.d.ts#L7692"
       }
     },
-    "description-5bb69e58655c": {
+    "description-792d988c1eda": {
       "name": "description",
       "type": "string | undefined",
       "optional": true,
@@ -12634,13 +12766,13 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider/dist/index.d.ts",
-        "line": 7629,
+        "line": 7697,
         "package": "@ai-sdk/provider",
-        "version": "4.0.39",
-        "url": "https://unpkg.com/@ai-sdk/provider@4.0.39/dist/index.d.ts#L7629"
+        "version": "4.0.43",
+        "url": "https://unpkg.com/@ai-sdk/provider@4.0.43/dist/index.d.ts#L7697"
       }
     },
-    "parameters-b0610345bc98": {
+    "parameters-9fb8e949ab39": {
       "name": "parameters",
       "type": "JSONSchema7",
       "optional": false,
@@ -12648,164 +12780,164 @@ export default {
       "tags": [],
       "source": {
         "path": "node_modules/@ai-sdk/provider/dist/index.d.ts",
-        "line": 7633,
+        "line": 7701,
         "package": "@ai-sdk/provider",
-        "version": "4.0.39",
-        "url": "https://unpkg.com/@ai-sdk/provider@4.0.39/dist/index.d.ts#L7633"
+        "version": "4.0.43",
+        "url": "https://unpkg.com/@ai-sdk/provider@4.0.43/dist/index.d.ts#L7701"
       }
     },
-    "name-35787766c1d5": {
+    "name-cc7f0c9853b3": {
       "name": "name",
       "type": "string | undefined",
       "optional": true,
       "description": "Optional name of the output that should be generated.\nUsed by some providers for additional LLM guidance, e.g. via tool or schema name.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4709,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4557,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4709"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4557"
       }
     },
-    "description-4a79d6adae24": {
+    "description-36e340f28d0d": {
       "name": "description",
       "type": "string | undefined",
       "optional": true,
       "description": "Optional description of the output that should be generated.\nUsed by some providers for additional LLM guidance, e.g. via tool or schema description.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4714,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4562,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4714"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4562"
       }
     },
-    "minItems-5beefdc5780d": {
+    "minItems-064b82dd0df7": {
       "name": "minItems",
       "type": "number | undefined",
       "optional": true,
       "description": "Optional minimum number of elements to generate.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4736,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4584,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4736"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4584"
       }
     },
-    "maxItems-c1b7134bf00b": {
+    "maxItems-ab0b7ec1a986": {
       "name": "maxItems",
       "type": "number | undefined",
       "optional": true,
       "description": "Optional maximum number of elements to generate.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4740,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4588,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4740"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4588"
       }
     },
-    "name-4272e3098922": {
+    "name-73a75cc6995a": {
       "name": "name",
       "type": "string | undefined",
       "optional": true,
       "description": "Optional name of the output that should be generated.\nUsed by some providers for additional LLM guidance, e.g. via tool or schema name.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4745,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4593,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4745"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4593"
       }
     },
-    "description-60944453acb2": {
+    "description-bdab9139b177": {
       "name": "description",
       "type": "string | undefined",
       "optional": true,
       "description": "Optional description of the output that should be generated.\nUsed by some providers for additional LLM guidance, e.g. via tool or schema description.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4750,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4598,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4750"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4598"
       }
     },
-    "options-5bffe0fac6e0": {
+    "options-97659bf6f8a7": {
       "name": "options",
       "type": "string[]",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4777,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4625,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4777"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4625"
       }
     },
-    "name-c03509a2880a": {
+    "name-a29bf0f743e8": {
       "name": "name",
       "type": "string | undefined",
       "optional": true,
       "description": "Optional name of the output that should be generated.\nUsed by some providers for additional LLM guidance, e.g. via tool or schema name.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4782,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4630,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4782"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4630"
       }
     },
-    "description-f355a51a2c75": {
+    "description-652d67b902a9": {
       "name": "description",
       "type": "string | undefined",
       "optional": true,
       "description": "Optional description of the output that should be generated.\nUsed by some providers for additional LLM guidance, e.g. via tool or schema description.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4787,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4635,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4787"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4635"
       }
     },
-    "name-aa1bf6fcd790": {
+    "name-9de9f035f088": {
       "name": "name",
       "type": "string | undefined",
       "optional": true,
       "description": "Optional name of the output that should be generated.\nUsed by some providers for additional LLM guidance, e.g. via tool or schema name.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4803,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4651,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4803"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4651"
       }
     },
-    "description-2016aef5a551": {
+    "description-92d643953ff5": {
       "name": "description",
       "type": "string | undefined",
       "optional": true,
       "description": "Optional description of the output that should be generated.\nUsed by some providers for additional LLM guidance, e.g. via tool or schema description.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 4808,
+        "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+        "line": 4656,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4808"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4656"
       }
     },
     "blockStart-2d9e8e293c8e": {
@@ -13060,245 +13192,245 @@ export default {
         "path": "src/audio/preparation.ts"
       }
     },
-    "type-17b1a9c6f9c0": {
+    "type-b01065b85b3f": {
       "name": "type",
       "type": "\"text\"",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10266,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3355,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10266"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3355"
       }
     },
-    "text-35313fd999c0": {
+    "text-5bdaefdff998": {
       "name": "text",
       "type": "string",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10267,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3356,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10267"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3356"
       }
     },
-    "voice-ea3881c36735": {
+    "voice-9fa09d57c333": {
       "name": "voice",
       "type": "string | undefined",
       "optional": true,
       "description": "The voice that speaks this part (provider-specific, like the call's\n`voice`). Single-voice providers reject a voice that differs from the\ncall's voice.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10273,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3362,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10273"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3362"
       }
     },
-    "providerOptions-d997f62f10fd": {
+    "providerOptions-b2b0c85be5f9": {
       "name": "providerOptions",
       "type": "SharedV4ProviderOptions | undefined",
       "optional": true,
       "description": "Additional provider-specific options for this part.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10277,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3366,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10277"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3366"
       }
     },
-    "token-ff44ef0e9f93": {
+    "token-6801bb93d67f": {
       "name": "token",
       "type": "string",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11051,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4474,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11051"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4474"
       }
     },
-    "session-c137b9a57c19": {
+    "session-aedb2b5c101b": {
       "name": "session",
       "type": "string",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11057,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4480,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11057"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4480"
       }
     },
-    "provider-e4bb1895a7a5": {
+    "provider-b7a4a3ac0c3d": {
       "name": "provider",
       "type": "string",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11063,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4486,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11063"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4486"
       }
     },
-    "websocket-83ad98a2fc71": {
+    "websocket-8e7e2325b581": {
       "name": "websocket",
       "type": "string",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11069,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4492,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11069"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4492"
       }
     },
-    "protocols-f227a70717dd": {
+    "protocols-ee42b0596fed": {
       "name": "protocols",
       "type": "string[] | undefined",
       "optional": true,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11070,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4493,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11070"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4493"
       }
     },
-    "status-289bf725948e": {
+    "status-6503e7aea652": {
       "name": "status",
       "type": "RealtimeStatus",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11038,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4463,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11038"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4463"
       }
     },
-    "messages-dcfe426366ef": {
+    "messages-3306fd98bb97": {
       "name": "messages",
       "type": "UIMessage<unknown, UIDataTypes, UITools>[]",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11039,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4464,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11039"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4464"
       }
     },
-    "events-ee664420eb67": {
+    "events-fbbb50152047": {
       "name": "events",
       "type": "RealtimeModelV4ServerEvent[]",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11040,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4465,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11040"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4465"
       }
     },
-    "isCapturing-b1ff0fcb936c": {
+    "isCapturing-404bf13ee869": {
       "name": "isCapturing",
       "type": "boolean",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11041,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4466,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11041"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4466"
       }
     },
-    "isPlaying-02b364321726": {
+    "isPlaying-d49e12934984": {
       "name": "isPlaying",
       "type": "boolean",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11042,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4467,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11042"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4467"
       }
     },
-    "session-6b48c13d0e88": {
+    "session-b81bf0bafd26": {
       "name": "session",
       "type": "RealtimeSessionState | undefined",
       "optional": true,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 11043,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 4468,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11043"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L4468"
       }
     },
-    "image-2854a78b2db2": {
+    "image-40caf39c7b6d": {
       "name": "image",
       "type": "DataContent",
       "optional": false,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10469,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3550,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10469"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3550"
       }
     },
-    "text-64465629c511": {
+    "text-6f9ede334a11": {
       "name": "text",
       "type": "string | undefined",
       "optional": true,
       "description": "",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10470,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3551,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10470"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3551"
       }
     },
-    "intervalMs-7a1241a53a7d": {
+    "intervalMs-022e326625e7": {
       "name": "intervalMs",
       "type": "number | undefined",
       "optional": true,
@@ -13310,14 +13442,14 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10486,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3567,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10486"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3567"
       }
     },
-    "timeoutMs-f98c899096c4": {
+    "timeoutMs-61cafed1d316": {
       "name": "timeoutMs",
       "type": "number | undefined",
       "optional": true,
@@ -13329,14 +13461,14 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10492,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3573,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10492"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3573"
       }
     },
-    "delay-e8a6d15cb5e2": {
+    "delay-ce52ba4f1de8": {
       "name": "delay",
       "type": "((delayInMs: number, options?: { abortSignal?: AbortSignal; }) => PromiseLike<void>) | undefined",
       "optional": true,
@@ -13348,67 +13480,67 @@ export default {
         }
       ],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10499,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3580,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10499"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3580"
       }
     },
-    "image-bd169cdf0d49": {
+    "image-29a0d5b75a04": {
       "name": "image",
       "type": "DataContent",
       "optional": false,
       "description": "The image for this frame.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10558,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3639,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10558"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3639"
       }
     },
-    "frameType-cc8ada441ee4": {
+    "frameType-366b7aee79b2": {
       "name": "frameType",
       "type": "VideoModelV4FrameType",
       "optional": false,
       "description": "Which frame this image represents.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10562,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3643,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10562"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3643"
       }
     },
-    "data-e9ce5d90d43e": {
+    "data-d62b4c2b3461": {
       "name": "data",
       "type": "DataContent",
       "optional": false,
       "description": "The reference image or video.",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10574,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3655,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10574"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3655"
       }
     },
-    "mediaType-75156914873a": {
+    "mediaType-60c06d69aa09": {
       "name": "mediaType",
       "type": "string | undefined",
       "optional": true,
       "description": "The media type of the reference (e.g. 'image/png',\n'video/mp4').",
       "tags": [],
       "source": {
-        "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-        "line": 10579,
+        "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+        "line": 3660,
         "package": "ai",
-        "version": "7.0.183",
-        "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10579"
+        "version": "7.1.21",
+        "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3660"
       }
     }
   },
@@ -13745,8 +13877,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/01-ai-sdk-core/14-decide.mdx",
           "line": 71,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/01-ai-sdk-core/14-decide.mdx#L12",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/01-ai-sdk-core/14-decide.mdx#L12",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-core/decide"
         }
       },
@@ -13756,8 +13888,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/01-ai-sdk-core/14-decide.mdx",
           "line": 72,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/01-ai-sdk-core/14-decide.mdx#L12",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/01-ai-sdk-core/14-decide.mdx#L12",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-core/decide"
         }
       },
@@ -13767,8 +13899,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/01-ai-sdk-core/14-decide.mdx",
           "line": 73,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/01-ai-sdk-core/14-decide.mdx#L12",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/01-ai-sdk-core/14-decide.mdx#L12",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-core/decide"
         }
       },
@@ -13778,8 +13910,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/01-ai-sdk-core/14-decide.mdx",
           "line": 74,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/01-ai-sdk-core/14-decide.mdx#L12",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/01-ai-sdk-core/14-decide.mdx#L12",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-core/decide"
         }
       },
@@ -13789,8 +13921,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/01-ai-sdk-core/14-decide.mdx",
           "line": 75,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/01-ai-sdk-core/14-decide.mdx#L12",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/01-ai-sdk-core/14-decide.mdx#L12",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-core/decide"
         }
       },
@@ -13800,8 +13932,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/01-ai-sdk-core/14-decide.mdx",
           "line": 76,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/01-ai-sdk-core/14-decide.mdx#L12",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/01-ai-sdk-core/14-decide.mdx#L12",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-core/decide"
         }
       }
@@ -13812,11 +13944,11 @@ export default {
       "options": {
         "description": "The available choices.",
         "descriptionSource": {
-          "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-          "line": 4776,
+          "path": "node_modules/ai/dist/parse-partial-json-40146110.d.ts",
+          "line": 4624,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L4776"
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/dist/parse-partial-json-40146110.d.ts#L4624"
         }
       }
     },
@@ -13825,66 +13957,66 @@ export default {
       "usage": {
         "description": "Usage information reported for the call, if available.",
         "descriptionSource": {
-          "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-          "line": 10302,
+          "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+          "line": 3391,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10302"
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3391"
         },
         "descriptionOrigin": "ai"
       },
       "warnings": {
         "description": "Warnings for the call, e.g. unsupported settings.",
         "descriptionSource": {
-          "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-          "line": 10306,
+          "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+          "line": 3395,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10306"
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3395"
         },
         "descriptionOrigin": "ai"
       },
       "responses": {
         "description": "Response metadata.",
         "descriptionSource": {
-          "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-          "line": 10310,
+          "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+          "line": 3399,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10310"
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3399"
         },
         "descriptionOrigin": "ai"
       },
       "providerMetadata": {
         "description": "Additional provider-specific metadata.",
         "descriptionSource": {
-          "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-          "line": 10314,
+          "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+          "line": 3403,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10314"
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3403"
         },
         "descriptionOrigin": "ai"
       },
       "audioStream": {
         "description": "Stream of audio bytes in generation order.\n\n`audioStream` and `fullStream` share one live stream: only one of them\ncan be accessed, and only once. Access it before any result promise;\naccessing a result promise first consumes the stream internally.",
         "descriptionSource": {
-          "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-          "line": 10322,
+          "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+          "line": 3411,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10322"
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3411"
         },
         "descriptionOrigin": "ai"
       },
       "fullStream": {
         "description": "Full stream of speech parts (audio, raw, and error parts).\n\n`audioStream` and `fullStream` share one live stream: only one of them\ncan be accessed, and only once. Access it before any result promise;\naccessing a result promise first consumes the stream internally.",
         "descriptionSource": {
-          "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-          "line": 10330,
+          "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+          "line": 3419,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L10330"
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L3419"
         },
         "descriptionOrigin": "ai"
       }
@@ -13893,88 +14025,88 @@ export default {
       "sourceText": {
         "description": "The final source-language transcript of the input audio.",
         "descriptionSource": {
-          "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-          "line": 11978,
+          "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+          "line": 5367,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11978"
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5367"
         },
         "descriptionOrigin": "ai"
       },
       "translationText": {
         "description": "The final translated text in the target language.\n\nMay resolve to an empty string for providers that produce only audio\noutput.",
         "descriptionSource": {
-          "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-          "line": 11985,
+          "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+          "line": 5374,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11985"
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5374"
         },
         "descriptionOrigin": "ai"
       },
       "durationInSeconds": {
         "description": "The duration of the source audio in seconds, if available.",
         "descriptionSource": {
-          "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-          "line": 11989,
+          "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+          "line": 5378,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11989"
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5378"
         },
         "descriptionOrigin": "ai"
       },
       "usage": {
         "description": "Usage information for the translation call, if reported by the provider.",
         "descriptionSource": {
-          "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-          "line": 11993,
+          "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+          "line": 5382,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11993"
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5382"
         },
         "descriptionOrigin": "ai"
       },
       "warnings": {
         "description": "Warnings for the call, e.g. unsupported settings.",
         "descriptionSource": {
-          "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-          "line": 11997,
+          "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+          "line": 5386,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L11997"
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5386"
         },
         "descriptionOrigin": "ai"
       },
       "response": {
         "description": "Response metadata.",
         "descriptionSource": {
-          "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-          "line": 12001,
+          "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+          "line": 5390,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L12001"
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5390"
         },
         "descriptionOrigin": "ai"
       },
       "providerMetadata": {
         "description": "Additional provider-specific metadata.",
         "descriptionSource": {
-          "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-          "line": 12005,
+          "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+          "line": 5394,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L12005"
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5394"
         },
         "descriptionOrigin": "ai"
       },
       "fullStream": {
         "description": "Full stream of translation parts.\n\nThis is a single-consumer live stream and can only be accessed once.\nAccess it before any result promise when both stream parts and final\nresults are needed; accessing a result promise first consumes the stream\ninternally and makes `fullStream` unavailable.",
         "descriptionSource": {
-          "path": "node_modules/ai/dist/index-D1zb0Eh5.d.ts",
-          "line": 12014,
+          "path": "node_modules/ai/dist/index-4ec6fb9b.d.ts",
+          "line": 5403,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/dist/index-D1zb0Eh5.d.ts#L12014"
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/dist/index-4ec6fb9b.d.ts#L5403"
         },
         "descriptionOrigin": "ai"
       }
@@ -13987,8 +14119,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 269,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L269",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L269",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -13999,8 +14131,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 275,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L275",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L275",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14011,8 +14143,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 324,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L324",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L324",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14023,8 +14155,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 331,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L331",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L331",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14035,8 +14167,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 338,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L338",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L338",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14047,8 +14179,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 345,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L345",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L345",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14059,8 +14191,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 352,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L352",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L352",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14071,8 +14203,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 359,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L359",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L359",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14083,8 +14215,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 366,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L366",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L366",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14095,8 +14227,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 373,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L373",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L373",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14107,8 +14239,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 379,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L379",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L379",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14119,8 +14251,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 385,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L385",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L385",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       }
@@ -14133,8 +14265,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 269,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L269",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L269",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14145,8 +14277,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 275,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L275",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L275",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14157,8 +14289,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 324,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L324",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L324",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14169,8 +14301,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 331,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L331",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L331",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14181,8 +14313,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 338,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L338",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L338",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14193,8 +14325,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 345,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L345",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L345",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14205,8 +14337,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 352,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L352",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L352",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14217,8 +14349,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 359,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L359",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L359",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14229,8 +14361,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 366,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L366",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L366",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14241,8 +14373,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 373,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L373",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L373",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14253,8 +14385,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 379,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L379",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L379",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14265,8 +14397,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 385,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L385",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L385",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       }
@@ -14279,8 +14411,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 269,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L269",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L269",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14291,8 +14423,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 275,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L275",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L275",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14303,8 +14435,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 324,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L324",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L324",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14315,8 +14447,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 331,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L331",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L331",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14327,8 +14459,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 338,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L338",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L338",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14339,8 +14471,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 345,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L345",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L345",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14351,8 +14483,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 352,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L352",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L352",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14363,8 +14495,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 359,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L359",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L359",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14375,8 +14507,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 366,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L366",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L366",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14387,8 +14519,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 373,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L373",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L373",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14399,8 +14531,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 379,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L379",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L379",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14411,8 +14543,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 385,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L385",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L385",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       }
@@ -14425,8 +14557,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 385,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L385",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L385",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14437,8 +14569,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 373,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L373",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L373",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14449,8 +14581,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 379,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L379",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L379",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14461,8 +14593,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 432,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L432",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L432",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14473,8 +14605,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 444,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L444",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L444",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14485,8 +14617,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 438,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L438",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L438",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14497,8 +14629,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 456,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L456",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L456",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14509,8 +14641,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 462,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L462",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L462",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14521,8 +14653,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 468,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L468",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L468",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14533,8 +14665,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 473,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L473",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L473",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14545,8 +14677,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 478,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L478",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L478",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14557,8 +14689,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 483,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L483",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L483",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14569,8 +14701,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 488,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L488",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L488",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14581,8 +14713,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 450,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L450",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L450",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14593,8 +14725,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 494,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L494",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L494",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14605,8 +14737,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 506,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L506",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L506",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14617,8 +14749,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 500,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L500",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L500",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14629,8 +14761,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 511,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L511",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L511",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14641,8 +14773,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 517,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L517",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L517",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       }
@@ -14655,8 +14787,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 285,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L285",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L285",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       }
@@ -14669,8 +14801,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 292,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L292",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L292",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       }
@@ -14683,8 +14815,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 299,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L299",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L299",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       }
@@ -14697,8 +14829,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 306,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L306",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L306",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14709,8 +14841,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 313,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L313",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L313",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       }
@@ -14723,8 +14855,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 397,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L397",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L397",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14735,8 +14867,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 403,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L403",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L403",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14747,8 +14879,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 409,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L409",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L409",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14759,8 +14891,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 415,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L415",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L415",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14771,8 +14903,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 420,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L420",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L420",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       },
@@ -14783,8 +14915,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx",
           "line": 426,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L426",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/02-ai-sdk-ui/05-use-realtime.mdx#L426",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-ui/use-realtime"
         }
       }
@@ -14797,8 +14929,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/01-ai-sdk-core/13-generate-video.mdx",
           "line": 64,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/01-ai-sdk-core/13-generate-video.mdx#L64",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/01-ai-sdk-core/13-generate-video.mdx#L64",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-core/generate-video"
         }
       },
@@ -14809,8 +14941,8 @@ export default {
           "path": "node_modules/ai/docs/07-reference/01-ai-sdk-core/13-generate-video.mdx",
           "line": 69,
           "package": "ai",
-          "version": "7.0.183",
-          "url": "https://unpkg.com/ai@7.0.183/docs/07-reference/01-ai-sdk-core/13-generate-video.mdx#L69",
+          "version": "7.1.21",
+          "url": "https://unpkg.com/ai@7.1.21/docs/07-reference/01-ai-sdk-core/13-generate-video.mdx#L69",
           "documentation": "https://ai-sdk.dev/docs/reference/ai-sdk-core/generate-video"
         }
       }

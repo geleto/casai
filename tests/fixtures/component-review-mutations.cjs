@@ -67,6 +67,33 @@ const mutations = [
   ['native embedding parallel limit', 'src/factories/Embedder.ts',
     'embedMany({ ...settings, values })', 'embedMany({ ...settings, values, maxParallelCalls: undefined })',
     'keeps SDK batch parallelism under the configured limit'],
+  ['speech abort during handoff', 'src/factories/SpeechGenerator.ts',
+    'else if (!iterator && isWebStream(text)) return text.cancel(reason);', '',
+    'releases a one-shot text source when the caller aborts during handoff'],
+  ['speech early text release', 'src/factories/SpeechGenerator.ts',
+    'await iterator?.return?.(reason);', '',
+    'returns the selected iterator once'],
+  ['speech abort listener removal', 'src/factories/SpeechGenerator.ts',
+    "abortSignal?.removeEventListener('abort', abort);", '',
+    'detaches a shared application signal'],
+  ['speech stalled Node input', 'src/factories/SpeechGenerator.ts',
+    '(text as Readable).destroy();', '{}',
+    'releases pending Node and web reads'],
+  ['speech reader without transform cancellation', 'src/factories/SpeechGenerator.ts',
+    'return supportsCancel;', 'return true;',
+    'relays a pending audio reader cancellation'],
+  ['speech native pull timing', 'src/factories/SpeechGenerator.ts',
+    'nativeCancellation() ? undefined : reason =>', 'reason =>',
+    'keeps native output backpressure'],
+  ['speech output drain', 'src/audio/input.ts',
+    'if (!stream && control.detach)', 'if (control.detach)',
+    'keeps speech cancellable after finish'],
+  ['speech settled signal', 'src/factories/SpeechGenerator.ts',
+    'if (control.isOpen?.() !== false) cancel(', 'cancel(',
+    'keeps speech cancellable after finish'],
+  ['speech signal relay', 'src/factories/SpeechGenerator.ts',
+    'cancel(abortSignal?.reason);', 'cancel();',
+    'aborts open text before the application'],
   ['streaming speech ownership', 'src/factories/SpeechGenerator.ts',
     'claim?.accept();', '',
     'forwards streaming speech voice and claims its source once'],
@@ -139,7 +166,7 @@ try {
   // Only production source and the selected mock suites are needed; dependencies resolve from the workspace.
   fs.cpSync(path.join(workspace, 'src'), path.join(temporary, 'src'), { recursive: true });
   fs.mkdirSync(path.join(temporary, 'tests/fixtures'), { recursive: true });
-  for (const file of [...tests, 'tests/cascada.ts', 'tests/pcm-reference.ts', 'tests/fixtures/runtime-call.ts', 'tests/fixtures/source-modes.ts', 'tests/fixtures/phase2-security-sdk.ts']) fs.copyFileSync(path.join(workspace, file), path.join(temporary, file));
+  for (const file of [...tests, 'tests/cascada.ts', 'tests/pcm-reference.ts', 'tests/fixtures/runtime-call.ts', 'tests/fixtures/source-modes.ts', 'tests/fixtures/phase2-security-sdk.ts', 'tests/fixtures/speech-cancel.mjs']) fs.copyFileSync(path.join(workspace, file), path.join(temporary, file));
   fs.copyFileSync(path.join(workspace, 'package.json'), path.join(temporary, 'package.json'));
   const selected = mutations.filter(([name]) => filter.test(name));
   assert.ok(selected.length, `No component review mutations match ${filter}.`);

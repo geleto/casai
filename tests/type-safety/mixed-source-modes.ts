@@ -158,6 +158,8 @@ declare const rankModes: (SourceMode<'text'> & { model: RerankingModel; query: s
 const rank = create.Reranker(rankModes);
 const _ranked = rank();
 expectEqual<Awaited<typeof _ranked>['ranking'][number]['document'], string | { id: number }>();
+const _rankTool = create.Reranker.asTool(rankModes);
+expectEqual<Awaited<ReturnType<typeof _rankTool.execute>>[number]['document'], string | { id: number }>();
 void rank.run({});
 void rank(['replacement'], 1);
 void rank.run({ documents: ['replacement'], topN: 1 });

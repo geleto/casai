@@ -105,6 +105,58 @@ describe('Responses structured streams', () => {
 			}
 		});
 	}
+	it('keeps a partial parser failure on every view and cancels an open provider once', async () => {
+		const failure = new Error('partial parser');
+		const controller = new AbortController();
+		let calls = 0, cancellations = 0, aborts = 0, ends = 0;
+		const model = new MockLanguageModelV4({ provider: 'openai.responses', doStream: async () => {
+			calls++;
+			return { stream: new ReadableStream<LanguageModelV4StreamPart>({
+				start(stream) {
+					stream.enqueue({ type: 'stream-start', warnings: [] });
+					stream.enqueue({ type: 'text-start', id: 'a', providerMetadata: { openai: { phase: 'final_answer' } } });
+					stream.enqueue({ type: 'text-delta', id: 'a', delta: '{"count":1}' });
+				},
+				cancel() { cancellations++; },
+			}) };
+		} });
+		const output = { ...Output.object({ schema: z.object({ count: z.number() }) }), parsePartialOutput() { throw failure; } };
+		const agent = create.LLMAgent.asStream({ model, output, onAbort() { aborts++; }, onEnd() { ends++; } });
+		try {
+			const result = await agent.run({ prompt: '.', abortSignal: controller.signal });
+			await Promise.all([collect(result.partialOutputStream), collect(result.stream), result.output, result.responseMessages, result.messageHistory]
+				.map(async view => assert.rejects(async () => view, reason => reason === failure)));
+			assert.equal(controller.signal.aborted, false);
+			assert.deepEqual({ calls, cancellations, aborts, ends }, { calls: 1, cancellations: 1, aborts: 0, ends: 0 });
+		} finally { controller.abort(); }
+	});
+	it('releases a late provider stream after a caller transform supplies early text', async () => {
+		function gate() {
+			let resolve!: () => void;
+			const promise = new Promise<void>(open => { resolve = open; });
+			return { promise, resolve };
+		}
+		const started = gate(), ready = gate(), cancelled = gate();
+		const model = new MockLanguageModelV4({ provider: 'openai.responses', doStream: async () => {
+			started.resolve();
+			await ready.promise;
+			return { stream: new ReadableStream<LanguageModelV4StreamPart>({ cancel() { cancelled.resolve(); } }) };
+		} });
+		const failure = new Error('partial parser');
+		const output = { ...Output.object({ schema: z.object({ count: z.number() }) }), parsePartialOutput() { throw failure; } };
+		const result = await create.LLMAgent.asStream({ model, output, prompt: '.',
+			experimental_transform: () => new TransformStream({ async transform(part, controller) {
+				controller.enqueue(part);
+				if (part.type !== 'start') return;
+				await started.promise;
+				controller.enqueue({ type: 'text-start', id: 'a', providerMetadata: { openai: { phase: 'final_answer' } } });
+				controller.enqueue({ type: 'text-delta', id: 'a', text: '{"count":1}' });
+			} }),
+		})();
+		try { await assert.rejects(collect(result.stream), reason => reason === failure); }
+		finally { ready.resolve(); }
+		await cancelled.promise;
+	});
 	it('leaves draft selection to the SDK on an opaque provider', async () => {
 		for (const native of [true, false]) {
 			const fixture = responsesFixture([{ phase: 'commentary', chunks: [draft] }, { phase: 'final_answer', chunks: ['{"elements":[]}'] }]);
@@ -261,9 +313,11 @@ describe('Responses structured streams', () => {
 		const finish = (reason: 'stop' | 'tool-calls'): LanguageModelV4StreamPart => ({
 			type: 'finish', finishReason: { unified: reason, raw: reason }, usage,
 		});
-		const stream = (parts: LanguageModelV4StreamPart[]) => ({ stream: convertArrayToReadableStream([
-			{ type: 'stream-start' as const, warnings: [] }, ...parts,
-		]) });
+		const stream = (parts: LanguageModelV4StreamPart[]) => ({
+			// Keep the SDK retry inside the focused test runner's two-second limit.
+			response: { headers: { 'retry-after-ms': '1' } },
+			stream: convertArrayToReadableStream([{ type: 'stream-start' as const, warnings: [] }, ...parts]),
+		});
 		const model = new MockLanguageModelV4({ provider: 'openai.responses', doStream: [
 			stream([...text('final_answer', '{"count":1}'), ...(retry ? [{ type: 'error' as const, error: new Error('retry this attempt') }] :
 				[{ type: 'tool-call' as const, toolCallId: 'call', toolName: 'lookup', input: '{}' }, finish('tool-calls')])]),
@@ -281,7 +335,7 @@ describe('Responses structured streams', () => {
 		assert.equal((await result.steps).length, retry ? 1 : 2);
 	});
 
-	it('keeps one array element reader across tool steps', async () => {
+	it('keeps one element reader and emits the entire revised array on the next tool step', async () => {
 		for (const casai of [false, true]) {
 			let transforms = 0;
 			const output = Output.array({ element: z.string() });
@@ -300,7 +354,7 @@ describe('Responses structured streams', () => {
 			const settings = { model, output, prompt: '.', stopWhen: isStepCount(2),
 				tools: { lookup: tool({ inputSchema: z.object({}), execute: () => 1 }) } };
 			const result = casai ? await create.LLMAgent.asStream(settings)() : streamText(settings);
-			assert.deepEqual(await collect(result.elementStream), ['one', 'two']);
+			assert.deepEqual(await collect(result.elementStream), ['one', 'revised', 'two']);
 			assert.deepEqual(await result.output, ['revised', 'two']);
 			assert.equal(transforms, 1);
 			assert.equal(model.doStreamCalls.length, 2);
